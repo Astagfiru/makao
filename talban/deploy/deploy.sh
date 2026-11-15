@@ -29,7 +29,7 @@ if [ "${1:-}" = "--with-data" ]; then
   fi
   echo "== База и файлы материалов → сервер (несколько минут)"
   tar -c db.sqlite3 | ssh "$SERVER" "tar -x -C $APP"
-  tar -c --exclude=thumbs media | ssh "$SERVER" "tar -x -C $APP"
+  tar -c --exclude=media/thumbs media | ssh "$SERVER" "tar -x -C $APP"
 fi
 
 echo "== Установка и перезапуск на сервере"

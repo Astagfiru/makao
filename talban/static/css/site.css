@@ -165,7 +165,7 @@ a { color: inherit; }
 .statement__notes p { max-width: 11rem; }
 .statement__view { margin-top: 2.5rem; }
 .statement__view picture, .statement__view { overflow: hidden; }
-.statement__view img { width: 100%; aspect-ratio: 21 / 9; min-height: 56svh; object-fit: cover; object-position: center 62%; }
+.statement__view img { width: 100%; aspect-ratio: 21 / 9; min-height: min(56svh, 44vw); object-fit: cover; object-position: center 62%; }
 .statement__view figcaption { padding-top: 0.6rem; color: var(--muted); font-size: var(--step-small); }
 
 /* ---------- Главная: рубрики таблицей справа ---------- */

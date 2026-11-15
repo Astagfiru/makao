@@ -24,7 +24,7 @@ def _page(request: HttpRequest, queryset: QuerySet[Article]) -> Page:
     """Страница списка. Неверный или слишком большой номер страницы — это 404, а не ошибка сервера."""
     paginator = Paginator(queryset, settings.ARTICLES_PER_PAGE)
     raw_number = request.GET.get("page", "1")
-    if not raw_number.isdigit() or not 1 <= int(raw_number) <= paginator.num_pages:
+    if not (raw_number.isascii() and raw_number.isdigit()) or not 1 <= int(raw_number) <= paginator.num_pages:
         raise Http404("Нет такой страницы")
     return paginator.page(int(raw_number))
 

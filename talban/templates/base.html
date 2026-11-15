@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ site.site_name }} — {{ site_tagline }}{% endblock %}</title>
   <meta name="description" content="{% block description %}{% by_lang site.intro_ru site.intro_sah %}{% endblock %}">
-  <link rel="canonical" href="{{ site_url }}{{ request.path }}">
+  <link rel="canonical" href="{{ site_url }}{{ request.path }}{% block canonical_query %}{% endblock %}">
   <meta property="og:site_name" content="{{ site.site_name }}">
   <meta property="og:type" content="{% block og_type %}website{% endblock %}">
   <meta property="og:title" content="{% block og_title %}{{ site.site_name }} — {{ site_tagline }}{% endblock %}">

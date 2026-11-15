@@ -2,6 +2,7 @@
 {% load ui %}
 {% block title %}{% if rubric %}{{ rubric.name }}{% else %}{% t "list.all_title" %}{% endif %}{% if page.number > 1 %} — {% t "pager.page" %} {{ page.number }}{% endif %} — {{ site.site_name }}{% endblock %}
 {% block description %}{% if rubric and rubric.description_ru %}{% by_lang rubric.description_ru rubric.description_sah %}{% else %}{{ site_tagline }}{% endif %}{% endblock %}
+{% block canonical_query %}{% if page.number > 1 %}?page={{ page.number }}{% endif %}{% endblock %}
 {% block og_title %}{% if rubric %}{{ rubric.name }}{% else %}{% t "list.all_title" %}{% endif %} — {{ site.site_name }}{% endblock %}
 
 {% block content %}

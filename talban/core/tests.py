@@ -1,8 +1,11 @@
 """Тесты общей части сайта: текст, языки интерфейса, очистка HTML, служебные страницы, команда setup."""
 import datetime as dt
 import re
+import shutil
+import tempfile
 from io import StringIO
 from pathlib import Path
+from unittest import mock
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -133,7 +136,10 @@ class CleanHtmlTests(SimpleTestCase):
         self.assertIn('alt="Фото"', cleaned)
 
     def test_local_path_with_parent_folder_is_rejected(self) -> None:
-        self.assertNotIn("<img", clean_html('<img src="/media/../secret.png">'))
+        escapes = ("/media/../secret.png", "/media/%2e%2e/admin/", "/media/%2E%2E%2Fadmin/", "/media/a.png?next=/admin/",
+                   "/media/a b.png", "/media\\..\\admin", "/mediafake/a.png", "//evil.example/media/a.png")
+        for source in escapes:
+            self.assertNotIn("<img", clean_html(f'<img src="{source}">'), source)
 
     def test_audio_from_another_site_is_removed(self) -> None:
         cleaned = clean_html('<figure><audio controls src="blob:https://old.example/1"></audio></figure>')
@@ -342,6 +348,30 @@ class LoginThrottleTests(TestCase):
             self._try("ne-tot", HTTP_X_FORWARDED_FOR=f"10.0.0.{number}, 203.0.113.5")
         self.assertEqual(self._try("ne-tot", HTTP_X_FORWARDED_FOR="10.9.9.9, 203.0.113.5").status_code, 429)
 
+    @override_settings(LOGIN_ATTEMPT_LIMIT=2, BEHIND_PROXY=True)
+    def test_ipv6_subscriber_network_counts_as_one_visitor(self) -> None:
+        """У IPv6-абонента миллиарды адресов в своей сети /64 — менять их, чтобы обойти счётчик, бесполезно."""
+        for tail in ("1", "2"):
+            self._try("ne-tot", HTTP_X_FORWARDED_FOR=f"2001:db8:1:2::{tail}")
+        self.assertEqual(self._try("ne-tot", HTTP_X_FORWARDED_FOR="2001:db8:1:2:aaaa::9").status_code, 429)
+        self.assertEqual(self._try("ne-tot", HTTP_X_FORWARDED_FOR="2001:db8:1:3::1").status_code, 200)
+
+    @override_settings(LOGIN_ATTEMPT_LIMIT=2, LOGIN_ATTEMPT_WINDOW=900)
+    def test_pause_lasts_full_window_on_file_cache_used_on_server(self) -> None:
+        """У файлового кэша incr() молча сокращал паузу до 5 минут — проверяем срок на нём самом."""
+        cache_dir = tempfile.mkdtemp(prefix="talban-test-cache-")
+        self.addCleanup(shutil.rmtree, cache_dir, ignore_errors=True)
+        file_cache = {"default": {"BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+                                  "LOCATION": cache_dir}}
+        with override_settings(CACHES=file_cache):
+            with mock.patch("django.core.cache.backends.filebased.time.time", return_value=1_000_000.0):
+                for _attempt in range(3):
+                    self._try("ne-tot")
+            with mock.patch("django.core.cache.backends.filebased.time.time", return_value=1_000_000.0 + 600):
+                self.assertEqual(self._try("ne-tot").status_code, 429)
+            with mock.patch("django.core.cache.backends.filebased.time.time", return_value=1_000_000.0 + 3000):
+                self.assertEqual(self._try("ne-tot").status_code, 200)
+
 
 class DefaultPasswordGuardTests(TestCase):
     def test_server_refuses_to_start_with_default_password(self) -> None:
@@ -462,3 +492,12 @@ class SetupCommandTests(TestCase):
         call_command("setup", "--reset-admin-password", stdout=StringIO())
         admin.refresh_from_db()
         self.assertTrue(admin.check_password(settings.ADMIN_PASSWORD))
+
+    def test_default_password_from_developer_database_is_replaced_on_server(self) -> None:
+        """Первая выкладка: база приезжает с компьютера с паролем «admin» — на сервере setup обязан его заменить."""
+        get_user_model().objects.create_superuser(settings.ADMIN_USERNAME, "", settings.DEFAULT_ADMIN_PASSWORD)
+        with override_settings(DEBUG=False, ADMIN_PASSWORD="sluchaynyy-parol-servera"):
+            call_command("setup", stdout=StringIO())
+            admin = get_user_model().objects.get(username=settings.ADMIN_USERNAME)
+            self.assertTrue(admin.check_password("sluchaynyy-parol-servera"))
+            assert_admin_password_changed()

@@ -3,14 +3,16 @@
 Адрес посетителя нигде не сохраняется — в кэше лежит только его хэш и счётчик, и то недолго.
 """
 import hashlib
+import ipaddress
 
 from django.conf import settings
 from django.core.cache import cache
 from django.http import HttpRequest, HttpResponse
 
 LOGIN_PATH = "/admin/login/"
-TOO_MANY_ATTEMPTS = "Слишком много неудачных попыток входа. Подождите 15 минут и попробуйте снова."
+TOO_MANY_ATTEMPTS = "Слишком много неудачных попыток входа. Подождите и попробуйте снова."
 HTTP_TOO_MANY_REQUESTS = 429
+IPV6_NETWORK_PREFIX = 64
 
 
 def client_ip(request: HttpRequest) -> str:
@@ -21,8 +23,20 @@ def client_ip(request: HttpRequest) -> str:
     return request.META.get("REMOTE_ADDR", "")
 
 
+def client_network(request: HttpRequest) -> str:
+    """Адрес для счётчика. У IPv6 одному абоненту выдают целую сеть /64 — считаем её одним посетителем."""
+    raw = client_ip(request)
+    try:
+        address = ipaddress.ip_address(raw)
+    except ValueError:
+        return raw
+    if address.version == 6:
+        return str(ipaddress.ip_network(f"{address}/{IPV6_NETWORK_PREFIX}", strict=False).network_address)
+    return str(address)
+
+
 def _key(request: HttpRequest) -> str:
-    digest = hashlib.sha256((settings.SECRET_KEY + client_ip(request)).encode()).hexdigest()[:32]
+    digest = hashlib.sha256((settings.SECRET_KEY + client_network(request)).encode()).hexdigest()[:32]
     return f"login-attempts:{digest}"
 
 
@@ -31,13 +45,9 @@ def is_limited(request: HttpRequest) -> bool:
 
 
 def register_failure(request: HttpRequest) -> None:
+    """Каждая неудача заново отсчитывает паузу. set() вместо incr(): у файлового кэша incr сбрасывает срок хранения."""
     key = _key(request)
-    if cache.add(key, 1, timeout=settings.LOGIN_ATTEMPT_WINDOW):
-        return
-    try:
-        cache.incr(key)
-    except ValueError:  # счётчик успел истечь между add и incr
-        cache.add(key, 1, timeout=settings.LOGIN_ATTEMPT_WINDOW)
+    cache.set(key, cache.get(key, 0) + 1, timeout=settings.LOGIN_ATTEMPT_WINDOW)
 
 
 class LoginThrottleMiddleware:

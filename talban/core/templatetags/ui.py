@@ -2,6 +2,7 @@
 import datetime as dt
 
 from django import template
+from django.utils import timezone
 
 from core import i18n
 
@@ -19,7 +20,12 @@ def t(context: template.Context, key: str) -> str:
 
 @register.simple_tag(takes_context=True)
 def ui_date(context: template.Context, value: dt.date | None) -> str:
-    return i18n.format_date(value, _lang(context)) if value else ""
+    if not value:
+        return ""
+    # В базе время хранится по Гринвичу; без перевода в якутское утренние материалы получали бы вчерашнюю дату.
+    if isinstance(value, dt.datetime) and timezone.is_aware(value):
+        value = timezone.localtime(value)
+    return i18n.format_date(value, _lang(context))
 
 
 @register.simple_tag(takes_context=True)

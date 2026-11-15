@@ -6,8 +6,9 @@ from urllib.parse import parse_qs, urlparse
 YOUTUBE_HOSTS = frozenset({"youtube.com", "m.youtube.com", "youtu.be", "youtube-nocookie.com"})
 RUTUBE_HOSTS = frozenset({"rutube.ru"})
 VK_HOSTS = frozenset({"vk.com", "vk.ru", "vkvideo.ru", "m.vk.com"})
-YOUTUBE_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
-RUTUBE_ID = re.compile(r"^/(?:video|play/embed)/([0-9a-f]{32})/?$")
+# \Z вместо $: знак $ пропустил бы перевод строки в конце идентификатора
+YOUTUBE_ID = re.compile(r"\A[A-Za-z0-9_-]{11}\Z")
+RUTUBE_ID = re.compile(r"\A/(?:video|play/embed)/([0-9a-f]{32})/?\Z")
 VK_ID = re.compile(r"video(-?\d+)_(\d+)")
 
 

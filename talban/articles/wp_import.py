@@ -5,7 +5,8 @@
   * у всех файлов имена становятся латинскими (talban.ru/media/wp/2020/11/foto-1a2b3c4d.webp);
   * записи рубрики «Видео», где заголовком была ссылка на YouTube, получают нормальный заголовок и плеер;
   * картинки с чужих сайтов, которые не удалось скачать, убираются.
-Импорт можно запускать повторно: записи узнаются по номеру со старого сайта и обновляются.
+Импорт можно запускать повторно: записи узнаются по номеру со старого сайта. Уже перенесённые
+пропускаются (их мог поправить редактор); перезаписать их можно только явно, с флагом --update.
 """
 import datetime as dt
 import hashlib
@@ -19,11 +20,11 @@ from pathlib import Path
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
-from PIL import Image, UnidentifiedImageError
+from PIL import Image
 
 from core.text import plain_text, shorten, translit_slug
 
-from .images import to_webp
+from .images import IMAGE_ERRORS, to_webp
 from .models import Article, Rubric
 from .rubrics_seed import ensure_rubrics
 from .video import parse_video_url
@@ -32,13 +33,17 @@ logger = logging.getLogger(__name__)
 
 IMPORT_DIR = "wp"
 POSTS_FILE = "posts.json"
-IMAGE_SUFFIXES = frozenset({".jpg", ".jpeg", ".png", ".bmp", ".webp"})
-VIDEO_SUFFIXES = frozenset({".mp4", ".webm"})
+IMAGE_SUFFIXES = frozenset({".jpg", ".jpeg", ".png", ".bmp", ".webp", ".gif", ".tif", ".tiff"})
+# Что можно скопировать как есть. Всё остальное (.html, .svg, .js…) браузер мог бы выполнить как страницу сайта.
+COPIED_SUFFIXES = frozenset({".mp3", ".m4a", ".ogg", ".wav", ".mp4", ".webm", ".pdf", ".doc", ".docx"})
 OLD_SITE_LINK = re.compile(r"href=\"https?://(?:www\.)?sakhaetigentyla\.ru/?\"")
 LOCAL_REFERENCE = re.compile(r"(src|href)=\"(media/[^\"]+)\"")
 IMAGE_TAG = re.compile(r"<img\b[^>]*>")
 BARE_VIDEO_LINK = re.compile(r"<figure>\s*<div>\s*(https?://[^\s<]+)\s*</div>\s*</figure>")
 VIDEO_AS_IMAGE = re.compile(r"<img\b[^>]*\ssrc=\"([^\"]+\.(?:mp4|webm))\"[^>]*>")
+# Картинка с подписью в том виде, в каком её понимает редактор админки
+IMAGE_FIGURE = re.compile(r"<figure>(?=\s*<img\b)")
+IMAGE_FIGURE_OPEN = '<figure class="image">'
 SIZE_ATTRIBUTES = re.compile(r"\s(?:width|height)=\"[^\"]*\"")
 MAX_TITLE = 300
 FALLBACK_TITLE_LENGTH = 90
@@ -55,15 +60,19 @@ class ImportedFile:
 class ImportReport:
     created: int = 0
     updated: int = 0
+    kept: int = 0
     files_copied: int = 0
     files_reused: int = 0
     missing_files: list[str] = field(default_factory=list)
     bad_images: list[str] = field(default_factory=list)
+    skipped_files: list[str] = field(default_factory=list)
 
     def summary(self) -> str:
-        return (f"Материалов создано: {self.created}, обновлено: {self.updated}. "
+        return (f"Материалов создано: {self.created}, обновлено: {self.updated}, "
+                f"оставлено без изменений: {self.kept}. "
                 f"Файлов перенесено: {self.files_copied}, уже было на месте: {self.files_reused}. "
-                f"Не найдено файлов: {len(self.missing_files)}, испорченных картинок: {len(self.bad_images)}.")
+                f"Не найдено файлов: {len(self.missing_files)}, испорченных картинок: {len(self.bad_images)}, "
+                f"пропущено по типу: {len(self.skipped_files)}.")
 
 
 class MediaImporter:
@@ -85,9 +94,14 @@ class MediaImporter:
         if not source.is_relative_to(self.export_dir.resolve()) or not source.is_file():
             self.report.missing_files.append(source_rel)
             return None
-        if source.suffix.lower() in IMAGE_SUFFIXES:
+        suffix = source.suffix.lower()
+        if suffix in IMAGE_SUFFIXES:
             return self._import_image(source, source_rel)
-        return self._copy(source, source_rel, source.suffix.lower())
+        if suffix not in COPIED_SUFFIXES:
+            logger.warning("Файл %s пропущен: такой тип на сайт не переносится", source_rel)
+            self.report.skipped_files.append(source_rel)
+            return None
+        return self._copy(source, source_rel, suffix)
 
     def _target_name(self, source_rel: str, suffix: str) -> str:
         """media/2020/11/Фото к статье.jpg → wp/2020/11/foto-k-state-1a2b3c4d.webp (всегда одно и то же)."""
@@ -110,7 +124,7 @@ class MediaImporter:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(data)
                 self.report.files_copied += 1
-        except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as error:
+        except IMAGE_ERRORS as error:
             logger.warning("Картинка %s не читается: %s", source_rel, error)
             self.report.bad_images.append(source_rel)
             return None
@@ -163,8 +177,14 @@ def wrap_leading_text(body: str) -> str:
 
 
 class PostImporter:
-    def __init__(self, export_dir: Path) -> None:
+    """Переносит записи. Уже перенесённые не трогает — их мог поправить редактор.
+
+    update_existing=True перезаписывает и их (заголовок, текст, обложку); статус «опубликовано» при этом не меняется.
+    """
+
+    def __init__(self, export_dir: Path, update_existing: bool = False) -> None:
         self.export_dir = export_dir
+        self.update_existing = update_existing
         self.report = ImportReport()
         self.media = MediaImporter(export_dir, self.report)
         self.rubrics: dict[int, Rubric] = {}
@@ -178,17 +198,19 @@ class PostImporter:
         return self.report
 
     def _import_post(self, post: dict) -> None:
-        prepared = self._prepare(post)
-        cover = self.media.import_file(post["featured_image"]["path"]) if post["featured_image"] else None
         article = Article.objects.filter(legacy_id=post["id"]).first()
         is_new = article is None
-        article = article or Article(legacy_id=post["id"])
+        if not is_new and not self.update_existing:
+            self.report.kept += 1
+            return
+        prepared = self._prepare(post)
+        cover = self.media.import_file(post["featured_image"]["path"]) if post["featured_image"] else None
+        article = article or Article(legacy_id=post["id"], is_published=True)
         article.title = prepared.title
         article.body = prepared.body
         article.video_url = prepared.video_url
         article.lead = plain_text(post.get("excerpt") or "")[:400]
         article.published_at = timezone.make_aware(dt.datetime.fromisoformat(post["date"]))
-        article.is_published = True
         if cover and cover.size:
             article.cover.name = cover.name
             article.cover_width, article.cover_height = cover.size
@@ -213,6 +235,7 @@ class PostImporter:
         body = VIDEO_AS_IMAGE.sub(r'<video controls src="\1"></video>', body)
         body = OLD_SITE_LINK.sub('href="/"', body)
         body = self._rewrite_files(wrap_leading_text(body))
+        body = IMAGE_FIGURE.sub(IMAGE_FIGURE_OPEN, body)
         return PreparedPost(title=title[:MAX_TITLE] or shorten(plain_text(body), FALLBACK_TITLE_LENGTH),
                             body=body, video_url=video_url)
 

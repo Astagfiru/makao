@@ -14,8 +14,21 @@ cd "$(dirname "$0")/.."
 mkdir -p backups
 
 echo "== База"
-# .backup делает целую копию, даже если в эту секунду редактор сохраняет материал
-ssh "$SERVER" "cd $APP && .venv/bin/python -c \"import sqlite3; s=sqlite3.connect('db.sqlite3'); d=sqlite3.connect('/tmp/talban-backup.sqlite3'); s.backup(d); d.close(); s.close()\" && cat /tmp/talban-backup.sqlite3 && rm /tmp/talban-backup.sqlite3" > "backups/db-$STAMP.sqlite3"
+# Копия снимается средствами SQLite — она целая, даже если в эту секунду редактор сохраняет материал.
+# Временный файл на сервере создаётся со случайным именем, виден только root и удаляется в любом случае.
+ssh "$SERVER" "umask 077; T=\$(mktemp); trap 'rm -f \"\$T\"' EXIT; $APP/.venv/bin/python - \"$APP/db.sqlite3\" \"\$T\" <<'PY' && cat \"\$T\"
+import sqlite3, sys
+source = sqlite3.connect(sys.argv[1])
+target = sqlite3.connect(sys.argv[2])
+source.backup(target)
+target.close()
+source.close()
+PY" > "backups/db-$STAMP.sqlite3"
+if [ ! -s "backups/db-$STAMP.sqlite3" ]; then
+  echo "ОШИБКА: копия базы пустая"
+  rm -f "backups/db-$STAMP.sqlite3"
+  exit 1
+fi
 echo "   backups/db-$STAMP.sqlite3"
 
 if [ "${1:-}" = "--media" ]; then

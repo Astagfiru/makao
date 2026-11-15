@@ -1,10 +1,12 @@
 from django import forms
 from django.contrib import admin
+from django.core.cache import cache
 from django.db import models
 from django.db.models import Count, QuerySet
 from django.http import HttpRequest
+from django.utils import timezone
 
-from .models import Article, Rubric
+from .models import MENU_CACHE_KEY, Article, Rubric
 
 
 @admin.register(Rubric)
@@ -25,6 +27,12 @@ class RubricAdmin(admin.ModelAdmin):
         if obj is not None and obj.articles.exists():
             return False
         return super().has_delete_permission(request, obj)
+
+    def get_actions(self, request: HttpRequest) -> dict:
+        """Удаление «пачкой» обошло бы проверку выше, поэтому рубрики удаляются только по одной."""
+        actions = super().get_actions(request)
+        actions.pop("delete_selected", None)
+        return actions
 
 
 @admin.register(Article)
@@ -59,10 +67,17 @@ class ArticleAdmin(admin.ModelAdmin):
     def rubric_names(self, article: Article) -> str:
         return ", ".join(rubric.name for rubric in article.rubrics.all())
 
+    @staticmethod
+    def _set_published(queryset: QuerySet[Article], is_published: bool) -> int:
+        """Меняет статус сразу у многих материалов и обновляет то, что обычно обновляет сохранение."""
+        changed = queryset.update(is_published=is_published, updated_at=timezone.now())
+        cache.delete(MENU_CACHE_KEY)  # в меню — число опубликованных материалов
+        return changed
+
     @admin.action(description="Опубликовать выбранные")
     def publish(self, request: HttpRequest, queryset: QuerySet[Article]) -> None:
-        self.message_user(request, f"Опубликовано: {queryset.update(is_published=True)}")
+        self.message_user(request, f"Опубликовано: {self._set_published(queryset, True)}")
 
     @admin.action(description="Скрыть выбранные с сайта")
     def unpublish(self, request: HttpRequest, queryset: QuerySet[Article]) -> None:
-        self.message_user(request, f"Скрыто: {queryset.update(is_published=False)}")
+        self.message_user(request, f"Скрыто: {self._set_published(queryset, False)}")

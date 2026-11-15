@@ -43,10 +43,15 @@ class Command(BaseCommand):
             user_model.objects.create_superuser(
                 settings.ADMIN_USERNAME, settings.ADMIN_EMAIL, settings.ADMIN_PASSWORD)
             self.stdout.write(f"Создан администратор «{settings.ADMIN_USERNAME}».")
-        elif reset_password:
+        elif reset_password or self._has_default_password_on_server(admin):
             admin.set_password(settings.ADMIN_PASSWORD)
             admin.save(update_fields=["password"])
             self.stdout.write("Пароль администратора обновлён из .env.")
+
+    @staticmethod
+    def _has_default_password_on_server(admin) -> bool:
+        """База приехала с компьютера разработчика, где пароль был «admin»: на сервере его надо заменить."""
+        return not settings.DEBUG and admin.check_password(settings.DEFAULT_ADMIN_PASSWORD)
 
     def _ensure_editor_group(self) -> None:
         group, _created = Group.objects.get_or_create(name=EDITOR_GROUP)

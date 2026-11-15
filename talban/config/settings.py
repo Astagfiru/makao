@@ -137,7 +137,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Безопасность: cookie недоступны из JS, на сервере — только по HTTPS.
 SESSION_COOKIE_HTTPONLY = True
-CSRF_COOKIE_HTTPONLY = False  # редактор статей в админке читает CSRF-cookie, чтобы загрузить картинку
+CSRF_COOKIE_HTTPONLY = True  # редактор статей берёт токен из скрытого поля формы
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"
 SECURE_CONTENT_TYPE_NOSNIFF = True
@@ -183,14 +183,19 @@ IMAGE_WEBP_QUALITY = 82
 CKEDITOR_5_FILE_UPLOAD_PERMISSION = "staff"
 CKEDITOR_5_FILE_STORAGE = "articles.storage.EditorImageStorage"
 CKEDITOR_5_MAX_FILE_SIZE = 15  # МБ
+# Старые статьи содержат аудио, видео, стихи (<pre>) и мелкие заголовки. Без этого списка редактор молча
+# выбросил бы их при первом же пересохранении. Опасное всё равно вычищается на сервере (core/html.py).
+EDITOR_KEPT_TAGS = "/^(audio|video|pre|div|span|figcaption|sub|sup|u|s)$/"
 CKEDITOR_5_CONFIGS = {
     "default": {
         "language": "ru",
+        # Лишние модули сборки: Markdown и FullPage меняют формат данных, MediaEmbed и CodeBlock портят видео и стихи.
+        "removePlugins": ["Markdown", "FullPage", "MediaEmbed", "CodeBlock", "HtmlEmbed", "Title"],
         "toolbar": {
             "items": [
                 "heading", "|", "bold", "italic", "link", "|",
                 "bulletedList", "numberedList", "blockQuote", "|",
-                "imageUpload", "insertTable", "|", "undo", "redo",
+                "imageUpload", "insertTable", "specialCharacters", "|", "undo", "redo",
             ],
         },
         "heading": {
@@ -198,10 +203,14 @@ CKEDITOR_5_CONFIGS = {
                 {"model": "paragraph", "title": "Обычный текст", "class": "ck-heading_paragraph"},
                 {"model": "heading2", "view": "h2", "title": "Заголовок", "class": "ck-heading_heading2"},
                 {"model": "heading3", "view": "h3", "title": "Подзаголовок", "class": "ck-heading_heading3"},
+                {"model": "heading4", "view": "h4", "title": "Мелкий подзаголовок", "class": "ck-heading_heading4"},
+                {"model": "heading5", "view": "h5", "title": "Подпись", "class": "ck-heading_heading5"},
             ],
         },
         "image": {"toolbar": ["imageTextAlternative", "toggleImageCaption"]},
+        "list": {"properties": {"styles": False, "startIndex": True, "reversed": False}},
         "table": {"contentToolbar": ["tableColumn", "tableRow", "mergeTableCells"]},
+        "htmlSupport": {"allow": [{"name": EDITOR_KEPT_TAGS, "attributes": True, "classes": True}]},
     },
 }
 

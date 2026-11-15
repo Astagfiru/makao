@@ -32,14 +32,24 @@ FORCED_ATTRIBUTES = {
     "video": {"preload": "metadata"},
 }
 
-EMPTY_BLOCK = re.compile(r"<(p|div|figure|h[2-5]|li|span)>(?:\s|&nbsp;|<br\s*/?>)*</\1>", re.I)
+# Пустой блок, в том числе с классом (<figure class="image"></figure> после удалённой картинки).
+# Знак «>» внутри атрибутов очиститель nh3 всегда заменяет на &gt;, поэтому [^>]* не выйдет за пределы тега.
+EMPTY_BLOCK = re.compile(r"<(p|div|figure|h[2-5]|li|span)(?:\s[^>]*)?>(?:\s|&nbsp;|<br\s*/?>)*</\1>", re.I)
 TOP_HEADING = re.compile(r"<(/?)h1\b", re.I)
+# Путь к своему файлу: только латиница, цифры, точка, дефис, подчёркивание и «/». Так не пройдут ни «..»,
+# ни её зашифрованный вид «%2e%2e», ни параметры после «?».
+LOCAL_FILE_PATH = re.compile(r"[A-Za-z0-9._/-]+")
+
+
+def is_local_file(url: str) -> bool:
+    prefix = settings.MEDIA_URL
+    return url.startswith(prefix) and ".." not in url and LOCAL_FILE_PATH.fullmatch(url[len(prefix):]) is not None
 
 
 def _keep_local_files(tag: str, attribute: str, value: str) -> str | None:
     """Картинки, аудио и видео — только из своей папки /media/: чужие адреса выбрасываются."""
     if tag in LOCAL_FILE_TAGS and attribute == "src":
-        return value if value.startswith(settings.MEDIA_URL) and ".." not in value else None
+        return value if is_local_file(value) else None
     return value
 
 

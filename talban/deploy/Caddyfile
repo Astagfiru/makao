@@ -14,6 +14,8 @@ talban.ru {
 		root * /srv/talban/media
 		header Cache-Control "public, max-age=2592000"
 		header X-Content-Type-Options "nosniff"
+		# Если файл из этой папки открыть как страницу, браузер не выполнит в нём ни одного скрипта
+		header Content-Security-Policy "default-src 'none'; sandbox"
 		file_server
 	}
 

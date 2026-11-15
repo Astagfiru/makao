@@ -1,10 +1,12 @@
 """Тесты материалов: модели, видео, картинки, страницы, поиск, админка, перенос из WordPress."""
 import datetime as dt
 import json
+import re
 import shutil
 import tempfile
 from io import BytesIO, StringIO
 from pathlib import Path
+from unittest import mock
 
 from django.conf import settings
 from django.contrib.admin.sites import site as admin_site
@@ -15,14 +17,14 @@ from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
+from django.test import Client, RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 from PIL import Image
 
 from articles.admin import RubricAdmin
 from articles.images import thumb_url, to_webp
 from articles.models import SAKHA_LETTERS, Article, Rubric, menu_rubrics
-from articles.storage import EditorImageStorage, audio_path, cover_path
+from articles.storage import EditorImageStorage, audio_path, cover_path, optimized_image
 from articles.templatetags.media_tags import thumb
 from articles.video import parse_video_url
 from articles.wp_import import PostImporter
@@ -257,6 +259,16 @@ class ImageTests(MediaTestCase):
         self.assertEqual(thumb_url("wp/broken.jpg", 480), "/media/wp/broken.jpg")
         self.assertEqual(thumb_url("", 480), "")
 
+    def test_oversized_image_is_refused_instead_of_eating_memory(self) -> None:
+        """«Бомба»: маленький файл с огромными размерами. Проверяем на уменьшенном пороге, чтобы не тратить память."""
+        self._put("wp/bomb.jpg", jpeg_bytes(100, 100))
+        for limit in (8_000, 1_000):  # 10 000 точек: сначала чуть больше порога, потом в десять раз больше
+            with mock.patch.object(Image, "MAX_IMAGE_PIXELS", limit):
+                with self.assertRaises((Image.DecompressionBombWarning, Image.DecompressionBombError)):
+                    to_webp(BytesIO(jpeg_bytes(100, 100)))
+                self.assertEqual(thumb_url("wp/bomb.jpg", 480), "/media/wp/bomb.jpg")
+                self.assertIsNone(optimized_image(BytesIO(jpeg_bytes(100, 100)), "bomb.jpg"))
+
     def test_thumb_filter_accepts_empty_field(self) -> None:
         self.assertEqual(thumb(Article().cover, 480), "")
 
@@ -310,8 +322,21 @@ class PageTests(MediaTestCase):
         self.assertContains(first, "?page=2")
 
     def test_wrong_page_number_is_not_found(self) -> None:
-        for number in ("999", "abc", "0", "-1", "1.5"):
+        for number in ("999", "abc", "0", "-1", "1.5", "²", "٣", ""):
             self.assertEqual(self.client.get("/materialy/", {"page": number}).status_code, 404, number)
+
+    def test_canonical_address_keeps_page_number(self) -> None:
+        self._fill(settings.ARTICLES_PER_PAGE)
+        self.assertContains(self.client.get("/materialy/?page=2"), '/materialy/?page=2">')
+        self.assertContains(self.client.get("/materialy/"), '/materialy/">')
+
+    def test_morning_material_shows_local_date_not_utc(self) -> None:
+        """00:30 по Якутску — это ещё вчерашний день по Гринвичу; на сайте должна стоять якутская дата."""
+        local_time = timezone.make_aware(dt.datetime(2026, 3, 31, 0, 30))
+        article = make_article("Утренний материал", self.rubric, published_at=local_time)
+        response = self.client.get(article.get_absolute_url())
+        self.assertContains(response, "31 марта 2026")
+        self.assertNotContains(response, "30 марта 2026")
 
     def test_rubric_page_shows_only_its_materials(self) -> None:
         make_article("Чужой материал", self.other)
@@ -450,6 +475,20 @@ class AdminTests(MediaTestCase):
         self.client.post("/admin/articles/article/", {**data, "action": "publish"})
         self.assertTrue(Article.objects.get(pk=self.article.pk).is_published)
 
+    def test_bulk_actions_refresh_menu_counter_and_change_time(self) -> None:
+        self.assertEqual(menu_rubrics()[0].article_count, 1)
+        before = Article.objects.get(pk=self.article.pk).updated_at
+        self.client.post("/admin/articles/article/", {"action": "unpublish", "_selected_action": [self.article.pk]})
+        self.assertEqual(menu_rubrics()[0].article_count, 0)
+        self.assertGreater(Article.objects.get(pk=self.article.pk).updated_at, before)
+
+    def test_rubrics_cannot_be_deleted_in_bulk(self) -> None:
+        response = self.client.get("/admin/articles/rubric/")
+        self.assertIsNone(response.context["action_form"])  # у списка рубрик нет действий «для выбранных»
+        self.client.post("/admin/articles/rubric/", {"action": "delete_selected", "_selected_action": [self.rubric.pk],
+                                                     "post": "yes"})
+        self.assertTrue(Rubric.objects.filter(pk=self.rubric.pk).exists())
+
     def test_rubric_with_materials_cannot_be_deleted(self) -> None:
         request = RequestFactory().get("/admin/articles/rubric/")
         request.user = self.admin
@@ -465,6 +504,21 @@ class AdminTests(MediaTestCase):
         self.client.logout()
         upload = {"upload": SimpleUploadedFile("a.jpg", jpeg_bytes(300, 200), content_type="image/jpeg")}
         self.assertNotEqual(self.client.post("/ckeditor5/image_upload/", upload).status_code, 200)
+
+    def test_editor_upload_works_with_token_from_form_and_fails_without_it(self) -> None:
+        """CSRF-cookie закрыт от скриптов, поэтому редактор берёт токен из скрытого поля формы."""
+        strict = Client(enforce_csrf_checks=True)
+        strict.force_login(self.admin)
+        page = strict.get("/admin/articles/article/add/").content.decode()
+        token = re.search(r'name="csrfmiddlewaretoken" value="([^"]+)"', page).group(1)
+        self.assertTrue(strict.cookies[settings.CSRF_COOKIE_NAME]["httponly"])
+
+        def upload(**headers):
+            image = SimpleUploadedFile("a.jpg", jpeg_bytes(300, 200), content_type="image/jpeg")
+            return strict.post("/ckeditor5/image_upload/", {"upload": image}, **headers)
+
+        self.assertEqual(upload(HTTP_X_CSRFTOKEN=token).status_code, 200)
+        self.assertEqual(upload().status_code, 403)
 
     def test_editor_refuses_file_that_is_not_an_image(self) -> None:
         response = self.client.post("/ckeditor5/image_upload/", {"upload": SimpleUploadedFile("a.jpg", b"<?php ?>")})
@@ -527,6 +581,7 @@ class WordPressImportTests(MediaTestCase):
         self.assertIn(f'width="{settings.IMAGE_MAX_SIDE}"', body)
         self.assertIn('height="800"', body)
         self.assertNotIn("Фото один.jpg", body)
+        self.assertTrue(body.startswith('<figure class="image"><img'), body[:60])
 
     def test_audio_is_copied_and_marks_article_as_audio(self) -> None:
         self._run([self._post(13, "Аудио", '<figure><audio controls="" src="media/2024/01/запись.mp3"></audio></figure>')])
@@ -579,15 +634,49 @@ class WordPressImportTests(MediaTestCase):
         self._run([self._post(20, "Старая запись", "Вступление без тега\n<ol><li>Пункт</li></ol>")])
         self.assertTrue(Article.objects.get(legacy_id=20).body.startswith("<p>Вступление без тега</p>"))
 
-    def test_second_run_updates_instead_of_duplicating(self) -> None:
+    def test_second_run_keeps_editor_changes_and_adds_only_new_posts(self) -> None:
+        posts = [self._post(21, "Раз", "<p>Текст</p>"), self._post(22, "Два", "<p>Текст</p>")]
+        self._run(posts)
+        edited = Article.objects.get(legacy_id=21)
+        edited.title, edited.is_published = "Исправлено редактором", False
+        edited.save()
+        report = self._run([*posts, self._post(24, "Три", "<p>Текст</p>")])
+        self.assertEqual((report.created, report.updated, report.kept), (1, 0, 2))
+        self.assertEqual(Article.objects.count(), 3)
+        kept = Article.objects.get(legacy_id=21)
+        self.assertEqual((kept.title, kept.is_published), ("Исправлено редактором", False))
+
+    def test_forced_update_rewrites_text_but_not_publication_status(self) -> None:
         posts = [self._post(21, "Раз", "<p>Текст</p>"), self._post(22, "Два", "<p>Текст</p>")]
         self._run(posts)
         slug = Article.objects.get(legacy_id=21).slug
-        report = self._run([{**posts[0], "content_html": "<p>Новый текст</p>"}, posts[1]])
-        self.assertEqual((report.created, report.updated), (0, 2))
+        Article.objects.filter(legacy_id=22).update(is_published=False)
+        changed = [{**posts[0], "content_html": "<p>Новый текст</p>"}, posts[1]]
+        (self.export_dir / "posts.json").write_text(json.dumps(changed, ensure_ascii=False), encoding="utf-8")
+        report = PostImporter(self.export_dir, update_existing=True).run()
+        self.assertEqual((report.created, report.updated, report.kept), (0, 2, 0))
         self.assertEqual(Article.objects.count(), 2)
         self.assertEqual(Article.objects.get(legacy_id=21).body, "<p>Новый текст</p>")
         self.assertEqual(Article.objects.get(legacy_id=21).slug, slug)
+        self.assertFalse(Article.objects.get(legacy_id=22).is_published)
+
+    def test_files_that_browser_could_run_are_not_copied(self) -> None:
+        folder = self.export_dir / "media/2024/01"
+        (folder / "page.html").write_text("<script>alert(1)</script>", encoding="utf-8")
+        (folder / "risunok.svg").write_text("<svg onload='alert(1)'/>", encoding="utf-8")
+        html = '<p><a href="media/2024/01/page.html">страница</a> <a href="media/2024/01/risunok.svg">рисунок</a></p>'
+        report = self._run([self._post(25, "Опасные файлы", html)])
+        self.assertEqual(sorted(report.skipped_files), ["media/2024/01/page.html", "media/2024/01/risunok.svg"])
+        copied = {path.suffix for path in self.media_dir.rglob("*") if path.is_file()}
+        self.assertFalse(copied & {".html", ".svg"})
+        self.assertNotIn("page", Article.objects.get(legacy_id=25).body)
+
+    def test_gif_image_is_converted_like_other_images(self) -> None:
+        buffer = BytesIO()
+        Image.new("P", (60, 40)).save(buffer, "GIF")
+        (self.export_dir / "media/2024/01/anim.gif").write_bytes(buffer.getvalue())
+        self._run([self._post(26, "Гифка", '<figure><img src="media/2024/01/anim.gif"/></figure>')])
+        self.assertRegex(Article.objects.get(legacy_id=26).body, r'src="/media/wp/2024/01/anim-[0-9a-f]{8}\.webp"')
 
     def test_post_without_known_category_goes_to_fallback_rubric(self) -> None:
         self._run([self._post(23, "Без рубрики", "<p>Текст</p>", categories=[{"id": 999, "name": "?", "slug": "?"}])])
@@ -605,5 +694,21 @@ class WordPressImportTests(MediaTestCase):
         call_command("import_wp", str(self.export_dir), stdout=output)
         self.assertEqual(Article.objects.count(), 1)
         self.assertIn("создано: 1", output.getvalue())
+        again = StringIO()
+        call_command("import_wp", str(self.export_dir), stdout=again)
+        self.assertIn("оставлено без изменений: 1", again.getvalue())
+        forced = StringIO()
+        call_command("import_wp", str(self.export_dir), "--update", stdout=forced)
+        self.assertIn("обновлено: 1", forced.getvalue())
         with self.assertRaises(CommandError):
             call_command("import_wp", str(self.export_dir / "media"))
+
+    def test_warm_thumbs_prepares_cover_thumbnails_once(self) -> None:
+        featured = {"path": "media/2024/01/Фото один.jpg", "alt": "", "caption": ""}
+        self._run([self._post(41, "С обложкой", "<p>Текст</p>", featured_image=featured)])
+        output = StringIO()
+        call_command("warm_thumbs", stdout=output)
+        self.assertIn("готово: 2", output.getvalue())
+        made = sorted(path.parent.parent.parent.parent.name for path in (self.media_dir / "thumbs").rglob("*.webp"))
+        self.assertEqual(made, ["480", "960"])
+        self.assertFalse(list(self.media_dir.rglob("*.tmp")))

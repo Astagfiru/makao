@@ -6,11 +6,10 @@ from pathlib import Path
 
 from django.core.files.base import ContentFile
 from django.core.files.storage import FileSystemStorage
-from PIL import Image, UnidentifiedImageError
 
 from core.text import translit_slug
 
-from .images import to_webp
+from .images import IMAGE_ERRORS, to_webp
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +39,7 @@ def optimized_image(upload, filename: str) -> ContentFile | None:
     """Уменьшенная WebP-копия загруженной картинки или None, если файл — не картинка."""
     try:
         data, _size = to_webp(upload)
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as error:
+    except IMAGE_ERRORS as error:
         logger.warning("Файл %s не удалось обработать как картинку: %s", filename, error)
         return None
     return ContentFile(data, name=f"{safe_stem(filename)}.webp")
