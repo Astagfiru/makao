@@ -63,5 +63,7 @@ class Command(BaseCommand):
         missing = [UiString(key=key, ru=ru, sah=sah) for key, (ru, sah) in UI_STRINGS.items()
                    if key not in existing]
         UiString.objects.bulk_create(missing)
+        # Надписи, которых больше нет в шаблонах, убираем, чтобы не путали редактора в админке.
+        UiString.objects.exclude(key__in=list(UI_STRINGS)).delete()
         clear_strings_cache()
         return len(missing)

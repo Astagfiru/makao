@@ -1,9 +1,11 @@
-{% load ui %}{# Форма поиска с кнопками якутских букв. Без JavaScript кнопки скрыты, поле работает как обычно. #}
+{% load ui %}{# Большая форма поиска с кнопками якутских букв. Без JavaScript кнопки скрыты, поле работает как обычно. #}
 <form class="search" action="{% url 'articles:search' %}" method="get" role="search">
-  <label class="visually-hidden" for="{{ field_id|default:'q' }}">{% t "search.placeholder" %}</label>
-  <input class="search__field" id="{{ field_id|default:'q' }}" type="search" name="q" value="{{ query|default:'' }}"
-         placeholder="{% t 'search.placeholder' %}" maxlength="80" autocomplete="off" enterkeyhint="search" required>
-  <button class="button" type="submit">{% t "search.button" %}</button>
+  <label class="visually-hidden" for="q">{% t "search.placeholder" %}</label>
+  <div class="search__row">
+    <input class="search__field" id="q" type="search" name="q" value="{{ query|default:'' }}"
+           placeholder="{% t 'search.placeholder' %}" maxlength="80" autocomplete="off" enterkeyhint="search" required>
+    <button class="button" type="submit">{% t "search.button" %}</button>
+  </div>
   <div class="search__keys" role="group" aria-label="{% t 'search.letters' %}">
     {% for letter in sakha_letters %}<button class="key" type="button" data-letter="{{ letter }}">{{ letter }}</button>{% endfor %}
   </div>

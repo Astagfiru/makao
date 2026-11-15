@@ -1,5 +1,3 @@
-import random
-
 from django.conf import settings
 from django.core.paginator import Page, Paginator
 from django.db.models import QuerySet
@@ -7,12 +5,10 @@ from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_safe
 
-from .models import SAKHA_LETTERS, Article, Rubric
+from .models import Article, Rubric, menu_rubrics
 
-HOME_LATEST = 9
-HERO_PRINTS = 2
-HOME_WALL = 6
-HOME_VIDEO = 4
+HOME_FRESH = 4
+RUBRIC_CARDS = 3
 RELATED_COUNT = 3
 
 
@@ -31,22 +27,20 @@ def _page(request: HttpRequest, queryset: QuerySet[Article]) -> Page:
 
 @require_safe
 def home(request: HttpRequest) -> HttpResponse:
-    latest = list(_published()[:HOME_LATEST])
-    hero_prints = [article for article in latest if article.cover][:HERO_PRINTS]
-    rest = [article for article in latest if article not in hero_prints]
+    """Свежие материалы сверху, ниже — по блоку на каждую рубрику из шапки."""
+    latest = list(_published()[:1 + HOME_FRESH])
+    shown = [article.pk for article in latest]
+    sections = []
+    for rubric in menu_rubrics():
+        if not rubric.article_count:
+            continue
+        articles = list(_published().filter(rubrics=rubric).exclude(pk__in=shown)[:RUBRIC_CARDS])
+        if articles:
+            sections.append({"rubric": rubric, "articles": articles})
     return render(request, "articles/home.html", {
-        "hero_prints": hero_prints,
-        # Буква на первой плитке меняется при каждом заходе на сайт.
-        "hero_letter": random.choice(SAKHA_LETTERS),
-        "sakha_letters": SAKHA_LETTERS,
-        "side_article": rest[0] if rest else None,
-        "wall": rest[1:1 + HOME_WALL],
-        "videos": _published().filter(kind=Article.Kind.VIDEO).exclude(cover="")[:HOME_VIDEO],
-        "totals": {
-            "materials": Article.objects.published().count(),
-            "audio": Article.objects.published().filter(kind=Article.Kind.AUDIO).count(),
-            "video": Article.objects.published().filter(kind=Article.Kind.VIDEO).count(),
-        },
+        "lead": latest[0] if latest else None,
+        "fresh": latest[1:],
+        "sections": sections,
     })
 
 
@@ -90,5 +84,4 @@ def search(request: HttpRequest) -> HttpResponse:
         for word in query.lower().split():
             results = results.filter(search_text__contains=word)
         page = _page(request, results)
-    return render(request, "articles/search.html", {
-        "query": query, "page": page, "too_short": too_short, "sakha_letters": SAKHA_LETTERS})
+    return render(request, "articles/search.html", {"query": query, "page": page, "too_short": too_short})

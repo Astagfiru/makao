@@ -1,115 +1,33 @@
 {% extends "base.html" %}
-{% load static ui media_tags %}
-{% block body_class %}page-home{% endblock %}
+{% load ui %}
 
 {% block content %}
-<section class="hero wrap grid" aria-labelledby="hero-title">
-  <h1 class="hero__title" id="hero-title">{{ site_tagline }}</h1>
-  <a class="hero__tile" href="#poisk" aria-label="{% t 'home.search_heading' %}">{% include "partials/tile.html" with letter=hero_letter colour="sky" %}</a>
-  <div class="hero__text">
-    <p class="hero__intro">{% by_lang site.intro_ru site.intro_sah %}</p>
-    <a class="button" href="{% url 'articles:list' %}">{% t "nav.all" %}</a>
-  </div>
-  {% for article in hero_prints %}
-  <div class="hero__print hero__print--{% if forloop.first %}tall{% else %}wide{% endif %}">
-    {% include "partials/print.html" with article=article width=960 eager=forloop.first shutter=forloop.first %}
-  </div>
-  {% endfor %}
-</section>
+<h1 class="visually-hidden">{{ site.site_name }} — {{ site_tagline }}</h1>
 
-<section class="statement" aria-labelledby="statement-title">
-  <div class="wrap">
-    <h2 class="statement__title" id="statement-title">{% t "home.statement" %}</h2>
-    <div class="statement__notes">
-      <p>{% ui_count totals.materials "count.materials" %} {% t "home.since" %}</p>
-      <p>{% ui_count totals.audio "count.audio" %}, {% ui_count totals.video "count.video" %}</p>
-    </div>
-  </div>
-  <figure class="statement__view">
-    <img src="{% static 'img/alaas-1920.webp' %}" srcset="{% static 'img/alaas-1100.webp' %} 1100w, {% static 'img/alaas-1920.webp' %} 1920w"
-         sizes="100vw" width="1920" height="1272" alt="{% t 'home.alaas_alt' %}" loading="lazy" decoding="async">
-    <figcaption class="wrap">{% t "home.alaas_caption" %}</figcaption>
-  </figure>
-</section>
-
-<section class="index wrap" id="rubriki" aria-labelledby="index-title">
-  <h2 class="index__title" id="index-title" data-reveal>{% t "home.rubrics_heading" %}</h2>
-  <div class="grid">
-    {% if side_article %}
-    <div class="index__print">{% include "partials/print.html" with article=side_article width=480 %}</div>
-    {% endif %}
-    <p class="index__word" aria-hidden="true">{% t "nav.rubrics" %}</p>
-    <ul class="index__table">
-      {% for item in menu_rubrics %}
-      <li data-reveal>
-        <a href="{{ item.get_absolute_url }}">
-          <span class="index__name">{{ item.name }}</span>
-          <span class="index__count">{{ item.article_count }} →</span>
-          {% if item.description_ru %}<span class="index__about">{% by_lang item.description_ru item.description_sah %}</span>{% endif %}
-        </a>
-      </li>
-      {% endfor %}
+{% if lead %}
+<section class="top" aria-labelledby="top-title">
+  <h2 class="section-title" id="top-title">{% t "home.latest" %}</h2>
+  <div class="top__grid">
+    {% include "partials/card.html" with article=lead big=True eager=True show_rubric=True %}
+    <ul class="top__list">
+      {% for article in fresh %}<li>{% include "partials/mini.html" %}</li>{% endfor %}
     </ul>
   </div>
 </section>
-
-{% if videos %}
-<section class="band" aria-labelledby="band-title">
-  <div class="wrap grid"><h2 class="band__title" id="band-title" data-reveal>{% t "home.watch" %}</h2></div>
-  <div class="band__strip">
-    {% for article in videos %}
-    <a class="band__panel" href="{{ article.get_absolute_url }}">
-      <img src="{{ article.cover|thumb:960 }}" alt="" width="{{ article.cover_width }}" height="{{ article.cover_height }}" loading="lazy" decoding="async">
-      <span class="band__caption">{{ article.title }}</span>
-    </a>
-    {% endfor %}
-  </div>
-  <p class="wrap band__more"><a class="link" href="{% url 'articles:rubric' 'video' %}">{% t "home.all_videos" %} →</a></p>
-</section>
+{% else %}
+<p class="empty">{% t "list.empty" %}</p>
 {% endif %}
 
-<section class="wall wrap" aria-labelledby="wall-title">
-  <h2 class="wall__title" id="wall-title" data-reveal>{% t "home.latest" %}</h2>
-  <div class="wall__grid grid">
-    {% for article in wall %}
-    <div class="wall__item">{% include "partials/print.html" with article=article width=960 %}</div>
-    {% endfor %}
+{% for section in sections %}
+<section class="rubric-block" aria-labelledby="rubric-{{ section.rubric.slug }}">
+  <div class="rubric-block__head">
+    <h2 class="section-title" id="rubric-{{ section.rubric.slug }}"><a href="{{ section.rubric.get_absolute_url }}">{{ section.rubric.name }}</a></h2>
+    {% if section.rubric.description_ru %}<p class="rubric-block__about">{% by_lang section.rubric.description_ru section.rubric.description_sah %}</p>{% endif %}
+    <a class="rubric-block__more" href="{{ section.rubric.get_absolute_url }}">{% t "home.more_rubric" %} ({{ section.rubric.article_count }}) →</a>
   </div>
-  <p class="wall__more"><a class="button" href="{% url 'articles:list' %}">{% t "nav.all" %}</a></p>
-</section>
-
-<section class="finder" id="poisk" aria-labelledby="finder-title">
-  <div class="wrap grid">
-    <h2 class="finder__title" id="finder-title" data-reveal>{% t "home.search_heading" %}</h2>
-    <div class="finder__form" data-reveal>
-      {% include "partials/search_form.html" with field_id="home-q" %}
-      <p class="finder__note">{% t "home.search_note" %}</p>
-    </div>
+  <div class="cards">
+    {% for article in section.articles %}{% include "partials/card.html" %}{% endfor %}
   </div>
 </section>
-
-<section class="about wrap" aria-labelledby="about-title">
-  <div class="grid">
-    <h2 class="about__title" id="about-title" data-reveal>{% t "about.title" %}</h2>
-    <p class="about__lead" data-reveal>{% t "home.about_lead" %}</p>
-  </div>
-  <div class="about__tiles grid">
-    <figure class="about__photo" data-reveal>
-      <img src="{% static 'img/lena-pillars-1920.webp' %}" srcset="{% static 'img/lena-pillars-1100.webp' %} 1100w, {% static 'img/lena-pillars-1920.webp' %} 1920w"
-           sizes="(min-width: 900px) 62vw, 100vw" width="1920" height="1277" alt="{% t 'home.lena_alt' %}" loading="lazy" decoding="async">
-      <figcaption>{% t "home.lena_caption" %}</figcaption>
-    </figure>
-    <div class="about__side" data-reveal>
-      <svg class="about__letters tile tile--green" viewBox="0 0 250 150" role="img" aria-label="{{ sakha_letters|join:' ' }}">{% for letter in sakha_letters %}<text x="{% widthratio forloop.counter0 1 50 %}" y="76" dx="25" text-anchor="middle" dominant-baseline="central">{{ letter }}</text>{% endfor %}</svg>
-      <p class="about__note">{% t "home.letters_note" %}</p>
-      <ul class="about__facts">
-        <li>{% ui_count totals.materials "count.materials" %}</li>
-        <li>{% ui_count menu_rubrics|length "count.rubrics" %}</li>
-        <li>{% ui_count totals.audio "count.audio" %}</li>
-        <li>{% ui_count totals.video "count.video" %}</li>
-      </ul>
-      <a class="link" href="{% url 'core:about' %}">{% t "home.about_more" %} →</a>
-    </div>
-  </div>
-</section>
+{% endfor %}
 {% endblock %}

@@ -178,6 +178,15 @@ MAX_AUDIO_UPLOAD = 60 * 1024 * 1024
 IMAGE_MAX_SIDE = 1600
 IMAGE_WEBP_QUALITY = 82
 
+# Боковая колонка: YouTube-каналы (последние видео обновляет команда fetch_channels) и Telegram.
+YOUTUBE_CHANNELS = (
+    {"handle": "Sakha_etigen_tyla", "title": "Саха этигэн тыла"},
+    {"handle": "Jukeebil", "title": "Дьүкээбил"},
+)
+CHANNEL_VIDEOS = 4
+# Запасной адрес: в админке («Настройки сайта → Канал в Telegram») можно указать другой.
+TELEGRAM_CHANNEL = "https://t.me/sakhasuola"
+
 # --- Визуальный редактор статей в админке (CKEditor 5) ----------------------------------------
 
 CKEDITOR_5_FILE_UPLOAD_PERMISSION = "staff"

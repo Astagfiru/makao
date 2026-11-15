@@ -1,0 +1,20 @@
+{% load ui media_tags %}{# Карточка материала: картинка всегда в рамке 16:10, лишнее обрезается. Параметры: article, big, eager, show_rubric #}
+<article class="card{% if big %} card--big{% endif %}">
+  <a class="card__link" href="{{ article.get_absolute_url }}">
+    <span class="card__media">
+      {% if article.cover %}
+      <img src="{{ article.cover|thumb:960 }}" alt="{{ article.cover_alt }}" width="{{ article.cover_width|default:960 }}" height="{{ article.cover_height|default:600 }}"
+           {% if eager %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
+      {% else %}
+      {% include "partials/tile.html" with letter=article.tile_letter colour=article.tile_colour %}
+      {% endif %}
+      {% if article.kind == "video" %}<span class="badge">{% t "kind.video" %}</span>{% elif article.kind == "audio" %}<span class="badge badge--audio">{% t "kind.audio" %}</span>{% endif %}
+    </span>
+    <span class="card__body">
+      {% if show_rubric and article.main_rubric %}<span class="card__rubric">{{ article.main_rubric.name }}</span>{% endif %}
+      <span class="card__title">{{ article.title }}</span>
+      {% if big and article.excerpt %}<span class="card__excerpt">{{ article.excerpt }}</span>{% endif %}
+      <span class="card__date">{% ui_date article.published_at %}</span>
+    </span>
+  </a>
+</article>

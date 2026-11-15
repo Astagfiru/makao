@@ -1,23 +1,30 @@
-{% load ui %}
-<header class="bar wrap">
-  <a class="bar__mark" href="{% url 'articles:home' %}">{{ site.site_name }}</a>
-  <nav class="bar__nav" aria-label="{% t 'nav.rubrics' %}">
-    <details class="menu">
-      <summary>{% t "nav.rubrics" %}</summary>
-      <ul class="menu__panel">
-        {% for item in menu_rubrics %}
-        <li><a href="{{ item.get_absolute_url }}">{{ item.name }} <span class="soft">{{ item.article_count }}</span></a></li>
-        {% endfor %}
-      </ul>
-    </details>
-    <a href="{% url 'articles:list' %}">{% t "nav.all" %}</a>
-    <a href="{% url 'core:about' %}">{% t "nav.about" %}</a>
-  </nav>
-  <div class="bar__tools">
-    <a href="{% url 'articles:search' %}">{% t "nav.search" %}</a>
+{% load static ui %}
+<header class="head">
+  <div class="wrap head__top">
+    <a class="logo" href="{% url 'articles:home' %}">
+      <img class="logo__mark" src="{% static 'img/favicon.svg' %}" width="44" height="44" alt="">
+      <span class="logo__text">
+        <span class="logo__name">{{ site.site_name }}</span>
+        <span class="logo__tag">{{ site_tagline }}</span>
+      </span>
+    </a>
+    <form class="head__search" action="{% url 'articles:search' %}" method="get" role="search">
+      <label class="visually-hidden" for="head-q">{% t "search.placeholder" %}</label>
+      <input id="head-q" type="search" name="q" placeholder="{% t 'search.placeholder' %}" maxlength="80" enterkeyhint="search" required>
+      <button type="submit">{% t "search.button" %}</button>
+    </form>
     <span class="lang" role="group" aria-label="{% t 'lang.label' %}">
       <a href="{% url 'core:set_language' 'ru' %}?next={{ request.get_full_path|urlencode }}" rel="nofollow" lang="ru"{% if ui_lang == "ru" %} aria-current="true"{% endif %}>Рус</a>
       <a href="{% url 'core:set_language' 'sah' %}?next={{ request.get_full_path|urlencode }}" rel="nofollow" lang="sah"{% if ui_lang == "sah" %} aria-current="true"{% endif %}>Сах</a>
     </span>
   </div>
+  <nav class="head__nav" aria-label="{% t 'nav.rubrics' %}">
+    <ul class="wrap">
+      <li><a href="{% url 'articles:home' %}"{% if request.path == "/" %} aria-current="page"{% endif %}>{% t "nav.home" %}</a></li>
+      {% for item in menu_rubrics %}
+      <li><a href="{{ item.get_absolute_url }}"{% if rubric.pk == item.pk %} aria-current="page"{% endif %}>{{ item.name }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+  <div class="ornament" aria-hidden="true"></div>
 </header>

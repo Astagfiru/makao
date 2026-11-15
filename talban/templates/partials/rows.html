@@ -1,19 +1,20 @@
-{% load ui media_tags %}{# Список материалов строками: заголовок и начало текста слева, фото справа. Параметр: page #}
+{% load ui media_tags %}{# Список материалов строками: картинка слева в рамке 16:10, текст справа. Параметр: page #}
 <ul class="rows">
   {% for article in page %}
   <li>
-    <a class="row" href="{{ article.get_absolute_url }}" data-reveal>
-      <span class="row__text">
-        <span class="row__title">{{ article.title }}</span>
-        {% if article.excerpt %}<span class="row__excerpt">{{ article.excerpt }}</span>{% endif %}
-        <span class="row__meta">{% ui_date article.published_at %}{% if article.main_rubric %} · {{ article.main_rubric.name }}{% endif %}{% if article.kind == "video" %} · {% t "kind.video" %}{% elif article.kind == "audio" %} · {% t "kind.audio" %}{% endif %}</span>
-      </span>
-      <span class="row__frame">
+    <a class="row" href="{{ article.get_absolute_url }}">
+      <span class="row__media">
         {% if article.cover %}
-        <img src="{{ article.cover|thumb:480 }}" alt="{{ article.cover_alt }}" width="{{ article.cover_width|default:480 }}" height="{{ article.cover_height|default:360 }}" loading="lazy" decoding="async">
+        <img src="{{ article.cover|thumb:480 }}" alt="{{ article.cover_alt }}" width="{{ article.cover_width|default:480 }}" height="{{ article.cover_height|default:300 }}" loading="lazy" decoding="async">
         {% else %}
         {% include "partials/tile.html" with letter=article.tile_letter colour=article.tile_colour %}
         {% endif %}
+        {% if article.kind == "video" %}<span class="badge">{% t "kind.video" %}</span>{% elif article.kind == "audio" %}<span class="badge badge--audio">{% t "kind.audio" %}</span>{% endif %}
+      </span>
+      <span class="row__body">
+        <span class="row__title">{{ article.title }}</span>
+        {% if article.excerpt %}<span class="row__excerpt">{{ article.excerpt }}</span>{% endif %}
+        <span class="row__meta">{% if article.main_rubric %}{{ article.main_rubric.name }} · {% endif %}{% ui_date article.published_at %}</span>
       </span>
     </a>
   </li>

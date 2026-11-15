@@ -1,0 +1,17 @@
+# Обновляет последние видео YouTube-каналов для боковой колонки. Запускается таймером talban-channels.timer.
+[Unit]
+Description=Талбан: обновить видео YouTube-каналов
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=talban
+Group=talban
+WorkingDirectory=/srv/talban
+ExecStart=/srv/talban/.venv/bin/python manage.py fetch_channels
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/srv/talban

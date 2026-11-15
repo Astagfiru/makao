@@ -3,21 +3,18 @@
 {% block title %}{% t "about.title" %} — {{ site.site_name }}{% endblock %}
 
 {% block content %}
-<header class="head wrap grid">
-  <h1 class="head__title">{% t "about.title" %}</h1>
-  <p class="head__note">{{ site_tagline }}</p>
+<header class="page-head">
+  <nav class="crumbs" aria-label="{% t 'nav.home' %}"><a href="{% url 'articles:home' %}">{% t "nav.home" %}</a> ›</nav>
+  <h1 class="page-title">{% t "about.title" %}</h1>
+  <p class="page-note">{{ site_tagline }}</p>
 </header>
-<div class="ornament ornament--accent" aria-hidden="true"></div>
-
-<section class="wrap grid page">
-  <div class="page__body prose">
-    {{ about_html|safe }}
-    {% if site.email %}<p>{% t "footer.contacts" %}: <a href="mailto:{{ site.email }}">{{ site.email }}</a></p>{% endif %}
-    {% if site.owner_line %}<p>{{ site.owner_line }}</p>{% endif %}
-  </div>
-  <figure class="page__photo">
-    <img src="{% static 'img/lena-pillars-1100.webp' %}" width="1100" height="732" alt="{% t 'home.lena_alt' %}" loading="lazy" decoding="async">
-    <figcaption>{% t "home.lena_caption" %}</figcaption>
-  </figure>
-</section>
+<figure class="article__cover">
+  <img src="{% static 'img/lena-pillars-1100.webp' %}" width="1100" height="732" alt="{% t 'about.photo_alt' %}" decoding="async">
+  <figcaption>{% t "about.photo_caption" %}</figcaption>
+</figure>
+<div class="prose">
+  {{ about_html|safe }}
+  {% if site.email %}<p>{% t "footer.contacts" %}: <a href="mailto:{{ site.email }}">{{ site.email }}</a></p>{% endif %}
+  {% if site.owner_line %}<p>{{ site.owner_line }}</p>{% endif %}
+</div>
 {% endblock %}

@@ -4,22 +4,18 @@
 {% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
 
 {% block content %}
-<header class="head head--finder">
-  <div class="wrap grid">
-    <h1 class="head__title">{% t "search.title" %}</h1>
-    <div class="head__form">
-      {% include "partials/search_form.html" %}
-      <p class="finder__note">{% t "search.hint" %}</p>
-    </div>
-  </div>
+<header class="page-head">
+  <nav class="crumbs" aria-label="{% t 'nav.home' %}"><a href="{% url 'articles:home' %}">{% t "nav.home" %}</a> ›</nav>
+  <h1 class="page-title">{% t "search.title" %}</h1>
+  {% include "partials/search_form.html" %}
+  <p class="page-note">{% t "search.hint" %}</p>
 </header>
-
-<section class="wrap list" aria-live="polite">
+<section aria-live="polite">
   {% if too_short %}
     <p class="empty">{% t "search.too_short" %}</p>
   {% elif page %}
     {% if page.object_list %}
-      <h2 class="list__summary">{% t "search.results" %} «{{ query }}»: {% ui_count page.paginator.count "count.materials" %}</h2>
+      <h2 class="section-title">{% t "search.results" %} «{{ query }}»: {% ui_count page.paginator.count "count.materials" %}</h2>
       {% include "partials/rows.html" %}
     {% else %}
       <p class="empty">{% t "search.empty" %}</p>

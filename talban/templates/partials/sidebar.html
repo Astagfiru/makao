@@ -1,0 +1,30 @@
+{% load ui %}
+<aside class="side" aria-label="{% t 'side.label' %}">
+  {% for channel in channels %}
+  <section class="side-box" aria-labelledby="yt-{{ channel.handle }}">
+    <h2 class="side-box__title" id="yt-{{ channel.handle }}">
+      <span class="yt-mark" aria-hidden="true"></span>
+      <a href="{{ channel.url }}" target="_blank" rel="noopener">{{ channel.title }}</a>
+    </h2>
+    {% if channel.videos %}
+    <ul class="side-videos">
+      {% for video in channel.videos %}
+      <li>
+        <a class="side-video{% if forloop.first %} side-video--lead{% endif %}" href="{{ video.url }}" target="_blank" rel="noopener">
+          <span class="side-video__thumb"><img src="{{ video.thumb_url }}" width="320" height="180" alt="" loading="lazy" decoding="async"></span>
+          <span class="side-video__title">{{ video.title }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    <a class="side-box__more" href="{{ channel.url }}/videos" target="_blank" rel="noopener">{% t "side.all_videos" %} →</a>
+  </section>
+  {% endfor %}
+
+  <section class="side-box side-box--tg" aria-labelledby="tg-title">
+    <h2 class="side-box__title" id="tg-title"><span class="tg-mark" aria-hidden="true"></span>{% t "side.telegram_title" %}</h2>
+    <p>{% t "side.telegram_text" %}</p>
+    <a class="button button--tg" href="{{ telegram_url }}" target="_blank" rel="noopener">{% t "side.subscribe" %} · @{{ telegram_handle }}</a>
+  </section>
+</aside>

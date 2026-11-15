@@ -4,15 +4,10 @@
 {% block robots %}<meta name="robots" content="noindex">{% endblock %}
 
 {% block content %}
-<section class="lost wrap grid">
-  <div class="lost__tile">{% include "partials/tile.html" with letter="ҕ" colour="red" %}</div>
-  <div class="lost__text">
-    <h1 class="head__title">{% t "e404.title" %}</h1>
-    <p class="lost__note">{% t "e404.text" %}</p>
-    <p class="lost__actions">
-      <a class="button" href="{% url 'articles:home' %}">{% t "e404.home" %}</a>
-      <a class="button button--quiet" href="{% url 'articles:search' %}">{% t "nav.search" %}</a>
-    </p>
-  </div>
-</section>
+<header class="page-head">
+  <h1 class="page-title">{% t "e404.title" %}</h1>
+  <p class="page-note">{% t "e404.text" %}</p>
+</header>
+{% include "partials/search_form.html" %}
+<p class="actions"><a class="button" href="{% url 'articles:home' %}">{% t "e404.home" %}</a></p>
 {% endblock %}

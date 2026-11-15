@@ -1,0 +1,14 @@
+{% load ui media_tags %}{# Короткая строка: маленькая картинка, заголовок, рубрика и дата. Параметр: article #}
+<a class="mini" href="{{ article.get_absolute_url }}">
+  <span class="mini__media">
+    {% if article.cover %}
+    <img src="{{ article.cover|thumb:480 }}" alt="" width="{{ article.cover_width|default:480 }}" height="{{ article.cover_height|default:300 }}" loading="lazy" decoding="async">
+    {% else %}
+    {% include "partials/tile.html" with letter=article.tile_letter colour=article.tile_colour %}
+    {% endif %}
+  </span>
+  <span class="mini__body">
+    <span class="mini__title">{{ article.title }}</span>
+    <span class="mini__meta">{% if article.main_rubric %}{{ article.main_rubric.name }} · {% endif %}{% ui_date article.published_at %}</span>
+  </span>
+</a>

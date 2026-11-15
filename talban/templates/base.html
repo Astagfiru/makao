@@ -14,16 +14,19 @@
   {% block robots %}{% endblock %}
   <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
   <link rel="alternate" type="application/rss+xml" title="{{ site.site_name }}" href="{% url 'articles:feed' %}">
+  <link rel="preload" href="{% static 'fonts/onest.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="{% static 'fonts/eb-garamond.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
-  <script nonce="{{ csp_nonce }}">document.documentElement.classList.add("js");setTimeout(function(){document.documentElement.classList.add("ready-all")},4000);</script>
 </head>
-<body class="{% block body_class %}{% endblock %}">
+<body>
   <a class="skip" href="#main">{% t "nav.skip" %}</a>
   {% include "partials/header.html" %}
-  <main id="main">
-    {% block content %}{% endblock %}
-  </main>
+  <div class="wrap layout">
+    <main id="main" class="layout__main">
+      {% block content %}{% endblock %}
+    </main>
+    {% include "partials/sidebar.html" %}
+  </div>
   {% include "partials/footer.html" %}
   <script src="{% static 'js/site.js' %}" defer></script>
 </body>
