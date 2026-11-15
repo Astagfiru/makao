@@ -1,0 +1,24 @@
+# systemd-служба сайта: gunicorn запускается вместе с сервером и перезапускается при сбое.
+# Файл кладётся в /etc/systemd/system/talban.service (это делает deploy/server-install.sh).
+[Unit]
+Description=Сайт «Талбан» (Django + gunicorn)
+After=network.target
+
+[Service]
+User=talban
+Group=talban
+WorkingDirectory=/srv/talban
+# Два процесса по четыре потока: хватает серверу с 1 ГБ памяти; таймаут 120 с — на загрузку аудио по медленной связи.
+# Журнал посещений не ведётся намеренно: сайт не хранит адреса посетителей.
+ExecStart=/srv/talban/.venv/bin/gunicorn config.wsgi:application --bind 127.0.0.1:8001 --workers 2 --worker-class gthread --threads 4 --timeout 120
+Restart=on-failure
+RestartSec=3
+# Защита: служба не может писать никуда, кроме папки сайта
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/srv/talban
+
+[Install]
+WantedBy=multi-user.target

@@ -5,7 +5,7 @@ from django.core.paginator import Page, Paginator
 from django.db.models import QuerySet
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, render
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_safe
 
 from .models import SAKHA_LETTERS, Article, Rubric
 
@@ -29,7 +29,7 @@ def _page(request: HttpRequest, queryset: QuerySet[Article]) -> Page:
     return paginator.page(int(raw_number))
 
 
-@require_GET
+@require_safe
 def home(request: HttpRequest) -> HttpResponse:
     latest = list(_published()[:HOME_LATEST])
     hero_prints = [article for article in latest if article.cover][:HERO_PRINTS]
@@ -50,19 +50,19 @@ def home(request: HttpRequest) -> HttpResponse:
     })
 
 
-@require_GET
+@require_safe
 def article_list(request: HttpRequest) -> HttpResponse:
     return render(request, "articles/list.html", {"page": _page(request, _published()), "rubric": None})
 
 
-@require_GET
+@require_safe
 def rubric_detail(request: HttpRequest, slug: str) -> HttpResponse:
     rubric = get_object_or_404(Rubric, slug=slug)
     page = _page(request, _published().filter(rubrics=rubric))
     return render(request, "articles/list.html", {"page": page, "rubric": rubric})
 
 
-@require_GET
+@require_safe
 def article_detail(request: HttpRequest, slug: str) -> HttpResponse:
     # Редактор видит и черновики — чтобы проверить материал до публикации.
     visible = Article.objects.all() if request.user.is_staff else Article.objects.published()
@@ -80,7 +80,7 @@ def article_detail(request: HttpRequest, slug: str) -> HttpResponse:
     })
 
 
-@require_GET
+@require_safe
 def search(request: HttpRequest) -> HttpResponse:
     query = " ".join(request.GET.get("q", "").split())[:settings.SEARCH_MAX_LENGTH]
     too_short = bool(query) and len(query) < settings.SEARCH_MIN_LENGTH

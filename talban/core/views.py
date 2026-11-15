@@ -2,23 +2,23 @@ from django.conf import settings
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import render
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_safe
 
 from . import i18n
 from .models import SiteSettings
 
 
-@require_GET
+@require_safe
 def about(request: HttpRequest) -> HttpResponse:
     return render(request, "core/about.html", {"about_html": SiteSettings.load().about(request.ui_lang)})
 
 
-@require_GET
+@require_safe
 def privacy(request: HttpRequest) -> HttpResponse:
     return render(request, "core/privacy.html")
 
 
-@require_GET
+@require_safe
 def set_language(request: HttpRequest, code: str) -> HttpResponse:
     """Запоминает язык интерфейса в cookie и возвращает посетителя на ту же страницу."""
     target = request.GET.get("next", "/")
@@ -31,7 +31,7 @@ def set_language(request: HttpRequest, code: str) -> HttpResponse:
     return response
 
 
-@require_GET
+@require_safe
 def robots_txt(request: HttpRequest) -> HttpResponse:
     lines = ["User-agent: *", "Disallow: /admin/", "Disallow: /lang/", "Disallow: /poisk/",
              f"Sitemap: {settings.SITE_URL}/sitemap.xml", ""]

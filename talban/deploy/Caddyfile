@@ -1,0 +1,33 @@
+# Caddy принимает посетителей и сам получает и продлевает HTTPS-сертификат Let's Encrypt.
+# Файл кладётся в /etc/caddy/Caddyfile (это делает deploy/server-install.sh).
+
+talban.ru {
+	encode zstd gzip
+
+	# Загрузка аудио в админке: файлы до 60 МБ
+	request_body {
+		max_size 70MB
+	}
+
+	# Фото, аудио и видео материалов отдаёт сам Caddy — быстро и без Python
+	handle_path /media/* {
+		root * /srv/talban/media
+		header Cache-Control "public, max-age=2592000"
+		header X-Content-Type-Options "nosniff"
+		file_server
+	}
+
+	# Всё остальное — Django через gunicorn (статику /static/ отдаёт WhiteNoise со сжатием и кэшем)
+	handle {
+		reverse_proxy 127.0.0.1:8001
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}
+
+www.talban.ru {
+	redir https://talban.ru{uri} permanent
+}

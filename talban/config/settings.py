@@ -65,6 +65,7 @@ MIDDLEWARE = [
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
+    "core.throttle.LoginThrottleMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
@@ -151,6 +152,18 @@ if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_HSTS_SECONDS = int(os.getenv("HSTS_SECONDS", "31536000"))
     SECURE_SSL_REDIRECT = env_bool("SSL_REDIRECT", False)  # редирект на HTTPS делает Caddy
+
+# Кэш: настройки сайта, надписи интерфейса, меню и счётчик неудачных входов в админку.
+# На сервере — файловый: он общий для всех процессов gunicorn.
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "talban"}
+          if DEBUG else {"BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+                         "LOCATION": Path(os.getenv("CACHE_DIR", "") or BASE_DIR / ".cache")}}
+
+# Вход в админку: после LOGIN_ATTEMPT_LIMIT неудачных попыток с одного адреса — пауза LOGIN_ATTEMPT_WINDOW секунд.
+LOGIN_ATTEMPT_LIMIT = int(os.getenv("LOGIN_ATTEMPT_LIMIT", "8"))
+LOGIN_ATTEMPT_WINDOW = int(os.getenv("LOGIN_ATTEMPT_WINDOW", "900"))
+# Сайт за Caddy: адрес посетителя берётся из заголовка X-Forwarded-For (Caddy подставляет его сам).
+BEHIND_PROXY = env_bool("BEHIND_PROXY", False)
 
 # --- Содержимое сайта -------------------------------------------------------------------------
 
