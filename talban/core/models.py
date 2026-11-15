@@ -22,6 +22,13 @@ DEFAULT_ABOUT_SAH = (
 )
 
 
+# Самые популярные ролики канала «Дьүкээбил» (список дала владелица сайта); в админке его можно поменять.
+DEFAULT_FEATURED_VIDEOS = "\n".join(
+    f"https://www.youtube.com/watch?v={video_id}"
+    for video_id in ("NrNhGeI033U", "VPpL0HhOStk", "yoqWEmJciIE", "VJo_s2xeMXs", "n7ANvcZGRRI", "0XQgzBuJ3TM")
+)
+
+
 class SiteSettings(models.Model):
     """Одна запись на весь сайт: название, вступление, страница «О сайте», контакты."""
 
@@ -45,6 +52,10 @@ class SiteSettings(models.Model):
     vk_url = models.URLField("Страница ВКонтакте", blank=True)
     telegram_url = models.URLField("Канал в Telegram", blank=True)
     youtube_url = models.URLField("Канал на YouTube", blank=True)
+    featured_videos = models.TextField(
+        "Популярные видео канала «Дьүкээбил»", blank=True, default=DEFAULT_FEATURED_VIDEOS,
+        help_text="Ссылки на ролики YouTube, по одной в строке, до шести. Показываются в боковой колонке; "
+                  "после изменения колонка обновится в течение 6 часов.")
     owner_line = models.CharField(
         "Владелец сайта", max_length=200, blank=True,
         help_text="Например: «ИП Иванова А. А., ИНН 000000000000». Показывается в подвале, если заполнено.")

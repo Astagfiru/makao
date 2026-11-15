@@ -27,12 +27,17 @@ def _page(request: HttpRequest, queryset: QuerySet[Article]) -> Page:
 
 @require_safe
 def home(request: HttpRequest) -> HttpResponse:
-    """Свежие материалы сверху, ниже — по блоку на каждую рубрику из шапки."""
+    """Свежие материалы, карусель одной рубрики (по умолчанию «Хаппар»), ниже — блоки остальных рубрик."""
     latest = list(_published()[:1 + HOME_FRESH])
     shown = [article.pk for article in latest]
+    rubrics = menu_rubrics()
+    carousel_rubric = next((item for item in rubrics if item.slug == settings.HOME_CAROUSEL_RUBRIC), None)
+    carousel = []
+    if carousel_rubric:  # в карусель — только материалы с фото: без картинки слайд выглядит пустым
+        carousel = list(_published().filter(rubrics=carousel_rubric).exclude(cover="")[:settings.HOME_CAROUSEL_SIZE])
     sections = []
-    for rubric in menu_rubrics():
-        if not rubric.article_count:
+    for rubric in rubrics:
+        if not rubric.article_count or (carousel and rubric == carousel_rubric):
             continue
         articles = list(_published().filter(rubrics=rubric).exclude(pk__in=shown)[:RUBRIC_CARDS])
         if articles:
@@ -40,6 +45,8 @@ def home(request: HttpRequest) -> HttpResponse:
     return render(request, "articles/home.html", {
         "lead": latest[0] if latest else None,
         "fresh": latest[1:],
+        "carousel_rubric": carousel_rubric,
+        "carousel": carousel,
         "sections": sections,
     })
 

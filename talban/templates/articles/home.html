@@ -18,6 +18,8 @@
 <p class="empty">{% t "list.empty" %}</p>
 {% endif %}
 
+{% if carousel %}{% include "partials/carousel.html" %}{% endif %}
+
 {% for section in sections %}
 <section class="rubric-block" aria-labelledby="rubric-{{ section.rubric.slug }}">
   <div class="rubric-block__head">

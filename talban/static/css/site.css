@@ -374,3 +374,51 @@ a { color: inherit; }
   .foot__grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .search__row { flex-direction: column; }
 }
+
+/* ---------- Почта в боковой колонке ---------- */
+.mail-mark { position: relative; flex: none; display: inline-block; width: 26px; height: 18px; border-radius: 3px; background: var(--green); }
+.mail-mark::after {
+  content: ""; position: absolute; left: 7px; top: 1px; width: 10px; height: 10px;
+  border-right: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(45deg);
+}
+.side-box__mail { font: 600 1rem/1.3 var(--font-ui); color: var(--link); text-decoration: none; overflow-wrap: anywhere; }
+.side-box__mail:hover { color: var(--accent); text-decoration: underline; }
+
+/* ---------- Карусель на главной: листается сама, пальцем и стрелками; без скрипта — прокрутка вбок ---------- */
+.carousel__frame { position: relative; }
+.carousel__track {
+  display: flex; margin: 0; padding: 0; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory;
+  scroll-behavior: smooth; scrollbar-width: none; border-radius: var(--radius);
+}
+.carousel__track::-webkit-scrollbar { display: none; }
+.carousel__slide { flex: 0 0 100%; scroll-snap-align: start; }
+.slide { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); height: 100%; background: var(--ink); color: #fff; text-decoration: none; }
+.slide__media { display: block; aspect-ratio: 16 / 10; overflow: hidden; }
+.slide__media img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; transition: transform 500ms ease; }
+.slide:hover .slide__media img { transform: scale(1.03); }
+.slide__body { display: flex; flex-direction: column; gap: 10px; padding: 28px 28px 24px; }
+.slide__title { font: 600 clamp(1.4rem, 1rem + 1vw, 1.9rem)/1.15 var(--font-text); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.slide__excerpt { color: #d5ddd8; font-size: 1.08rem; line-height: 1.45; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.slide__date { font: 400 0.85rem/1.3 var(--font-ui); color: #aebbb4; }
+.slide__read { margin-top: auto; font: 600 0.95rem/1.2 var(--font-ui); color: var(--sky); }
+.slide:hover .slide__read { color: #fff; }
+.carousel__arrow, .carousel__dots { display: none; }
+.carousel--live .carousel__arrow, .carousel--live .carousel__dots { display: flex; }
+.carousel__arrow {
+  position: absolute; top: calc(50% - 22px); width: 44px; height: 44px; align-items: center; justify-content: center;
+  border: 0; border-radius: 50%; background: var(--paper); color: var(--ink); font: 400 2rem/1 var(--font-ui);
+  cursor: pointer; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25); transition: background-color 150ms, color 150ms;
+}
+.carousel__arrow:hover { background: var(--accent); color: #fff; }
+.carousel__arrow--prev { left: 12px; }
+.carousel__arrow--next { right: 12px; }
+.carousel__dots { justify-content: center; gap: 8px; margin-top: 14px; }
+.carousel__dot { width: 10px; height: 10px; padding: 0; border: 0; border-radius: 50%; background: var(--line); cursor: pointer; }
+.carousel__dot[aria-current="true"] { background: var(--accent); }
+@media (max-width: 680px) {
+  .slide { grid-template-columns: minmax(0, 1fr); }
+  .slide__body { padding: 18px 18px 20px; }
+  .slide__excerpt { -webkit-line-clamp: 3; }
+  .carousel__arrow { top: calc(29vw - 19px); width: 38px; height: 38px; font-size: 1.7rem; }
+}
+@media (prefers-reduced-motion: reduce) { .carousel__track { scroll-behavior: auto; } }

@@ -1,0 +1,33 @@
+{% load ui media_tags %}{# Карусель записей одной рубрики. Без JavaScript — обычная прокрутка вбок. Параметры: carousel_rubric, carousel #}
+<section class="rubric-block carousel" aria-labelledby="carousel-title" aria-roledescription="carousel" data-carousel>
+  <div class="rubric-block__head">
+    <h2 class="section-title" id="carousel-title"><a href="{{ carousel_rubric.get_absolute_url }}">{{ carousel_rubric.name }}</a></h2>
+    {% if carousel_rubric.description_ru %}<p class="rubric-block__about">{% by_lang carousel_rubric.description_ru carousel_rubric.description_sah %}</p>{% endif %}
+    <a class="rubric-block__more" href="{{ carousel_rubric.get_absolute_url }}">{% t "home.more_rubric" %} ({{ carousel_rubric.article_count }}) →</a>
+  </div>
+  <div class="carousel__frame">
+    <ul class="carousel__track" tabindex="0" aria-label="{{ carousel_rubric.name }}">
+      {% for article in carousel %}
+      <li class="carousel__slide" aria-roledescription="slide" aria-label="{{ forloop.counter }} / {{ carousel|length }}">
+        <a class="slide" href="{{ article.get_absolute_url }}">
+          <span class="slide__media">
+            <img src="{{ article.cover|thumb:960 }}" alt="{{ article.cover_alt }}" width="{{ article.cover_width }}" height="{{ article.cover_height }}"
+                 {% if forloop.first %}decoding="async"{% else %}loading="lazy" decoding="async"{% endif %}>
+          </span>
+          <span class="slide__body">
+            <span class="slide__title">{{ article.title }}</span>
+            {% if article.excerpt %}<span class="slide__excerpt">{{ article.excerpt }}</span>{% endif %}
+            <span class="slide__date">{% ui_date article.published_at %}</span>
+            <span class="slide__read">{% t "carousel.read" %} →</span>
+          </span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    <button class="carousel__arrow carousel__arrow--prev" type="button" aria-label="{% t 'carousel.prev' %}" data-carousel-prev>‹</button>
+    <button class="carousel__arrow carousel__arrow--next" type="button" aria-label="{% t 'carousel.next' %}" data-carousel-next>›</button>
+  </div>
+  <div class="carousel__dots" role="group" aria-label="{% t 'carousel.slides' %}">
+    {% for article in carousel %}<button type="button" class="carousel__dot" aria-label="{{ forloop.counter }}" data-carousel-dot="{{ forloop.counter0 }}"></button>{% endfor %}
+  </div>
+</section>

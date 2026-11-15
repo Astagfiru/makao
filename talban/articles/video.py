@@ -22,7 +22,10 @@ def _host(url: str) -> str:
     return (urlparse(url).hostname or "").lower().removeprefix("www.")
 
 
-def _youtube_id(url: str) -> str | None:
+def youtube_id(url: str) -> str | None:
+    """Код ролика YouTube (11 знаков) из ссылки любого вида или None."""
+    if _host(url) not in YOUTUBE_HOSTS:
+        return None
     parsed = urlparse(url)
     if _host(url) == "youtu.be":
         candidate = parsed.path.strip("/").split("/")[0]
@@ -41,7 +44,7 @@ def parse_video_url(url: str) -> VideoEmbed | None:
         return None
     host = _host(url)
     if host in YOUTUBE_HOSTS:
-        video_id = _youtube_id(url)
+        video_id = youtube_id(url)
         return VideoEmbed("YouTube", f"https://www.youtube-nocookie.com/embed/{video_id}?autoplay=1") if video_id else None
     if host in RUTUBE_HOSTS:
         match = RUTUBE_ID.match(parsed.path)

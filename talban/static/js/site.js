@@ -33,6 +33,47 @@
     });
   });
 
+  /* Карусель: листается сама раз в 6 секунд, замирает под мышью, при фокусе и в скрытой вкладке.
+     Тем, кто просил в системе меньше анимации, сама не листается — только стрелками и пальцем. */
+  var AUTO_MS = 6000;
+  var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.querySelectorAll("[data-carousel]").forEach(function (box) {
+    var track = box.querySelector(".carousel__track");
+    var slides = track.children;
+    var dots = box.querySelectorAll("[data-carousel-dot]");
+    var paused = false;
+    if (slides.length < 2) { return; }
+    box.classList.add("carousel--live");
+
+    function current() { return Math.round(track.scrollLeft / track.clientWidth); }
+    function show(index) {
+      var count = slides.length;
+      track.scrollTo({ left: ((index % count) + count) % count * track.clientWidth });
+    }
+    function markDot() {
+      var index = current();
+      dots.forEach(function (dot, i) { dot.setAttribute("aria-current", i === index ? "true" : "false"); });
+    }
+    box.querySelector("[data-carousel-prev]").addEventListener("click", function () { show(current() - 1); });
+    box.querySelector("[data-carousel-next]").addEventListener("click", function () { show(current() + 1); });
+    dots.forEach(function (dot) {
+      dot.addEventListener("click", function () { show(Number(dot.dataset.carouselDot)); });
+    });
+    track.addEventListener("scroll", function () { window.requestAnimationFrame(markDot); }, { passive: true });
+    ["mouseenter", "focusin", "touchstart"].forEach(function (name) {
+      box.addEventListener(name, function () { paused = true; }, { passive: true });
+    });
+    ["mouseleave", "focusout"].forEach(function (name) {
+      box.addEventListener(name, function () { paused = false; });
+    });
+    markDot();
+    if (!calm) {
+      window.setInterval(function () {
+        if (!paused && !document.hidden) { show(current() + 1); }
+      }, AUTO_MS);
+    }
+  });
+
   /* В меню рубрик на телефоне текущая рубрика прокручивается в видимую часть. */
   var current = document.querySelector(".head__nav [aria-current]");
   if (current && current.scrollIntoView) {

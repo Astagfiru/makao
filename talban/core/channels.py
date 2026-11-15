@@ -9,6 +9,7 @@ import logging
 import re
 from io import BytesIO
 from pathlib import Path
+from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from django.conf import settings
@@ -134,12 +135,50 @@ def _save_thumbnail(video_id: str) -> None:
     write_atomically(target, webp)
 
 
-def _fetch_one(config: dict) -> dict:
+def featured_video_ids() -> list[str]:
+    """Коды роликов из админки («Настройки сайта → Популярные видео»), без повторов, не больше FEATURED_VIDEOS."""
+    from articles.video import youtube_id  # импорт здесь: модуль статей не нужен при загрузке core
+
+    from .models import SiteSettings
+
+    ids: list[str] = []
+    for line in SiteSettings.load().featured_videos.splitlines():
+        video_id = youtube_id(line.strip())
+        if video_id and video_id not in ids:
+            ids.append(video_id)
+    return ids[:settings.FEATURED_VIDEOS]
+
+
+def _video_title(video_id: str, previous_titles: dict[str, str]) -> str:
+    """Название ролика через официальный открытый сервис YouTube oEmbed. Не ответил — берём прежнее."""
+    query = urlencode({"url": f"https://www.youtube.com/watch?v={video_id}", "format": "json"})
+    try:
+        data = json.loads(_download(f"https://www.youtube.com/oembed?{query}"))
+        return str(data.get("title", "")).strip()[:TITLE_LENGTH] or previous_titles.get(video_id, "")
+    except (OSError, ValueError) as error:
+        logger.warning("Название ролика %s не получено: %s", video_id, error)
+        return previous_titles.get(video_id, "")
+
+
+def _fetch_featured(config: dict, previous: dict | None) -> dict:
+    previous_titles = {video["id"]: video.get("title", "") for video in (previous or {}).get("videos", [])}
+    videos = [{"id": video_id, "title": _video_title(video_id, previous_titles)} for video_id in featured_video_ids()]
+    return _with_thumbnails(config, (previous or {}).get("title", ""), videos, settings.FEATURED_VIDEOS)
+
+
+def _fetch_one(config: dict, previous: dict | None = None) -> dict:
+    if config.get("featured") and featured_video_ids():
+        return _fetch_featured(config, previous)
     page = _download(f"{channel_url(config['handle'])}/videos").decode("utf-8", "replace")
     title, videos = parse_channel_page(page)
+    return _with_thumbnails(config, title, videos, settings.CHANNEL_VIDEOS)
+
+
+def _with_thumbnails(config: dict, title: str, videos: list[dict], limit: int) -> dict:
+    """Оставляет первые limit роликов, у которых удалось скачать превью."""
     kept = []
     for video in videos:
-        if len(kept) >= settings.CHANNEL_VIDEOS:
+        if len(kept) >= limit:
             break
         try:
             _save_thumbnail(video["id"])
@@ -158,7 +197,7 @@ def fetch_channels() -> list[str]:
     result, report = [], []
     for config in settings.YOUTUBE_CHANNELS:
         try:
-            channel = _fetch_one(config)
+            channel = _fetch_one(config, previous.get(config["handle"]))
             report.append(f"{config['handle']}: {len(channel['videos'])} видео")
         except (OSError, ValueError, KeyError) as error:
             logger.warning("Канал %s не обновился: %s", config["handle"], error)

@@ -179,11 +179,17 @@ IMAGE_MAX_SIDE = 1600
 IMAGE_WEBP_QUALITY = 82
 
 # Боковая колонка: YouTube-каналы (последние видео обновляет команда fetch_channels) и Telegram.
+# У канала с featured=True показываются ролики, выбранные в админке («Настройки сайта → Популярные видео»),
+# у остальных — последние CHANNEL_VIDEOS роликов.
 YOUTUBE_CHANNELS = (
+    {"handle": "Jukeebil", "title": "Дьүкээбил", "featured": True},
     {"handle": "Sakha_etigen_tyla", "title": "Саха этигэн тыла"},
-    {"handle": "Jukeebil", "title": "Дьүкээбил"},
 )
 CHANNEL_VIDEOS = 4
+FEATURED_VIDEOS = 6
+# Рубрика, записи которой листаются каруселью на главной (адрес рубрики)
+HOME_CAROUSEL_RUBRIC = "khappar"
+HOME_CAROUSEL_SIZE = 8
 # Запасной адрес: в админке («Настройки сайта → Канал в Telegram») можно указать другой.
 TELEGRAM_CHANNEL = "https://t.me/sakhasuola"
 

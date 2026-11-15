@@ -22,9 +22,10 @@
   </section>
   {% endfor %}
 
-  <section class="side-box side-box--tg" aria-labelledby="tg-title">
-    <h2 class="side-box__title" id="tg-title"><span class="tg-mark" aria-hidden="true"></span>{% t "side.telegram_title" %}</h2>
-    <p>{% t "side.telegram_text" %}</p>
-    <a class="button button--tg" href="{{ telegram_url }}" target="_blank" rel="noopener">{% t "side.subscribe" %} · @{{ telegram_handle }}</a>
+  {% if site.email %}
+  <section class="side-box side-box--mail" aria-labelledby="mail-title">
+    <h2 class="side-box__title" id="mail-title"><span class="mail-mark" aria-hidden="true"></span>{% t "side.contact" %}</h2>
+    <a class="side-box__mail" href="mailto:{{ site.email }}">{{ site.email }}</a>
   </section>
+  {% endif %}
 </aside>

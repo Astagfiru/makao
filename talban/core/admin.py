@@ -17,6 +17,7 @@ class SiteSettingsAdmin(admin.ModelAdmin):
         ("Связь", {
             "description": "Пустые поля на сайте не показываются.",
             "fields": ("email", "vk_url", "telegram_url", "youtube_url", "owner_line")}),
+        ("Боковая колонка", {"fields": ("featured_videos",)}),
     )
 
     def has_add_permission(self, request: HttpRequest) -> bool:
