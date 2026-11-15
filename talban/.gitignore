@@ -1,0 +1,6 @@
+media/
+staticfiles/
+.env
+.coverage
+htmlcov/
+.taste-skill/

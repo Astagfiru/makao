@@ -1,0 +1,107 @@
+"""Общие настройки сайта и надписи интерфейса — всё это редактируется в админке."""
+from django.core.cache import cache
+from django.db import models
+from django_ckeditor_5.fields import CKEditor5Field
+
+from . import i18n
+from .html import clean_html
+
+SETTINGS_CACHE_KEY = "site-settings"
+SETTINGS_CACHE_SECONDS = 30
+SINGLETON_ID = 1
+
+DEFAULT_ABOUT_RU = (
+    "<p>«Талбан» — сайт о якутском языке, литературе и культуре народов Якутии. "
+    "Здесь собраны статьи, аудиозаписи и видео, которые с 2020 года выходили на сайте "
+    "«Саха этигэн тыла», и новые материалы.</p>"
+)
+DEFAULT_ABOUT_SAH = (
+    "<p>«Талбан» — саха тылын, литературатын уонна Саха сирин норуоттарын култуураларын туһунан сайт. "
+    "Манна 2020 сылтан «Саха этигэн тыла» сайтка тахсыбыт ыстатыйалар, аудио, видео уонна "
+    "саҥа матырыйааллар мунньуллубуттар.</p>"
+)
+
+
+class SiteSettings(models.Model):
+    """Одна запись на весь сайт: название, вступление, страница «О сайте», контакты."""
+
+    site_name = models.CharField("Название сайта", max_length=60, default="Талбан")
+    tagline_ru = models.CharField("Девиз (по-русски)", max_length=120,
+                                  default="Якутский язык, литература и культура")
+    tagline_sah = models.CharField("Девиз (сахалыы)", max_length=120,
+                                   default="Саха тыла, литературата, култуурата")
+    intro_ru = models.TextField(
+        "Вступление на главной (по-русски)", max_length=400,
+        default="Статьи, аудиозаписи и видео о родном языке: как говорить и писать по-якутски, "
+                "о писателях и учёных, о культуре народов Севера.")
+    intro_sah = models.TextField(
+        "Вступление на главной (сахалыы)", max_length=400,
+        default="Төрөөбүт тыл туһунан ыстатыйалар, аудио уонна видео: сахалыы саҥарыы уонна суруйуу, "
+                "суруйааччылар, учуонайдар, Хотугу норуоттар култууралара.")
+    about_ru = CKEditor5Field("Страница «О сайте» (по-русски)", blank=True, default=DEFAULT_ABOUT_RU)
+    about_sah = CKEditor5Field("Страница «О сайте» (сахалыы)", blank=True, default=DEFAULT_ABOUT_SAH)
+    email = models.EmailField("Электронная почта для связи", blank=True,
+                              help_text="Показывается в подвале сайта. Можно оставить пустым.")
+    vk_url = models.URLField("Страница ВКонтакте", blank=True)
+    telegram_url = models.URLField("Канал в Telegram", blank=True)
+    youtube_url = models.URLField("Канал на YouTube", blank=True)
+    owner_line = models.CharField(
+        "Владелец сайта", max_length=200, blank=True,
+        help_text="Например: «ИП Иванова А. А., ИНН 000000000000». Показывается в подвале, если заполнено.")
+
+    class Meta:
+        verbose_name = "Настройки сайта"
+        verbose_name_plural = "Настройки сайта"
+
+    def __str__(self) -> str:
+        return "Настройки сайта"
+
+    def save(self, *args, **kwargs) -> None:
+        self.pk = SINGLETON_ID
+        self.about_ru = clean_html(self.about_ru)
+        self.about_sah = clean_html(self.about_sah)
+        super().save(*args, **kwargs)
+        cache.delete(SETTINGS_CACHE_KEY)
+
+    @classmethod
+    def load(cls) -> "SiteSettings":
+        return cache.get_or_set(SETTINGS_CACHE_KEY, cls._fetch, SETTINGS_CACHE_SECONDS)
+
+    @classmethod
+    def _fetch(cls) -> "SiteSettings":
+        return cls.objects.get_or_create(pk=SINGLETON_ID)[0]
+
+    def tagline(self, lang: str) -> str:
+        return self.tagline_sah if lang == i18n.LANG_SAH else self.tagline_ru
+
+    def intro(self, lang: str) -> str:
+        return self.intro_sah if lang == i18n.LANG_SAH else self.intro_ru
+
+    def about(self, lang: str) -> str:
+        return (self.about_sah if lang == i18n.LANG_SAH else "") or self.about_ru
+
+
+class UiString(models.Model):
+    """Надпись интерфейса (кнопка, пункт меню) на двух языках."""
+
+    key = models.CharField("Ключ", max_length=60, unique=True,
+                           help_text="Служебное имя надписи. Менять не нужно.")
+    ru = models.CharField("По-русски", max_length=300, blank=True)
+    sah = models.CharField("Сахалыы", max_length=300, blank=True)
+
+    class Meta:
+        ordering = ("key",)
+        verbose_name = "Надпись интерфейса"
+        verbose_name_plural = "Надписи интерфейса"
+
+    def __str__(self) -> str:
+        return f"{self.key}: {self.ru}"
+
+    def save(self, *args, **kwargs) -> None:
+        super().save(*args, **kwargs)
+        i18n.clear_strings_cache()
+
+    def delete(self, *args, **kwargs) -> tuple[int, dict[str, int]]:
+        result = super().delete(*args, **kwargs)
+        i18n.clear_strings_cache()
+        return result

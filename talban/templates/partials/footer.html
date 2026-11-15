@@ -1,0 +1,53 @@
+{% load ui %}
+<footer class="foot">
+  <div class="ornament" aria-hidden="true"></div>
+  <div class="foot__cols wrap">
+    <nav aria-label="{% t 'footer.sections' %}">
+      <h2 class="foot__label">{% t "footer.sections" %}</h2>
+      <ul>
+        {% for item in menu_rubrics %}<li><a href="{{ item.get_absolute_url }}">{{ item.name }}</a></li>{% endfor %}
+      </ul>
+    </nav>
+    <nav aria-label="{% t 'footer.site' %}">
+      <h2 class="foot__label">{% t "footer.site" %}</h2>
+      <ul>
+        <li><a href="{% url 'articles:list' %}">{% t "nav.all" %}</a></li>
+        <li><a href="{% url 'articles:search' %}">{% t "nav.search" %}</a></li>
+        <li><a href="{% url 'core:about' %}">{% t "nav.about" %}</a></li>
+        <li><a href="{% url 'articles:feed' %}">{% t "footer.rss" %}</a></li>
+        <li><a href="{% url 'core:privacy' %}">{% t "footer.privacy" %}</a></li>
+      </ul>
+    </nav>
+    {% if site.email or site.vk_url or site.telegram_url or site.youtube_url %}
+    <div>
+      <h2 class="foot__label">{% t "footer.contacts" %}</h2>
+      <ul>
+        {% if site.email %}<li><a href="mailto:{{ site.email }}">{{ site.email }}</a></li>{% endif %}
+        {% if site.vk_url %}<li><a href="{{ site.vk_url }}" rel="noopener">ВКонтакте</a></li>{% endif %}
+        {% if site.telegram_url %}<li><a href="{{ site.telegram_url }}" rel="noopener">Telegram</a></li>{% endif %}
+        {% if site.youtube_url %}<li><a href="{{ site.youtube_url }}" rel="noopener">YouTube</a></li>{% endif %}
+      </ul>
+    </div>
+    {% endif %}
+    <div>
+      <h2 class="foot__label">{% t "lang.label" %}</h2>
+      <ul>
+        <li><a href="{% url 'core:set_language' 'ru' %}?next={{ request.get_full_path|urlencode }}" rel="nofollow" lang="ru">Русский</a></li>
+        <li><a href="{% url 'core:set_language' 'sah' %}?next={{ request.get_full_path|urlencode }}" rel="nofollow" lang="sah">Сахалыы</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot__close wrap">
+    <svg class="foot__mark" viewBox="0 0 300 78" role="img" aria-label="{{ site.site_name }}">
+      <text x="0" y="68" textLength="300" lengthAdjust="spacingAndGlyphs">{{ site.site_name }}</text>
+    </svg>
+    <p class="foot__legal">
+      © 2020–{{ current_year }} «{{ site.site_name }}». {% t "footer.rights" %}
+      {% if site.owner_line %}{{ site.owner_line }}.{% endif %}
+      {% t "footer.photos" %}:
+      <a href="https://commons.wikimedia.org/w/index.php?curid=50659376" rel="noopener">«Алас Мамыкан» — A. L. (loading)</a>,
+      <a href="https://commons.wikimedia.org/w/index.php?curid=69160831" rel="noopener">«Белые ночи на территории ЛС» — VasilyevaED</a>;
+      <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ru" rel="noopener license">CC BY-SA 4.0</a>, Wikimedia Commons.
+    </p>
+  </div>
+</footer>

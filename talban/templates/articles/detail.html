@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load static ui media_tags %}
+{% block title %}{{ article.title }} — {{ site.site_name }}{% endblock %}
+{% block description %}{{ article.excerpt }}{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block og_title %}{{ article.title }}{% endblock %}
+{% block og_image %}{% if article.cover %}{{ site_url }}{{ article.cover|thumb:960 }}{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block robots %}{% if not article.is_published %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
+
+{% block content %}
+<article class="article">
+  <header class="article__head wrap grid">
+    <h1 class="article__title{% if article.title|length > 110 %} article__title--long{% elif article.title|length > 60 %} article__title--mid{% endif %}">{{ article.title }}</h1>
+    <p class="article__meta" data-reveal>
+      {% for item in article.rubrics.all %}<a class="link" href="{{ item.get_absolute_url }}">{{ item.name }}</a> · {% endfor %}
+      <time datetime="{{ article.published_at|date:'Y-m-d' }}">{% ui_date article.published_at %}</time>
+      {% if article.kind == "text" %} · {{ article.reading_minutes }} {% t "article.minutes" %}{% endif %}
+      {% if article.author_name %}<br>{% t "article.author" %}: {{ article.author_name }}{% endif %}
+    </p>
+    {% if article.lead %}<p class="article__lead" data-reveal>{{ article.lead }}</p>{% endif %}
+  </header>
+
+  {% if video %}
+  <div class="wrap grid">
+    <div class="video" data-reveal data-embed="{{ video.embed_url }}" data-title="{{ article.title }}">
+      <a class="video__link" href="{{ article.video_url }}" rel="noopener" target="_blank">
+        {% if article.cover %}<img src="{{ article.cover|thumb:960 }}" alt="" width="{{ article.cover_width }}" height="{{ article.cover_height }}" fetchpriority="high" decoding="async">{% endif %}
+        <span class="video__play button">{% t "article.video_play" %}</span>
+      </a>
+      <p class="video__note">{% t "article.video_note" %}: {{ video.provider }}</p>
+    </div>
+  </div>
+  {% elif show_cover %}
+  <div class="wrap grid">
+    <figure class="article__cover{% if article.cover_is_portrait %} article__cover--portrait{% endif %} shutter">
+      <img src="{{ article.cover|thumb:960 }}" alt="{{ article.cover_alt }}" width="{{ article.cover_width }}" height="{{ article.cover_height }}" fetchpriority="high" decoding="async">
+    </figure>
+  </div>
+  {% endif %}
+
+  <div class="wrap grid">
+    <div class="article__body prose">
+      {% if article.audio %}<audio controls preload="none" src="{{ article.audio.url }}"></audio>{% endif %}
+      {{ article.body|safe }}
+    </div>
+  </div>
+
+  <nav class="article__turn wrap grid" aria-label="{% t 'home.latest' %}">
+    {% if older %}<a class="turn turn--older" href="{{ older.get_absolute_url }}" rel="prev" data-reveal><span class="turn__way">← {% t "article.older" %}</span><span class="turn__title">{{ older.title }}</span></a>{% endif %}
+    {% if newer %}<a class="turn turn--newer" href="{{ newer.get_absolute_url }}" rel="next" data-reveal><span class="turn__way">{% t "article.newer" %} →</span><span class="turn__title">{{ newer.title }}</span></a>{% endif %}
+  </nav>
+</article>
+
+{% if related %}
+<section class="related wrap" aria-labelledby="related-title">
+  <h2 class="related__title" id="related-title" data-reveal>{% t "article.related" %}{% if rubric %}: <a class="link" href="{{ rubric.get_absolute_url }}">{{ rubric.name }}</a>{% endif %}</h2>
+  <div class="related__grid grid">
+    {% for item in related %}
+    <div class="related__item">{% include "partials/print.html" with article=item width=480 %}</div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,30 @@
+{% load static ui %}<!doctype html>
+<html lang="{{ ui_lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ site.site_name }} — {{ site_tagline }}{% endblock %}</title>
+  <meta name="description" content="{% block description %}{% by_lang site.intro_ru site.intro_sah %}{% endblock %}">
+  <link rel="canonical" href="{{ site_url }}{{ request.path }}">
+  <meta property="og:site_name" content="{{ site.site_name }}">
+  <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+  <meta property="og:title" content="{% block og_title %}{{ site.site_name }} — {{ site_tagline }}{% endblock %}">
+  <meta property="og:url" content="{{ site_url }}{{ request.path }}">
+  <meta property="og:image" content="{% block og_image %}{{ site_url }}{% static 'img/alaas-1100.webp' %}{% endblock %}">
+  {% block robots %}{% endblock %}
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+  <link rel="alternate" type="application/rss+xml" title="{{ site.site_name }}" href="{% url 'articles:feed' %}">
+  <link rel="preload" href="{% static 'fonts/eb-garamond.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'css/site.css' %}">
+  <script nonce="{{ csp_nonce }}">document.documentElement.classList.add("js");setTimeout(function(){document.documentElement.classList.add("ready-all")},4000);</script>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip" href="#main">{% t "nav.skip" %}</a>
+  {% include "partials/header.html" %}
+  <main id="main">
+    {% block content %}{% endblock %}
+  </main>
+  {% include "partials/footer.html" %}
+  <script src="{% static 'js/site.js' %}" defer></script>
+</body>
+</html>

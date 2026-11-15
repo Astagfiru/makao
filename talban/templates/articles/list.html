@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{% if rubric %}{{ rubric.name }}{% else %}{% t "list.all_title" %}{% endif %}{% if page.number > 1 %} — {% t "pager.page" %} {{ page.number }}{% endif %} — {{ site.site_name }}{% endblock %}
+{% block description %}{% if rubric and rubric.description_ru %}{% by_lang rubric.description_ru rubric.description_sah %}{% else %}{{ site_tagline }}{% endif %}{% endblock %}
+{% block og_title %}{% if rubric %}{{ rubric.name }}{% else %}{% t "list.all_title" %}{% endif %} — {{ site.site_name }}{% endblock %}
+
+{% block content %}
+<header class="head wrap grid">
+  <h1 class="head__title">{% if rubric %}{{ rubric.name }}{% else %}{% t "list.all_title" %}{% endif %}</h1>
+  <p class="head__note">
+    {% if rubric and rubric.description_ru %}{% by_lang rubric.description_ru rubric.description_sah %}. {% endif %}
+    {% ui_count page.paginator.count "count.materials" %}
+  </p>
+</header>
+<div class="ornament ornament--accent" aria-hidden="true"></div>
+
+<section class="wrap list" aria-label="{% t 'list.all_title' %}">
+  <nav class="chips" aria-label="{% t 'nav.rubrics' %}">
+    <a href="{% url 'articles:list' %}"{% if not rubric %} aria-current="page"{% endif %}>{% t "nav.all" %}</a>
+    {% for item in menu_rubrics %}
+    <a href="{{ item.get_absolute_url }}"{% if rubric.pk == item.pk %} aria-current="page"{% endif %}>{{ item.name }}</a>
+    {% endfor %}
+  </nav>
+  {% if page.object_list %}
+    {% include "partials/rows.html" %}
+  {% else %}
+    <p class="empty">{% t "list.empty" %}</p>
+  {% endif %}
+</section>
+{% endblock %}

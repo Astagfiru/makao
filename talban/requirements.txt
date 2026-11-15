@@ -1,0 +1,7 @@
+Django>=5.2,<5.3
+Pillow>=11.0
+python-dotenv>=1.0
+whitenoise>=6.7
+nh3>=0.2.18
+django-ckeditor-5>=0.2.15
+gunicorn>=23.0; sys_platform != "win32"

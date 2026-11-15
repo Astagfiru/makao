@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}{% t "about.title" %} — {{ site.site_name }}{% endblock %}
+
+{% block content %}
+<header class="head wrap grid">
+  <h1 class="head__title">{% t "about.title" %}</h1>
+  <p class="head__note">{{ site_tagline }}</p>
+</header>
+<div class="ornament ornament--accent" aria-hidden="true"></div>
+
+<section class="wrap grid page">
+  <div class="page__body prose">
+    {{ about_html|safe }}
+    {% if site.email %}<p>{% t "footer.contacts" %}: <a href="mailto:{{ site.email }}">{{ site.email }}</a></p>{% endif %}
+    {% if site.owner_line %}<p>{{ site.owner_line }}</p>{% endif %}
+  </div>
+  <figure class="page__photo">
+    <img src="{% static 'img/lena-pillars-1100.webp' %}" width="1100" height="732" alt="{% t 'home.lena_alt' %}" loading="lazy" decoding="async">
+    <figcaption>{% t "home.lena_caption" %}</figcaption>
+  </figure>
+</section>
+{% endblock %}

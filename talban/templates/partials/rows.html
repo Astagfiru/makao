@@ -1,0 +1,28 @@
+{% load ui media_tags %}{# Список материалов строками: заголовок и начало текста слева, фото справа. Параметр: page #}
+<ul class="rows">
+  {% for article in page %}
+  <li>
+    <a class="row" href="{{ article.get_absolute_url }}" data-reveal>
+      <span class="row__text">
+        <span class="row__title">{{ article.title }}</span>
+        {% if article.excerpt %}<span class="row__excerpt">{{ article.excerpt }}</span>{% endif %}
+        <span class="row__meta">{% ui_date article.published_at %}{% if article.main_rubric %} · {{ article.main_rubric.name }}{% endif %}{% if article.kind == "video" %} · {% t "kind.video" %}{% elif article.kind == "audio" %} · {% t "kind.audio" %}{% endif %}</span>
+      </span>
+      <span class="row__frame">
+        {% if article.cover %}
+        <img src="{{ article.cover|thumb:480 }}" alt="{{ article.cover_alt }}" width="{{ article.cover_width|default:480 }}" height="{{ article.cover_height|default:360 }}" loading="lazy" decoding="async">
+        {% else %}
+        {% include "partials/tile.html" with letter=article.tile_letter colour=article.tile_colour %}
+        {% endif %}
+      </span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% if page.paginator.num_pages > 1 %}
+<nav class="pager" aria-label="{% t 'pager.page' %}">
+  {% if page.has_previous %}<a class="button button--quiet" href="?{% if query %}q={{ query|urlencode }}&amp;{% endif %}page={{ page.previous_page_number }}" rel="prev">← {% t "pager.newer" %}</a>{% else %}<span></span>{% endif %}
+  <span class="pager__state">{% t "pager.page" %} {{ page.number }} / {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="button button--quiet" href="?{% if query %}q={{ query|urlencode }}&amp;{% endif %}page={{ page.next_page_number }}" rel="next">{% t "pager.older" %} →</a>{% else %}<span></span>{% endif %}
+</nav>
+{% endif %}
