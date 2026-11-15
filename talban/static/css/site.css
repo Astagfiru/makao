@@ -385,6 +385,8 @@ a { color: inherit; }
 .side-box__mail:hover { color: var(--accent); text-decoration: underline; }
 
 /* ---------- Карусель на главной: листается сама, пальцем и стрелками; без скрипта — прокрутка вбок ---------- */
+.layout__main > h1 + .carousel { margin-top: 0; }  /* карусель открывает главную — без отступа сверху */
+.carousel + .top { margin-top: 52px; }
 .carousel__frame { position: relative; }
 .carousel__track {
   display: flex; margin: 0; padding: 0; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory;

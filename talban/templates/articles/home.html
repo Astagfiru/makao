@@ -4,6 +4,8 @@
 {% block content %}
 <h1 class="visually-hidden">{{ site.site_name }} — {{ site_tagline }}</h1>
 
+{% if carousel %}{% include "partials/carousel.html" %}{% endif %}
+
 {% if lead %}
 <section class="top" aria-labelledby="top-title">
   <h2 class="section-title" id="top-title">{% t "home.latest" %}</h2>
@@ -17,8 +19,6 @@
 {% else %}
 <p class="empty">{% t "list.empty" %}</p>
 {% endif %}
-
-{% if carousel %}{% include "partials/carousel.html" %}{% endif %}
 
 {% for section in sections %}
 <section class="rubric-block" aria-labelledby="rubric-{{ section.rubric.slug }}">
