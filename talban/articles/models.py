@@ -12,6 +12,7 @@ from django.utils import timezone
 from django_ckeditor_5.fields import CKEditor5Field
 
 from core.html import clean_html
+from core.seo import text_language
 from core.text import plain_text, reading_minutes, shorten, translit_slug
 
 from .storage import audio_path, cover_path, optimized_image
@@ -205,6 +206,11 @@ class Article(models.Model):
     @property
     def video(self) -> VideoEmbed | None:
         return parse_video_url(self.video_url) if self.video_url else None
+
+    @property
+    def content_lang(self) -> str:
+        """«sah» или «ru» — на каком языке написан материал (для поисковиков и экранных дикторов)."""
+        return text_language(f"{self.title} {self.search_text[:4000]}")
 
     @property
     def main_rubric(self) -> Rubric | None:

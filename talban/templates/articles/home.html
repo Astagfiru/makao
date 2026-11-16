@@ -1,8 +1,13 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load ui seo_tags %}
+{% block title %}{{ seo_home_title }}{% endblock %}
+{% block description %}{{ seo_home_description }}{% endblock %}
+{% block og_title %}{{ seo_home_title }}{% endblock %}
+{% block og_description %}{{ seo_home_description }}{% endblock %}
+{% block structured_data %}{% website_ld %}{% endblock %}
 
 {% block content %}
-<h1 class="visually-hidden">{{ site.site_name }} — {{ site_tagline }}</h1>
+<h1 class="visually-hidden">{{ site.site_name }} — якутский язык, литература и культура Якутии</h1>
 
 {% if carousel %}{% include "partials/carousel.html" %}{% endif %}
 
@@ -32,4 +37,14 @@
   </div>
 </section>
 {% endfor %}
+
+<section class="seo-about" aria-labelledby="seo-about-title">
+  <h2 class="section-title" id="seo-about-title">О сайте «{{ site.site_name }}»</h2>
+  <p lang="ru">«{{ site.site_name }}» (Talban) — сайт о якутском языке и культуре народов Якутии (Республика Саха).
+    Здесь собраны статьи на якутском (саха тыла) и русском языках: как правильно говорить и писать по-якутски,
+    якутская литература и писатели, олонхо, сказки и стихи, обычаи и история, ысыах, языки коренных
+    малочисленных народов Севера — эвенов, эвенков, юкагиров, долган. Есть аудиозаписи чтений и видеолекции.</p>
+  <p lang="sah">«{{ site.site_name }}» — саха тылын, литературатын уонна култууратын туһунан сайт.
+    Сахалыы саҥарабыт, суруйабыт, ааҕабыт: олоҥхо, остуоруйа, хоһоон, ыһыах, төрөөбүт тыл.</p>
+</section>
 {% endblock %}

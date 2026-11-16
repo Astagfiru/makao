@@ -52,6 +52,12 @@ class SiteSettings(models.Model):
     vk_url = models.URLField("Страница ВКонтакте", blank=True)
     telegram_url = models.URLField("Канал в Telegram", blank=True)
     youtube_url = models.URLField("Канал на YouTube", blank=True)
+    yandex_verification = models.CharField(
+        "Код подтверждения Яндекс.Вебмастера", max_length=100, blank=True,
+        help_text="Только сам код из тега <meta name=\"yandex-verification\" content=\"…\">.")
+    google_verification = models.CharField(
+        "Код подтверждения Google Search Console", max_length=100, blank=True,
+        help_text="Только сам код из тега <meta name=\"google-site-verification\" content=\"…\">.")
     featured_videos = models.TextField(
         "Популярные видео канала «Дьүкээбил»", blank=True, default=DEFAULT_FEATURED_VIDEOS,
         help_text="Ссылки на ролики YouTube, по одной в строке, до шести. Показываются в боковой колонке; "

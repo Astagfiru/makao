@@ -1,6 +1,9 @@
 {% extends "base.html" %}
-{% load ui media_tags %}
-{% block title %}{{ article.title }} — {{ site.site_name }}{% endblock %}
+{% load ui media_tags seo_tags %}
+{% block title %}{{ article.title }} | {{ seo_title_suffix }}{% endblock %}
+{% block keywords %}{% for item in article.rubrics.all %}{{ item.name }}, {% endfor %}{{ seo_keywords }}{% endblock %}
+{% block og_description %}{{ article.excerpt }}{% endblock %}
+{% block structured_data %}{% article_ld article %}{% if rubric %}{% breadcrumbs_ld "Главная" "/" rubric.name rubric.get_absolute_url article.title article.get_absolute_url %}{% endif %}{% endblock %}
 {% block description %}{{ article.excerpt }}{% endblock %}
 {% block og_type %}article{% endblock %}
 {% block og_title %}{{ article.title }}{% endblock %}
@@ -8,7 +11,7 @@
 {% block robots %}{% if not article.is_published %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
 
 {% block content %}
-<article class="article">
+<article class="article" lang="{{ article.content_lang }}">
   <nav class="crumbs" aria-label="{% t 'nav.home' %}">
     <a href="{% url 'articles:home' %}">{% t "nav.home" %}</a> ›
     {% if rubric %}<a href="{{ rubric.get_absolute_url }}">{{ rubric.name }}</a>{% endif %}

@@ -28,4 +28,22 @@
     <a class="side-box__mail" href="mailto:{{ site.email }}">{{ site.email }}</a>
   </section>
   {% endif %}
+
+  {% if ai_enabled %}{# Показывается только с JavaScript: без него помощник работать не может #}
+  <section class="side-box side-box--ai" aria-labelledby="ai-title" data-ai hidden
+           data-url="{% url 'core:ai_greeting' %}" data-wait="{% t 'ai.wait' %}" data-error="{% t 'ai.error' %}"
+           data-limit="{% t 'ai.limit' %}" data-busy="{% t 'ai.busy' %}" data-copied="{% t 'ai.copied' %}">
+    <h2 class="side-box__title" id="ai-title"><span class="ai-mark" aria-hidden="true">ИИ</span>{% t "ai.title" %}</h2>
+    <form class="ai-form">
+      <label class="ai-form__label" for="ai-text">{% t "ai.label" %}</label>
+      <textarea id="ai-text" name="text" rows="3" maxlength="200" required placeholder="{% t 'ai.placeholder' %}"></textarea>
+      <button class="button" type="submit">{% t "ai.button" %}</button>
+    </form>
+    <div class="ai-answer" aria-live="polite" hidden>
+      <p class="ai-answer__text" lang="sah"></p>
+      <button type="button" class="button button--quiet ai-copy">{% t "ai.copy" %}</button>
+    </div>
+    <p class="ai-note">{% t "ai.note" %}</p>
+  </section>
+  {% endif %}
 </aside>

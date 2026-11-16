@@ -1,9 +1,12 @@
 {% extends "base.html" %}
-{% load ui %}
-{% block title %}{% if rubric %}{{ rubric.name }}{% else %}{% t "list.all_title" %}{% endif %}{% if page.number > 1 %} — {% t "pager.page" %} {{ page.number }}{% endif %} — {{ site.site_name }}{% endblock %}
+{% load ui seo_tags %}
+{% block title %}{% if rubric %}{{ rubric.name }}{% if rubric.description_ru %} — {{ rubric.description_ru }}{% endif %}{% else %}Все материалы{% endif %}{% if page.number > 1 %}, страница {{ page.number }}{% endif %} | {{ seo_title_suffix }}{% endblock %}
 {% block description %}{% if rubric and rubric.description_ru %}{% by_lang rubric.description_ru rubric.description_sah %}{% else %}{{ site_tagline }}{% endif %}{% endblock %}
 {% block canonical_query %}{% if page.number > 1 %}?page={{ page.number }}{% endif %}{% endblock %}
 {% block og_title %}{% if rubric %}{{ rubric.name }}{% else %}{% t "list.all_title" %}{% endif %} — {{ site.site_name }}{% endblock %}
+
+{% block keywords %}{% if rubric %}{{ rubric.name }}, {% if rubric.description_ru %}{{ rubric.description_ru }}, {% endif %}{% endif %}{{ seo_keywords }}{% endblock %}
+{% block structured_data %}{% if rubric %}{% breadcrumbs_ld "Главная" "/" rubric.name rubric.get_absolute_url %}{% endif %}{% endblock %}
 
 {% block content %}
 <header class="page-head">

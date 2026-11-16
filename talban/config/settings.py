@@ -193,6 +193,22 @@ HOME_CAROUSEL_SIZE = 8
 # Запасной адрес: в админке («Настройки сайта → Канал в Telegram») можно указать другой.
 TELEGRAM_CHANNEL = "https://t.me/sakhasuola"
 
+# --- ИИ-помощник: поздравления строго на якутском (блок в боковой колонке) ---
+# Любой OpenAI-совместимый сервис. По умолчанию — бесплатная модель GLM-4-Flash от Zhipu AI (Китай).
+# Ключ берётся на https://open.bigmodel.cn и вписывается в .env на сервере. Нет ключа — помощник скрыт.
+AI_API_URL = os.getenv("AI_API_URL", "https://open.bigmodel.cn/api/paas/v4/chat/completions").strip()
+AI_API_KEY = os.getenv("AI_API_KEY", "").strip()
+AI_MODEL = os.getenv("AI_MODEL", "glm-4-flash").strip()
+AI_SERVICE_NAME = os.getenv("AI_SERVICE_NAME", "Zhipu AI, Китай").strip()
+AI_ENABLED = bool(AI_API_KEY)
+AI_MAX_INPUT = 200        # знаков в запросе
+AI_MAX_TOKENS = 400       # длина ответа
+AI_TIMEOUT = 40           # секунд ждём ответа сервиса
+AI_USER_LIMIT = int(os.getenv("AI_USER_LIMIT", "5"))      # запросов с одного адреса за AI_USER_WINDOW секунд
+AI_USER_WINDOW = 600
+AI_USER_DAILY = int(os.getenv("AI_USER_DAILY", "20"))     # запросов с одного адреса в сутки
+AI_DAILY_LIMIT = int(os.getenv("AI_DAILY_LIMIT", "300"))  # запросов на весь сайт в сутки
+
 # --- Визуальный редактор статей в админке (CKEditor 5) ----------------------------------------
 
 CKEDITOR_5_FILE_UPLOAD_PERMISSION = "staff"

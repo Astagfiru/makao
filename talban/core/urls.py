@@ -9,4 +9,5 @@ urlpatterns = [
     path("konfidentsialnost/", views.privacy, name="privacy"),
     path("lang/<slug:code>/", views.set_language, name="set_language"),
     path("robots.txt", views.robots_txt, name="robots"),
+    path("ai/eherde/", views.ai_greeting, name="ai_greeting"),
 ]

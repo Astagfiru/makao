@@ -5,13 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ site.site_name }} — {{ site_tagline }}{% endblock %}</title>
   <meta name="description" content="{% block description %}{% by_lang site.intro_ru site.intro_sah %}{% endblock %}">
+  <meta name="keywords" content="{% block keywords %}{{ seo_keywords }}{% endblock %}">
   <link rel="canonical" href="{{ site_url }}{{ request.path }}{% block canonical_query %}{% endblock %}">
   <meta property="og:site_name" content="{{ site.site_name }}">
   <meta property="og:type" content="{% block og_type %}website{% endblock %}">
   <meta property="og:title" content="{% block og_title %}{{ site.site_name }} — {{ site_tagline }}{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}{% by_lang site.intro_ru site.intro_sah %}{% endblock %}">
+  <meta property="og:locale" content="ru_RU">
+  <meta name="twitter:card" content="summary_large_image">
   <meta property="og:url" content="{{ site_url }}{{ request.path }}">
   <meta property="og:image" content="{% block og_image %}{{ site_url }}{% static 'img/alaas-1100.webp' %}{% endblock %}">
   {% block robots %}{% endblock %}
+  {% if site.yandex_verification %}<meta name="yandex-verification" content="{{ site.yandex_verification }}">{% endif %}
+  {% if site.google_verification %}<meta name="google-site-verification" content="{{ site.google_verification }}">{% endif %}
+  {% block structured_data %}{% endblock %}
   <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
   <link rel="alternate" type="application/rss+xml" title="{{ site.site_name }}" href="{% url 'articles:feed' %}">
   <link rel="preload" href="{% static 'fonts/onest.woff2' %}" as="font" type="font/woff2" crossorigin>

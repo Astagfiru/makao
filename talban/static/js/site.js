@@ -33,9 +33,9 @@
     });
   });
 
-  /* Карусель: листается сама раз в 6 секунд, замирает под мышью, при фокусе и в скрытой вкладке.
+  /* Карусель: листается сама раз в 3 секунды, замирает под мышью, при фокусе и в скрытой вкладке.
      Тем, кто просил в системе меньше анимации, сама не листается — только стрелками и пальцем. */
-  var AUTO_MS = 6000;
+  var AUTO_MS = 3000;
   var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   document.querySelectorAll("[data-carousel]").forEach(function (box) {
     var track = box.querySelector(".carousel__track");
@@ -72,6 +72,56 @@
         if (!paused && !document.hidden) { show(current() + 1); }
       }, AUTO_MS);
     }
+  });
+
+  /* ИИ-помощник «Поздравление на якутском»: один запрос — один ответ, ничего не запоминается. */
+  document.querySelectorAll("[data-ai]").forEach(function (box) {
+    var form = box.querySelector(".ai-form");
+    var field = form.querySelector("textarea");
+    var send = form.querySelector("button");
+    var answer = box.querySelector(".ai-answer");
+    var output = box.querySelector(".ai-answer__text");
+    var copy = box.querySelector(".ai-copy");
+    var sendLabel = send.textContent;
+    var copyLabel = copy.textContent;
+    var messages = { limit: box.dataset.limit, busy: box.dataset.busy };
+    box.hidden = false;
+
+    function show(text, isGreeting) {
+      output.textContent = text;
+      answer.hidden = false;
+      copy.hidden = !isGreeting;
+    }
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var text = field.value.trim();
+      if (!text) { return; }
+      send.disabled = true;
+      send.textContent = box.dataset.wait;
+      fetch(box.dataset.url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: text }),
+        credentials: "same-origin"
+      })
+        .then(function (response) { return response.json(); })
+        .then(function (data) {
+          if (data.ok) { show(data.text, true); }
+          else { show(messages[data.error] || box.dataset.error, false); }
+        })
+        .catch(function () { show(box.dataset.error, false); })
+        .then(function () {
+          send.disabled = false;
+          send.textContent = sendLabel;
+        });
+    });
+    copy.addEventListener("click", function () {
+      if (!navigator.clipboard) { return; }
+      navigator.clipboard.writeText(output.textContent).then(function () {
+        copy.textContent = box.dataset.copied;
+        window.setTimeout(function () { copy.textContent = copyLabel; }, 2000);
+      });
+    });
   });
 
   /* В меню рубрик на телефоне текущая рубрика прокручивается в видимую часть. */

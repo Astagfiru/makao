@@ -5,6 +5,7 @@ from django.http import HttpRequest
 
 from . import i18n
 from .channels import load_channels
+from . import seo
 from .models import SiteSettings
 
 
@@ -27,4 +28,11 @@ def site(request: HttpRequest) -> dict[str, object]:
         "sakha_letters": SAKHA_LETTERS,
         "current_year": dt.date.today().year,
         "csp_nonce": getattr(request, "csp_nonce", ""),
+        "ai_enabled": settings.AI_ENABLED,
+        "ai_service_name": settings.AI_SERVICE_NAME,
+        "seo_keywords": seo.KEYWORDS,
+        "seo_home_title": seo.HOME_TITLE,
+        "seo_home_description": seo.HOME_DESCRIPTION,
+        "seo_title_suffix": seo.TITLE_SUFFIX,
+        "logo_url": f"{settings.SITE_URL}/static/img/favicon.svg",
     }
