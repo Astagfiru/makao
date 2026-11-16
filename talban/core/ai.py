@@ -22,6 +22,9 @@ logger = logging.getLogger(__name__)
 
 DAY_SECONDS = 24 * 60 * 60
 TOO_MANY_REQUESTS = 429
+# Ждать дольше 10 минут — значит, закончился не минутный, а суточный лимит сервиса
+LONG_PAUSE_SECONDS = 600
+PAUSE_KEY = "ai-paused"
 MAX_ANSWER = 1200
 SAKHA_LETTERS = frozenset("ҕҥөһүҔҤӨҺҮ")
 
@@ -177,14 +180,35 @@ def _call(text: str, mode: str) -> str:
     except HTTPError as error:
         # Текст запроса в журнал не пишем — только код ответа сервиса
         logger.warning("ИИ-сервис ответил ошибкой %s", error.code)
-        # 429 — бесплатный тариф перегружен: посетителю честнее сказать «занят, попробуйте через минуту»
-        raise AiError("busy" if error.code == TOO_MANY_REQUESTS else "failed") from error
+        if error.code != TOO_MANY_REQUESTS:
+            raise AiError("failed") from error
+        # 429: бесплатный лимит. Если сервис просит подождать долго (закончился суточный лимит) — запоминаем
+        # и до этого времени не обращаемся к нему зря, а посетителю честно пишем «попробуйте завтра».
+        retry_after = _retry_after_seconds(error)
+        if retry_after > LONG_PAUSE_SECONDS:
+            cache.set(PAUSE_KEY, True, timeout=min(retry_after, DAY_SECONDS))
+            raise AiError("day_limit") from error
+        raise AiError("busy") from error
     except (OSError, ValueError, KeyError, IndexError, TypeError) as error:
         logger.warning("ИИ-сервис не ответил: %s", type(error).__name__)
         raise AiError("failed") from error
 
 
+def _retry_after_seconds(error: HTTPError) -> int:
+    try:
+        return int(error.headers.get("Retry-After", "0"))
+    except (TypeError, ValueError):
+        return 0
+
+
+def is_paused() -> bool:
+    """Сервис сообщил, что суточный лимит исчерпан: до сброса помощник к нему не обращается."""
+    return bool(cache.get(PAUSE_KEY))
+
+
 def generate(text: str, mode: str = DEFAULT_MODE) -> str:
+    if is_paused():
+        raise AiError("day_limit")
     text = restore_sakha_letters(text)
     if not _slots.acquire(timeout=2):
         raise AiError("busy")

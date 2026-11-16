@@ -84,7 +84,7 @@
     var copy = box.querySelector(".ai-copy");
     var sendLabel = send.textContent;
     var copyLabel = copy.textContent;
-    var messages = { limit: box.dataset.limit, busy: box.dataset.busy };
+    var messages = { limit: box.dataset.limit, busy: box.dataset.busy, day_limit: box.dataset.day };
     box.hidden = false;
     form.querySelectorAll("input[name=mode]").forEach(function (radio) {
       radio.addEventListener("change", function () { field.placeholder = radio.dataset.placeholder; });

@@ -43,7 +43,7 @@ def robots_txt(request: HttpRequest) -> HttpResponse:
 
 
 MAX_AI_BODY = 2000
-AI_ERROR_STATUS = {"busy": 503, "failed": 502, "not_sakha": 502}
+AI_ERROR_STATUS = {"busy": 503, "day_limit": 429, "failed": 502, "not_sakha": 502}
 
 
 def _from_this_site(request: HttpRequest) -> bool:
@@ -70,6 +70,8 @@ def ai_greeting(request: HttpRequest) -> JsonResponse:
         return JsonResponse({"ok": False, "error": "bad"}, status=400)
     if len(text) < 3 or mode not in ai.MODES:
         return JsonResponse({"ok": False, "error": "bad"}, status=400)
+    if ai.is_paused():  # лимит сервиса на сегодня исчерпан — даже не расходуем счётчики посетителя
+        return JsonResponse({"ok": False, "error": "day_limit"}, status=429)
     if not ai.take_quota(request):
         return JsonResponse({"ok": False, "error": "limit"}, status=429)
     try:
