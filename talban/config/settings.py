@@ -218,7 +218,7 @@ AI_TIMEOUT = 60           # секунд ждём ответа сервиса
 AI_USER_LIMIT = int(os.getenv("AI_USER_LIMIT", "5"))      # запросов с одного адреса за AI_USER_WINDOW секунд
 AI_USER_WINDOW = 600
 AI_USER_DAILY = int(os.getenv("AI_USER_DAILY", "20"))     # запросов с одного адреса в сутки
-AI_DAILY_LIMIT = int(os.getenv("AI_DAILY_LIMIT", "50"))   # запросов на весь сайт в сутки (бесплатный тариф ~50)
+AI_DAILY_LIMIT = int(os.getenv("AI_DAILY_LIMIT", "300"))  # запросов на весь сайт в сутки (по всем сервисам цепочки)
 
 # --- Визуальный редактор статей в админке (CKEditor 5) ----------------------------------------
 

@@ -22,6 +22,8 @@ logger = logging.getLogger(__name__)
 
 DAY_SECONDS = 24 * 60 * 60
 TOO_MANY_REQUESTS = 429
+PAYMENT_REQUIRED = 402
+NO_BALANCE_WORDS = ("balance", "insufficient", "quota", "credit")
 # Ждать дольше 10 минут — значит, закончился не минутный, а суточный лимит сервиса
 LONG_PAUSE_SECONDS = 600
 PAUSE_KEY = "ai-paused"
@@ -206,6 +208,10 @@ def _call_provider(provider: dict, text: str, mode: str) -> str:
     except HTTPError as error:
         # Текст запроса в журнал не пишем — только код ответа сервиса
         logger.warning("ИИ-сервис %s ответил ошибкой %s", provider["name"], error.code)
+        if error.code == PAYMENT_REQUIRED or _says_no_balance(error):
+            # Кончились подарочные деньги на счёте сервиса: откладываем его на сутки, дальше работают другие
+            cache.set(_pause_key(provider), True, timeout=DAY_SECONDS)
+            raise AiError("day_limit") from error
         if error.code != TOO_MANY_REQUESTS:
             raise AiError("failed") from error
         # 429: бесплатный лимит. Если сервис просит подождать долго (закончился суточный лимит) — запоминаем
@@ -231,6 +237,15 @@ def _call(text: str, mode: str) -> str:
         except AiError as error:
             last_error = error
     raise last_error
+
+
+def _says_no_balance(error: HTTPError) -> bool:
+    """Сервис пишет, что на счёте нет денег (у разных сервисов разные коды: 402, 403, 400)."""
+    try:
+        body = error.read(600).decode("utf-8", "replace").lower()
+    except OSError:
+        return False
+    return error.code != TOO_MANY_REQUESTS and any(word in body for word in NO_BALANCE_WORDS)
 
 
 def _retry_after_seconds(error: HTTPError) -> int:
