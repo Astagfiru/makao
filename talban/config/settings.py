@@ -200,12 +200,20 @@ AI_API_URL = os.getenv("AI_API_URL", "https://open.bigmodel.cn/api/paas/v4/chat/
 AI_API_KEY = os.getenv("AI_API_KEY", "").strip()
 AI_MODEL = os.getenv("AI_MODEL", "glm-4-flash").strip()
 AI_SERVICE_NAME = os.getenv("AI_SERVICE_NAME", "Zhipu AI, Китай").strip()
-AI_ENABLED = bool(AI_API_KEY)
+# Запасные сервисы: AI_API_URL_2 / AI_API_KEY_2 / AI_MODEL_2 (и _3). Когда у первого кончился бесплатный лимит
+# или он не отвечает, сайт сам переходит к следующему. У каждого сервиса свой лимит — так их больше в сумме.
+AI_PROVIDERS = [
+    {"name": f"#{number}", "url": os.getenv(f"AI_API_URL{suffix}", "").strip() or (AI_API_URL if not suffix else ""),
+     "key": os.getenv(f"AI_API_KEY{suffix}", "").strip(), "model": os.getenv(f"AI_MODEL{suffix}", "").strip() or AI_MODEL,
+     "no_thinking": env_bool(f"AI_DISABLE_THINKING{suffix}", True)}
+    for number, suffix in ((1, ""), (2, "_2"), (3, "_3"))
+]
+AI_PROVIDERS = [provider for provider in AI_PROVIDERS if provider["url"] and provider["key"]]
+AI_ENABLED = bool(AI_PROVIDERS)
 AI_MAX_INPUT = 500        # знаков в запросе
 AI_MAX_TOKENS = 700       # запасной предел длины ответа (у каждого сценария свой, см. core/ai.py)
-# Отключать «размышления» модели: ответ в 5-6 раз дешевле по токенам. Если другой сервис не знает этой
-# настройки и отвечает ошибкой 400 — поставьте в .env AI_DISABLE_THINKING=False.
-AI_DISABLE_THINKING = env_bool("AI_DISABLE_THINKING", True)
+# «Размышления» модели отключены (ответ в 5-6 раз дешевле по токенам). Если сервис не знает этой настройки
+# и отвечает ошибкой 400 — поставьте в .env AI_DISABLE_THINKING=False (или _2, _3 для запасных).
 AI_TIMEOUT = 60           # секунд ждём ответа сервиса
 AI_USER_LIMIT = int(os.getenv("AI_USER_LIMIT", "5"))      # запросов с одного адреса за AI_USER_WINDOW секунд
 AI_USER_WINDOW = 600

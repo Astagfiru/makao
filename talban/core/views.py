@@ -70,7 +70,9 @@ def ai_greeting(request: HttpRequest) -> JsonResponse:
         return JsonResponse({"ok": False, "error": "bad"}, status=400)
     if len(text) < 3 or mode not in ai.MODES:
         return JsonResponse({"ok": False, "error": "bad"}, status=400)
-    if ai.is_paused():  # лимит сервиса на сегодня исчерпан — даже не расходуем счётчики посетителя
+    if ai.is_jailbreak(text, mode):  # попытка обойти правила — отказ сразу, без модели и без расхода лимитов
+        return JsonResponse({"ok": True, "text": ai.REFUSAL})
+    if ai.is_paused():  # лимит всех сервисов на сегодня исчерпан — даже не расходуем счётчики посетителя
         return JsonResponse({"ok": False, "error": "day_limit"}, status=429)
     if not ai.take_quota(request):
         return JsonResponse({"ok": False, "error": "limit"}, status=429)
