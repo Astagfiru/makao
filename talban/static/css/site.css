@@ -448,3 +448,15 @@ a { color: inherit; }
 .ai-answer__text { white-space: pre-line; font: 400 1.08rem/1.45 var(--font-text); }
 .ai-copy { margin-top: 10px; padding: 0.5rem 0.8rem; font-size: 0.85rem; }
 .ai-note { margin-top: 10px; font: 400 0.8rem/1.4 var(--font-ui); color: var(--muted); }
+
+.ai-modes { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; padding: 0; border: 0; }
+.ai-modes legend { margin-bottom: 6px; padding: 0; }
+.ai-mode { position: relative; cursor: pointer; }
+.ai-mode input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.ai-mode span {
+  display: inline-block; padding: 6px 10px; border: 1px solid #cfe7f5; border-radius: 999px; background: var(--paper);
+  font: 500 0.82rem/1.2 var(--font-ui); transition: background-color 150ms, color 150ms;
+}
+.ai-mode input:checked + span { border-color: var(--ink); background: var(--ink); color: #fff; }
+.ai-mode input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.ai-mode:hover span { border-color: var(--ink); }

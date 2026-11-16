@@ -33,17 +33,25 @@
   <section class="side-box side-box--ai" aria-labelledby="ai-title" data-ai hidden
            data-url="{% url 'core:ai_greeting' %}" data-wait="{% t 'ai.wait' %}" data-error="{% t 'ai.error' %}"
            data-limit="{% t 'ai.limit' %}" data-busy="{% t 'ai.busy' %}" data-copied="{% t 'ai.copied' %}">
-    <h2 class="side-box__title" id="ai-title"><span class="ai-mark" aria-hidden="true">ИИ</span>{% t "ai.title" %}</h2>
+    <h2 class="side-box__title" id="ai-title"><span class="ai-mark" aria-hidden="true">ИИ</span>{% t "ai.heading" %}</h2>
     <form class="ai-form">
-      <label class="ai-form__label" for="ai-text">{% t "ai.label" %}</label>
-      <textarea id="ai-text" name="text" rows="3" maxlength="200" required placeholder="{% t 'ai.placeholder' %}"></textarea>
+      <fieldset class="ai-modes">
+        <legend class="ai-form__label">{% t "ai.task" %}</legend>
+        <label class="ai-mode"><input type="radio" name="mode" value="greeting" data-placeholder="{% t 'ai.ph.greeting' %}" checked><span>{% t "ai.mode.greeting" %}</span></label>
+        <label class="ai-mode"><input type="radio" name="mode" value="translate" data-placeholder="{% t 'ai.ph.translate' %}"><span>{% t "ai.mode.translate" %}</span></label>
+        <label class="ai-mode"><input type="radio" name="mode" value="rewrite" data-placeholder="{% t 'ai.ph.rewrite' %}"><span>{% t "ai.mode.rewrite" %}</span></label>
+        <label class="ai-mode"><input type="radio" name="mode" value="announce" data-placeholder="{% t 'ai.ph.announce' %}"><span>{% t "ai.mode.announce" %}</span></label>
+        <label class="ai-mode"><input type="radio" name="mode" value="fix" data-placeholder="{% t 'ai.ph.fix' %}"><span>{% t "ai.mode.fix" %}</span></label>
+      </fieldset>
+      <label class="ai-form__label" for="ai-text">{% t "ai.text_label" %}</label>
+      <textarea id="ai-text" name="text" rows="4" maxlength="500" required placeholder="{% t 'ai.ph.greeting' %}"></textarea>
       <button class="button" type="submit">{% t "ai.button" %}</button>
     </form>
     <div class="ai-answer" aria-live="polite" hidden>
       <p class="ai-answer__text" lang="sah"></p>
       <button type="button" class="button button--quiet ai-copy">{% t "ai.copy" %}</button>
     </div>
-    <p class="ai-note">{% t "ai.note" %}</p>
+    <p class="ai-note">{% t "ai.notice" %}</p>
   </section>
   {% endif %}
 </aside>

@@ -74,7 +74,7 @@
     }
   });
 
-  /* ИИ-помощник «Поздравление на якутском»: один запрос — один ответ, ничего не запоминается. */
+  /* ИИ-помощник на якутском (5 сценариев): один запрос — один ответ, ничего не запоминается. */
   document.querySelectorAll("[data-ai]").forEach(function (box) {
     var form = box.querySelector(".ai-form");
     var field = form.querySelector("textarea");
@@ -86,6 +86,9 @@
     var copyLabel = copy.textContent;
     var messages = { limit: box.dataset.limit, busy: box.dataset.busy };
     box.hidden = false;
+    form.querySelectorAll("input[name=mode]").forEach(function (radio) {
+      radio.addEventListener("change", function () { field.placeholder = radio.dataset.placeholder; });
+    });
 
     function show(text, isGreeting) {
       output.textContent = text;
@@ -101,7 +104,7 @@
       fetch(box.dataset.url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: text }),
+        body: JSON.stringify({ text: text, mode: (form.querySelector("input[name=mode]:checked") || {}).value }),
         credentials: "same-origin"
       })
         .then(function (response) { return response.json(); })

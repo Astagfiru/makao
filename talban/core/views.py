@@ -57,21 +57,23 @@ def _from_this_site(request: HttpRequest) -> bool:
 @never_cache
 @require_POST
 def ai_greeting(request: HttpRequest) -> JsonResponse:
-    """Одно поздравление на якутском по короткому запросу. Ничего не хранит."""
+    """Один ответ помощника на якутском по выбранному сценарию. Ничего не хранит."""
     if not settings.AI_ENABLED:
         return JsonResponse({"ok": False, "error": "off"}, status=404)
     if not _from_this_site(request) or len(request.body) > MAX_AI_BODY:
         return JsonResponse({"ok": False, "error": "forbidden"}, status=403)
     try:
-        text = ai.clean_request(str(json.loads(request.body or b"{}").get("text", "")))
+        payload = json.loads(request.body or b"{}")
+        text = ai.clean_request(str(payload.get("text", "")))
+        mode = str(payload.get("mode", ai.DEFAULT_MODE))
     except (ValueError, AttributeError):
         return JsonResponse({"ok": False, "error": "bad"}, status=400)
-    if len(text) < 3:
+    if len(text) < 3 or mode not in ai.MODES:
         return JsonResponse({"ok": False, "error": "bad"}, status=400)
     if not ai.take_quota(request):
         return JsonResponse({"ok": False, "error": "limit"}, status=429)
     try:
-        answer = ai.generate(text)
+        answer = ai.generate(text, mode)
     except ai.AiError as error:
         return JsonResponse({"ok": False, "error": error.code}, status=AI_ERROR_STATUS.get(error.code, 502))
     return JsonResponse({"ok": True, "text": answer})
