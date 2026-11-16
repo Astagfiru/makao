@@ -42,11 +42,11 @@ COMMON_RULES = (
 MODES = {
     "greeting": "Task: a warm greeting or good wish (эҕэрдэ, алгыс), 2-6 lines, in the spirit of Sakha folk wishes, "
                 "with simple clear images (sun, light, health, long life, family); no strange comparisons. "
-                "Write it from the sender to the recipient, addressing the recipient directly (эн, or эһиги for "
-                "several people or politely). The sender is the person asking, unless the request names other "
-                "senders (a class, colleagues, grandchildren, a family) — then write from them as «биһиги». Kinship "
-                "words are from the sender's side: «ийэбин», «маму», «моей маме» → «Ийэм», never «ийэҕин» or "
-                "«эн ийэҕин»; «бабушке от внуков» → «Эбээбит».",
+                "First work out who greets whom. The sender is the person asking, unless the request names another "
+                "sender: «от класса учителю», «бабушке от внуков» → «биһиги»; «от Сардааны мужу», «Сардаана "
+                "кэргэнигэр» → Sardaana speaks to her husband («Кэргэним…»), not to Sardaana. Address the recipient "
+                "directly and keep one form throughout: эн, or эһиги for several people or an elder. Kinship words "
+                "are from the sender's side: «ийэбин», «маму» → «Ийэм», never «ийэҕин».",
     "translate": "Task: translate the text into correct literary Sakha. Keep meaning, names and numbers; add nothing.",
     "rewrite": "Task: rewrite the message or letter in Sakha smoothly and politely, keeping the author's point of view "
                "(«мин» stays «мин»). Keep the meaning and every fact, name, date and number.",
