@@ -28,3 +28,6 @@ htmlcov/
 node_modules/
 package.json
 package-lock.json
+
+# Инструкция для чатов Claude (адрес сервера, порт SSH) — не публиковать
+CLAUDE.md
