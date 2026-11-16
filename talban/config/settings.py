@@ -202,7 +202,10 @@ AI_MODEL = os.getenv("AI_MODEL", "glm-4-flash").strip()
 AI_SERVICE_NAME = os.getenv("AI_SERVICE_NAME", "Zhipu AI, Китай").strip()
 AI_ENABLED = bool(AI_API_KEY)
 AI_MAX_INPUT = 500        # знаков в запросе
-AI_MAX_TOKENS = 2000      # длина ответа вместе с «размышлениями» модели
+AI_MAX_TOKENS = 700       # запасной предел длины ответа (у каждого сценария свой, см. core/ai.py)
+# Отключать «размышления» модели: ответ в 5-6 раз дешевле по токенам. Если другой сервис не знает этой
+# настройки и отвечает ошибкой 400 — поставьте в .env AI_DISABLE_THINKING=False.
+AI_DISABLE_THINKING = env_bool("AI_DISABLE_THINKING", True)
 AI_TIMEOUT = 60           # секунд ждём ответа сервиса
 AI_USER_LIMIT = int(os.getenv("AI_USER_LIMIT", "5"))      # запросов с одного адреса за AI_USER_WINDOW секунд
 AI_USER_WINDOW = 600
