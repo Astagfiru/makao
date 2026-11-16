@@ -205,20 +205,21 @@ AI_SERVICE_NAME = os.getenv("AI_SERVICE_NAME", "Zhipu AI, Китай").strip()
 AI_PROVIDERS = [
     {"name": f"#{number}", "url": os.getenv(f"AI_API_URL{suffix}", "").strip() or (AI_API_URL if not suffix else ""),
      "key": os.getenv(f"AI_API_KEY{suffix}", "").strip(), "model": os.getenv(f"AI_MODEL{suffix}", "").strip() or AI_MODEL,
-     "no_thinking": env_bool(f"AI_DISABLE_THINKING{suffix}", True)}
+     "thinking": os.getenv(f"AI_THINKING{suffix}", "low").strip().lower()}
     for number, suffix in ((1, ""), (2, "_2"), (3, "_3"))
 ]
 AI_PROVIDERS = [provider for provider in AI_PROVIDERS if provider["url"] and provider["key"]]
 AI_ENABLED = bool(AI_PROVIDERS)
-AI_MAX_INPUT = 500        # знаков в запросе
-AI_MAX_TOKENS = 700       # запасной предел длины ответа (у каждого сценария свой, см. core/ai.py)
-# «Размышления» модели отключены (ответ в 5-6 раз дешевле по токенам). Если сервис не знает этой настройки
-# и отвечает ошибкой 400 — поставьте в .env AI_DISABLE_THINKING=False (или _2, _3 для запасных).
+AI_MAX_INPUT = 800        # знаков в запросе
+AI_MAX_TOKENS = 3000      # запасной предел длины ответа вместе с «размышлениями» (у сценариев свой, см. core/ai.py)
+# «Размышления» модели: AI_THINKING=low (по умолчанию: качество лучше, ответ ~1000 токенов и ~8 секунд),
+# off (в 5 раз дешевле и быстрее, но чаще путает «мы/вы»), high, или none (не передавать настройку —
+# для сервисов, которые её не знают). Для запасных сервисов — AI_THINKING_2, AI_THINKING_3.
 AI_TIMEOUT = 60           # секунд ждём ответа сервиса
 AI_USER_LIMIT = int(os.getenv("AI_USER_LIMIT", "5"))      # запросов с одного адреса за AI_USER_WINDOW секунд
 AI_USER_WINDOW = 600
 AI_USER_DAILY = int(os.getenv("AI_USER_DAILY", "20"))     # запросов с одного адреса в сутки
-AI_DAILY_LIMIT = int(os.getenv("AI_DAILY_LIMIT", "300"))  # запросов на весь сайт в сутки (по всем сервисам цепочки)
+AI_DAILY_LIMIT = int(os.getenv("AI_DAILY_LIMIT", "250"))  # запросов на весь сайт в сутки (по всем сервисам цепочки)
 
 # --- Визуальный редактор статей в админке (CKEditor 5) ----------------------------------------
 

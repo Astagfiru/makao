@@ -42,7 +42,7 @@ def robots_txt(request: HttpRequest) -> HttpResponse:
     return HttpResponse("\n".join(lines), content_type="text/plain; charset=utf-8")
 
 
-MAX_AI_BODY = 2000
+MAX_AI_BODY = 5000  # байт: 800 знаков кириллицы — около 1600 байт, с запасом
 AI_ERROR_STATUS = {"busy": 503, "day_limit": 429, "failed": 502, "not_sakha": 502}
 
 
