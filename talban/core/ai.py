@@ -21,9 +21,10 @@ from .throttle import client_network
 logger = logging.getLogger(__name__)
 
 DAY_SECONDS = 24 * 60 * 60
+TOO_MANY_REQUESTS = 429
 MAX_ANSWER = 1200
 SAKHA_LETTERS = frozenset("ҕҥөһүҔҤӨҺҮ")
-MIN_SAKHA_LETTERS = 2
+
 
 REFUSAL = "Бу сорудаҕы толорор кыаҕым суох. Атыннык суруйан көр."
 # Инструкции для модели — коротко: они уходят с каждым запросом и тоже расходуют токены.
@@ -39,7 +40,8 @@ COMMON_RULES = (
 )
 # Сценарии помощника: ключ приходит из браузера и проверяется по этому списку.
 MODES = {
-    "greeting": "Task: a warm greeting or good wish (эҕэрдэ, алгыс), 2-6 lines, in the spirit of Sakha folk wishes. "
+    "greeting": "Task: a warm greeting or good wish (эҕэрдэ, алгыс), 2-6 lines, in the spirit of Sakha folk wishes, "
+                "with simple clear images (sun, light, health, long life, family); no strange comparisons. "
                 "Write it from the sender to the recipient, addressing the recipient directly (эн, or эһиги for "
                 "several people or politely). The sender is the person asking, unless the request names other "
                 "senders (a class, colleagues, grandchildren, a family) — then write from them as «биһиги». Kinship "
@@ -57,11 +59,12 @@ MODES = {
 # Предел длины ответа по сценариям (в токенах): короткие жанры — меньше, перевод и правка — по длине текста.
 MODE_MAX_TOKENS = {"greeting": 300, "announce": 350, "translate": 700, "rewrite": 700, "fix": 700}
 # Перевод и исправление должны быть точными, поздравление — живым.
-MODE_TEMPERATURE = {"greeting": 0.8, "announce": 0.5, "translate": 0.2, "rewrite": 0.4, "fix": 0.1}
+MODE_TEMPERATURE = {"greeting": 0.6, "announce": 0.5, "translate": 0.2, "rewrite": 0.4, "fix": 0.1}
 DEFAULT_MODE = "greeting"
 # Буквы, которых почти не бывает в исконно якутских словах: по ним короткий ответ отличается от русского.
 RUSSIAN_ONLY_LETTERS = frozenset("вфцшщъёзжВФЦШЩЪЁЗЖ")
-SHORT_ANSWER_LETTERS = 30
+# Если чисто русских букв больше 1/25 (4%) — это русский текст, а не якутский с парой заимствований
+RUSSIAN_SHARE_LIMIT = 25
 
 
 def system_prompt(mode: str) -> str:
@@ -134,17 +137,17 @@ def restore_sakha_letters(text: str) -> str:
 
 
 def is_sakha(text: str) -> bool:
-    """Ответ считается якутским, если в нём есть якутские буквы и почти нет латиницы."""
+    """Ответ считается якутским, если в нём почти нет латиницы и чисто русских букв (в, ж, з, ш, ф, ц, щ, ё, ъ).
+
+    Наличие ҕ ҥ ө һ ү не требуется: короткий якутский ответ («Сарсын кэлбэппин, ыалдьабын») может обойтись
+    без них. А в русском тексте чисто русские буквы встречаются почти в каждом слове — одна «в» даёт ~4,5% букв.
+    """
     letters = [char for char in text if char.isalpha()]
     if not letters:
         return False
-    sakha = sum(1 for char in letters if char in SAKHA_LETTERS)
     latin = sum(1 for char in letters if char.isascii())
-    if latin * 10 > len(letters):
-        return False
-    if len(letters) < SHORT_ANSWER_LETTERS:  # короткий перевод («Махтал») может обойтись без ҕ ҥ ө һ ү
-        return sakha >= 1 or not any(char in RUSSIAN_ONLY_LETTERS for char in letters)
-    return sakha >= MIN_SAKHA_LETTERS
+    russian = sum(1 for char in letters if char in RUSSIAN_ONLY_LETTERS)
+    return latin * 10 <= len(letters) and russian * RUSSIAN_SHARE_LIMIT <= len(letters)
 
 
 def _tidy(answer: str) -> str:
@@ -174,7 +177,8 @@ def _call(text: str, mode: str) -> str:
     except HTTPError as error:
         # Текст запроса в журнал не пишем — только код ответа сервиса
         logger.warning("ИИ-сервис ответил ошибкой %s", error.code)
-        raise AiError("failed") from error
+        # 429 — бесплатный тариф перегружен: посетителю честнее сказать «занят, попробуйте через минуту»
+        raise AiError("busy" if error.code == TOO_MANY_REQUESTS else "failed") from error
     except (OSError, ValueError, KeyError, IndexError, TypeError) as error:
         logger.warning("ИИ-сервис не ответил: %s", type(error).__name__)
         raise AiError("failed") from error
