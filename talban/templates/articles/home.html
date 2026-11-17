@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui seo_tags %}
+{% load ui seo_tags column_tags %}
 {% block title %}{{ seo_home_title }}{% endblock %}
 {% block description %}{{ seo_home_description }}{% endblock %}
 {% block og_title %}{{ seo_home_title }}{% endblock %}
@@ -24,6 +24,8 @@
 {% else %}
 <p class="empty">{% t "list.empty" %}</p>
 {% endif %}
+
+{% column_teaser %}
 
 {% for section in sections %}
 <section class="rubric-block" aria-labelledby="rubric-{{ section.rubric.slug }}">

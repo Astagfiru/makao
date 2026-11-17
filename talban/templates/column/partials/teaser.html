@@ -1,0 +1,21 @@
+{% load ui %}{# Блок «Колонка редактора» на главной: автор слева, свежие научные работы справа #}
+<section class="column-teaser" aria-labelledby="column-teaser-title">
+  <div class="rubric-block__head">
+    <h2 class="section-title" id="column-teaser-title"><a href="{% url 'column:home' %}">{% t "nav.column" %}</a></h2>
+    <a class="rubric-block__more" href="{% url 'column:home' %}">{% t "column.go" %} →</a>
+  </div>
+  <div class="column-teaser__box">
+    <a class="column-teaser__author" href="{% url 'column:home' %}">
+      <span class="column-teaser__name">{{ profile.name }}</span>
+      <span class="column-teaser__regalia">{{ profile.regalia }}</span>
+      <span class="column-teaser__interests"><b>{% t "column.interests" %}:</b> {{ profile.interests }}</span>
+    </a>
+    {% if works %}
+    <ul class="column-teaser__works">
+      {% for work in works %}
+      <li><a href="{{ work.get_absolute_url }}"><span class="column-teaser__meta">{{ work.venue }} · {{ work.year }}</span><span class="column-teaser__title">{{ work.title }}</span></a></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+</section>

@@ -1,0 +1,10 @@
+{% load ui %}{# «Об авторе» под заметкой редактора и на странице работы #}
+<aside class="byline" aria-label="{% t 'column.about_author' %}">
+  {% if profile.photo %}<img class="byline__photo" src="{{ profile.photo.url }}" alt="" width="72" height="72" loading="lazy">{% endif %}
+  <div>
+    <p class="byline__kicker">{% t "nav.column" %}</p>
+    <p class="byline__name">{{ profile.name }}</p>
+    <p class="byline__regalia">{{ profile.regalia }}</p>
+    <a class="byline__more" href="{% url 'column:home' %}">{% t "column.go" %} →</a>
+  </div>
+</aside>

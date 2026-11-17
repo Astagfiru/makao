@@ -1,0 +1,13 @@
+{% load ui %}{# Работа строкой: обложка слева, журнал и год, название, коротко, ссылки. Параметр: publication #}
+<article class="pub">
+  <a class="pub__cover" href="{{ publication.get_absolute_url }}" tabindex="-1" aria-hidden="true">{% include "column/partials/cover.html" %}</a>
+  <div class="pub__body">
+    <p class="pub__meta">{{ publication.venue }}{% if publication.venue %} · {% endif %}{{ publication.year }}{% if publication.lang == "sah" %} · {% t "column.lang_sah" %}{% endif %}</p>
+    <h3 class="pub__title"><a href="{{ publication.get_absolute_url }}">{{ publication.title }}</a></h3>
+    {% if publication.lead %}<p class="pub__lead">{{ publication.lead }}</p>{% endif %}
+    <p class="pub__links">
+      {% if publication.pdf %}<a class="pdf-link" href="{{ publication.pdf.url }}" target="_blank" rel="noopener">{% t "column.read_pdf" %}</a>{% endif %}
+      <a href="{{ publication.get_absolute_url }}">{% t "column.more" %} →</a>
+    </p>
+  </div>
+</article>

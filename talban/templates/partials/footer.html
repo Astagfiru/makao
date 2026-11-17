@@ -13,6 +13,7 @@
     <nav aria-label="{% t 'footer.site' %}">
       <h2>{% t "footer.site" %}</h2>
       <ul>
+        <li><a href="{% url 'column:home' %}">{% t "nav.column" %}</a></li>
         <li><a href="{% url 'articles:list' %}">{% t "nav.all" %}</a></li>
         <li><a href="{% url 'articles:search' %}">{% t "nav.search" %}</a></li>
         <li><a href="{% url 'core:about' %}">{% t "nav.about" %}</a></li>

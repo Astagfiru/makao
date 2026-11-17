@@ -139,6 +139,9 @@ class Article(models.Model):
                                         help_text="Дата в будущем — материал появится на сайте в этот день.")
     is_published = models.BooleanField("Опубликовано", default=True,
                                        help_text="Снимите галочку, чтобы скрыть материал с сайта (черновик).")
+    editor_column = models.BooleanField(
+        "Колонка редактора", default=False, db_index=True,
+        help_text="Отметьте, если это заметка редактора: она появится в разделе «Колонка редактора».")
 
     kind = models.CharField("Вид", max_length=5, choices=Kind.choices, default=Kind.TEXT, editable=False)
     excerpt = models.CharField(max_length=400, blank=True, editable=False)

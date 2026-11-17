@@ -1,0 +1,10 @@
+{# Обложка работы: загруженное фото или нарисованная обложка с журналом, названием и годом. Параметр: publication #}
+{% if publication.cover %}
+<img class="pub-cover pub-cover--photo" src="{{ publication.cover.url }}" alt="" loading="lazy" decoding="async">
+{% else %}
+<span class="pub-cover pub-cover--{{ publication.category }}" aria-hidden="true">
+  <span class="pub-cover__venue">{{ publication.venue|default:"А. А. Кузьмина" }}</span>
+  <span class="pub-cover__title">{{ publication.title }}</span>
+  <span class="pub-cover__year">{{ publication.year }}</span>
+</span>
+{% endif %}

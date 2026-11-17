@@ -58,6 +58,7 @@ INSTALLED_APPS = [
     "django_ckeditor_5",
     "core",
     "articles",
+    "column",
 ]
 
 MIDDLEWARE = [
@@ -174,6 +175,7 @@ SEARCH_MAX_LENGTH = 80
 # Загружаемые файлы: размеры в байтах.
 MAX_IMAGE_UPLOAD = 15 * 1024 * 1024
 MAX_AUDIO_UPLOAD = 60 * 1024 * 1024
+MAX_PDF_UPLOAD = 30 * 1024 * 1024
 # Картинки длиннее этой стороны уменьшаются при загрузке и импорте (в пикселях).
 IMAGE_MAX_SIDE = 1600
 IMAGE_WEBP_QUALITY = 82

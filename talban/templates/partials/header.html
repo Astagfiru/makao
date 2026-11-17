@@ -21,6 +21,7 @@
   <nav class="head__nav" aria-label="{% t 'nav.rubrics' %}">
     <ul class="wrap">
       <li><a href="{% url 'articles:home' %}"{% if request.path == "/" %} aria-current="page"{% endif %}>{% t "nav.home" %}</a></li>
+      <li class="head__nav-column"><a href="{% url 'column:home' %}"{% if request.resolver_match.app_name == "column" %} aria-current="page"{% endif %}>{% t "nav.column" %}</a></li>
       {% for item in menu_rubrics %}
       <li><a href="{{ item.get_absolute_url }}"{% if rubric.pk == item.pk %} aria-current="page"{% endif %}>{{ item.name }}</a></li>
       {% endfor %}

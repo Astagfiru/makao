@@ -460,3 +460,200 @@ a { color: inherit; }
 .ai-mode input:checked + span { border-color: var(--ink); background: var(--ink); color: #fff; }
 .ai-mode input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
 .ai-mode:hover span { border-color: var(--ink); }
+
+/* ---------- Колонка редактора ---------- */
+/* В меню — сразу после «Главной», голубым и с чертой: раздел стоит выше рубрик */
+.head__nav-column { display: flex; align-items: center; }
+.head__nav-column::after { content: ""; width: 1px; height: 18px; margin-inline: 8px 6px; background: #46534c; }
+.head__nav .head__nav-column a { color: var(--sky); font-weight: 600; }
+.head__nav .head__nav-column a:hover, .head__nav .head__nav-column a[aria-current] { color: #fff; }
+
+.kicker { margin-top: 10px; font: 700 0.78rem/1.2 var(--font-ui); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.card__rubric--column { color: var(--accent); }
+
+/* Нарисованная обложка: журнал, название, год. Статьи — тёмные, книги — красные, сборники — зелёные */
+.pub-cover {
+  position: relative; display: flex; flex-direction: column; gap: 10px; width: 100%; aspect-ratio: 3 / 4;
+  padding: 26px 14px 14px; overflow: hidden; border-radius: var(--radius); background: var(--ink); color: #fff;
+  box-shadow: 0 1px 2px rgba(23, 33, 28, 0.18), 0 8px 18px -10px rgba(23, 33, 28, 0.45);
+}
+.pub-cover::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 12px; background: var(--sky);
+  -webkit-mask: url("../img/ornament.svg") repeat-x left center / 24px 12px;
+  mask: url("../img/ornament.svg") repeat-x left center / 24px 12px;
+}
+.pub-cover--book { background: var(--accent); }
+.pub-cover--book::before { background: #fff; }
+.pub-cover--collection { background: var(--green); }
+.pub-cover--photo { padding: 0; object-fit: cover; background: var(--surface); }
+.pub-cover__venue { font: 600 0.62rem/1.25 var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
+.pub-cover__title {
+  font: 600 0.98rem/1.15 var(--font-text); overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden;
+}
+.pub-cover__year { margin-top: auto; font: 600 1.5rem/1 var(--font-text); opacity: 0.9; }
+/* Маленькая обложка в списке: название и так стоит рядом — остаются журнал и год */
+.pub .pub-cover__title { display: none; }
+.pub .pub-cover__venue {
+  font: 600 0.92rem/1.15 var(--font-text); letter-spacing: 0; text-transform: none; opacity: 1; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden;
+}
+/* Большая обложка (книги, страница работы): название крупно */
+.book .pub-cover, .work__cover .pub-cover { padding: 30px 18px 18px; gap: 14px; }
+.book .pub-cover__title, .work__cover .pub-cover__title { font-size: 1.32rem; line-height: 1.12; -webkit-line-clamp: 7; overflow-wrap: break-word; }
+
+/* Шапка раздела */
+.column-head { margin-bottom: 24px; }
+.column-head__author { display: flex; align-items: center; gap: 20px; }
+.column-head__photo { flex: none; width: 120px; height: 120px; border-radius: 50%; object-fit: cover; }
+.column-head__regalia { max-width: 44rem; font: 400 1.02rem/1.45 var(--font-ui); color: var(--muted); }
+
+.column-intro { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 36px; align-items: start; }
+.column-intro__bio { margin-top: 0; }
+.column-intro__bio p:first-child { font-size: 1.32rem; line-height: 1.45; }
+.column-intro__side { padding: 18px 20px; border-left: 4px solid var(--sky); background: var(--sky-soft); border-radius: 0 var(--radius) var(--radius) 0; }
+.column-intro__label { margin-bottom: 10px; font: 700 0.95rem/1.3 var(--font-ui); }
+.interests { margin: 0; padding: 0; list-style: none; font: 400 0.92rem/1.4 var(--font-ui); }
+.interests li { padding-block: 6px; border-top: 1px solid #cfe7f5; }
+.interests li:first-child { border-top: 0; padding-top: 0; }
+.interests li::first-letter { text-transform: uppercase; }
+.column-intro__link { display: inline-block; margin-top: 12px; font: 600 0.88rem/1.3 var(--font-ui); color: var(--link); text-decoration: none; }
+.column-intro__link:hover { color: var(--accent); }
+
+/* Оглавление раздела — липнет к верху при прокрутке */
+.column-toc {
+  position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; margin-block: 36px 8px; padding-block: 10px;
+  background: var(--bg); border-bottom: 1px solid var(--line);
+}
+.column-toc a {
+  padding: 7px 12px; border-radius: 999px; background: var(--surface); color: var(--ink);
+  font: 600 0.88rem/1.2 var(--font-ui); text-decoration: none; transition: background-color 150ms, color 150ms;
+}
+.column-toc a:hover { background: var(--ink); color: #fff; }
+.column-toc span { margin-left: 4px; font-weight: 400; opacity: 0.65; }
+.column-section { margin-top: 40px; scroll-margin-top: 64px; }
+
+/* Работа строкой */
+.pubs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 32px; }
+.pub { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 18px; align-items: start; }
+.pub__cover { display: block; transition: transform 200ms ease; }
+.pub:hover .pub__cover { transform: translateY(-3px); }
+.pub__body { display: flex; flex-direction: column; gap: 6px; }
+.pub__meta { font: 600 0.8rem/1.3 var(--font-ui); color: var(--green); }
+.pub__title { font: 600 1.25rem/1.2 var(--font-text); }
+.pub__title a { text-decoration: none; transition: color 150ms; }
+.pub__title a:hover { color: var(--accent); }
+.pub__lead { font-size: 1.05rem; line-height: 1.4; color: #2e3a34; }
+.pub__links { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 2px; font: 600 0.88rem/1.3 var(--font-ui); }
+.pub__links a { color: var(--link); text-decoration: none; }
+.pub__links a:hover { color: var(--accent); }
+.pdf-link::before {
+  content: "PDF"; display: inline-block; margin-right: 6px; padding: 2px 4px; border-radius: 3px; background: var(--accent);
+  color: #fff; font: 700 0.62rem/1 var(--font-ui); vertical-align: 2px;
+}
+.pubs--search { margin-bottom: 36px; }
+
+/* Книги */
+.books { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 24px; margin: 0; padding: 0; list-style: none; }
+.book { display: flex; flex-direction: column; gap: 10px; text-decoration: none; }
+.book__cover { display: block; max-width: 220px; transition: transform 200ms ease; }
+.book:hover .book__cover { transform: translateY(-4px); }
+.book__title { font: 600 1.28rem/1.2 var(--font-text); transition: color 150ms; }
+.book:hover .book__title { color: var(--accent); }
+.book__meta { font: 400 0.85rem/1.4 var(--font-ui); color: var(--muted); }
+
+/* Полный список публикаций — сквозная нумерация через все разделы */
+.biblio { max-width: 52rem; counter-reset: biblio; }
+.biblio__group { margin: 28px 0 10px; font: 700 1.05rem/1.3 var(--font-ui); }
+.biblio__group:first-child { margin-top: 0; }
+.biblio__list { margin: 0; padding: 0; list-style: none; }
+.biblio__list li {
+  position: relative; padding: 9px 0 9px 2.6rem; border-top: 1px solid var(--line);
+  font-size: 1.08rem; line-height: 1.45; counter-increment: biblio;
+}
+.biblio__list li::before {
+  content: counter(biblio) "."; position: absolute; left: 0; top: 11px; width: 2rem; text-align: right;
+  font: 600 0.85rem/1.4 var(--font-ui); color: var(--muted);
+}
+.biblio__list a { color: var(--link); }
+.biblio__list a:hover { color: var(--accent); }
+.biblio__links { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; margin-left: 6px; font: 600 0.8rem/1.4 var(--font-ui); }
+.biblio__links a { text-decoration: none; }
+.biblio__date { font: 400 0.85rem var(--font-ui); color: var(--muted); }
+
+/* Страница работы */
+.work__grid { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px; align-items: start; margin-top: 28px; }
+.work__side { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 14px; }
+.work__actions { display: flex; flex-direction: column; gap: 8px; }
+.work__actions .button { text-align: center; }
+.work__size { font-weight: 400; opacity: 0.85; }
+.work__doi { font: 500 0.8rem/1.35 var(--font-ui); color: var(--link); overflow-wrap: anywhere; text-decoration: none; }
+.work__doi:hover { text-decoration: underline; }
+.work__note { font: 400 0.8rem/1.4 var(--font-ui); color: var(--muted); }
+.work__main .article__lead { margin-top: 0; }
+.work__block { margin-top: 30px; }
+.work__block:first-child { margin-top: 0; }
+.work__label { margin-bottom: 10px; font: 700 0.78rem/1.2 var(--font-ui); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.work__prose { margin-top: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.chips li { padding: 5px 11px; border-radius: 999px; background: var(--surface); font: 500 0.85rem/1.25 var(--font-ui); }
+.toc { margin: 0; padding: 0; list-style: none; max-width: 40rem; }
+.toc li { padding: 5px 0 5px 1rem; border-left: 2px solid var(--line); font-size: 1.05rem; line-height: 1.35; }
+.toc .toc__section { margin-top: 12px; padding-left: 0; border-left: 0; font: 700 0.92rem/1.3 var(--font-ui); }
+.toc .toc__section:first-child { margin-top: 0; }
+.cite { max-width: 46rem; padding: 14px 18px; border-left: 3px solid var(--accent); background: var(--paper); font-size: 1.05rem; line-height: 1.45; }
+
+/* «Об авторе» */
+.byline { display: flex; gap: 16px; align-items: flex-start; max-width: 46rem; margin-top: 40px; padding: 18px 20px; border-radius: var(--radius); background: var(--surface); }
+.byline__photo { flex: none; width: 72px; height: 72px; border-radius: 50%; object-fit: cover; }
+.byline__kicker { font: 700 0.72rem/1.2 var(--font-ui); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.byline__name { margin-top: 4px; font: 600 1.3rem/1.2 var(--font-text); }
+.byline__regalia { margin-top: 4px; font: 400 0.88rem/1.4 var(--font-ui); color: var(--muted); }
+.byline__more { display: inline-block; margin-top: 8px; font: 600 0.88rem/1.3 var(--font-ui); color: var(--link); text-decoration: none; }
+.byline__more:hover { color: var(--accent); }
+
+/* Блок на главной */
+.column-teaser { margin-top: 52px; }
+.column-teaser__box { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); overflow: hidden; border-radius: var(--radius); background: var(--ink); color: #fff; }
+.column-teaser__author { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 34px 26px 26px; text-decoration: none; }
+.column-teaser__author::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 12px; background: var(--sky);
+  -webkit-mask: url("../img/ornament.svg") repeat-x left center / 24px 12px;
+  mask: url("../img/ornament.svg") repeat-x left center / 24px 12px;
+}
+.column-teaser__name { font: 600 clamp(1.5rem, 1.1rem + 1vw, 1.9rem)/1.12 var(--font-text); transition: color 150ms; }
+.column-teaser__author:hover .column-teaser__name { color: var(--sky); }
+.column-teaser__regalia { font: 400 0.88rem/1.45 var(--font-ui); color: #c9d2cc; }
+.column-teaser__interests { font-size: 1.02rem; line-height: 1.45; color: #e3e8e4; }
+.column-teaser__interests b { font: 600 0.85rem var(--font-ui); color: var(--sky); }
+.column-teaser__works { display: flex; flex-direction: column; margin: 0; padding: 14px 26px; list-style: none; background: var(--paper); color: var(--ink); }
+.column-teaser__works li + li { border-top: 1px solid var(--line); }
+.column-teaser__works a { display: flex; flex-direction: column; gap: 4px; padding-block: 12px; text-decoration: none; }
+.column-teaser__meta { font: 600 0.78rem/1.3 var(--font-ui); color: var(--green); }
+.column-teaser__title { font: 600 1.12rem/1.22 var(--font-text); transition: color 150ms; }
+.column-teaser__works a:hover .column-teaser__title { color: var(--accent); }
+
+@media (max-width: 1080px) {
+  .pubs { grid-template-columns: minmax(0, 1fr); }
+  .column-intro { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+}
+@media (max-width: 680px) {
+  .column-head__author { gap: 14px; }
+  .column-head__photo { width: 76px; height: 76px; }
+  .pub { grid-template-columns: 84px minmax(0, 1fr); gap: 14px; }
+  .pub-cover { padding: 18px 9px 9px; gap: 6px; }
+  .pub-cover__venue { font-size: 0.5rem; }
+  .pub .pub-cover__venue { font-size: 0.8rem; }
+  .book .pub-cover__title { font-size: 1.05rem; }
+  .pub-cover__year { font-size: 1.1rem; }
+  .books { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; }
+  .book__title { font-size: 1.1rem; }
+  .work__grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .work__side { position: static; display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: start; }
+  .work__note { grid-column: 1 / -1; }
+  .column-teaser__box { grid-template-columns: minmax(0, 1fr); }
+  .column-teaser__author { padding: 30px 18px 20px; }
+  .column-teaser__works { padding: 6px 18px; }
+  .biblio__list li { padding-left: 2.2rem; font-size: 1rem; }
+  .column-toc { margin-top: 28px; }
+}

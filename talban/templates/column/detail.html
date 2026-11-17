@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% load ui seo_tags column_tags %}
+{% block title %}{{ publication.title }} — {{ profile.short_name }}, {{ publication.year }} | {{ seo_title_suffix }}{% endblock %}
+{% block description %}{% if publication.lead %}{{ publication.lead }} {% endif %}{{ publication.citation|truncatechars:200 }}{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block og_title %}{{ publication.title }}{% endblock %}
+{% block og_description %}{{ publication.lead|default:publication.citation }}{% endblock %}
+{% block keywords %}{% if publication.keywords %}{{ publication.keywords }}, {% endif %}{{ profile.name }}, {{ seo_keywords }}{% endblock %}
+{% block robots %}{% if not publication.is_published %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
+{% block structured_data %}{% url 'column:home' as column_url %}{% publication_ld publication profile column_url %}{% breadcrumbs_ld "Главная" "/" "Колонка редактора" column_url publication.title publication.get_absolute_url %}{% endblock %}
+
+{% block content %}
+<article class="work">
+  <nav class="crumbs" aria-label="{% t 'nav.home' %}">
+    <a href="{% url 'articles:home' %}">{% t "nav.home" %}</a> › <a href="{% url 'column:home' %}">{% t "nav.column" %}</a>
+  </nav>
+  <p class="kicker">{{ publication.get_category_display }} · {{ publication.year }}</p>
+  <h1 class="article__title" lang="{{ publication.lang }}">{{ publication.title }}</h1>
+  <p class="article__meta">
+    <a href="{% url 'column:home' %}">{{ profile.short_name }}</a>{% if publication.venue %} · {{ publication.venue }}{% endif %}{% if publication.lang == "sah" %} · {% t "column.lang_sah" %}{% endif %}
+  </p>
+
+  <div class="work__grid">
+    <div class="work__side">
+      <div class="work__cover">{% include "column/partials/cover.html" %}</div>
+      <div class="work__actions">
+        {% if publication.pdf %}
+        <a class="button" href="{{ publication.pdf.url }}" target="_blank" rel="noopener">{% t "column.read_pdf" %}<span class="work__size"> · {{ publication.pdf.size|filesizeformat }}</span></a>
+        {% endif %}
+        {% if publication.link_url %}<a class="button button--quiet" href="{{ publication.link_url }}" target="_blank" rel="noopener">{{ publication.link_label|default:"Открыть" }}</a>{% endif %}
+        {% if publication.doi %}<a class="work__doi" href="{{ publication.doi_url }}" target="_blank" rel="noopener">DOI: {{ publication.doi }}</a>{% endif %}
+      </div>
+      {% if publication.pdf %}<p class="work__note">{% t "column.pdf_note" %}</p>{% endif %}
+    </div>
+
+    <div class="work__main">
+      {% if publication.lead %}<p class="article__lead">{{ publication.lead }}</p>{% endif %}
+
+      {% if publication.annotation %}
+      <section class="work__block" aria-labelledby="annotation-title">
+        <h2 class="work__label" id="annotation-title">{% t "column.annotation" %}</h2>
+        <div class="prose work__prose">
+          {% for paragraph in publication.annotation_paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      {% if publication.keyword_list %}
+      <section class="work__block" aria-labelledby="keywords-title">
+        <h2 class="work__label" id="keywords-title">{% t "column.keywords" %}</h2>
+        <ul class="chips">{% for word in publication.keyword_list %}<li>{{ word }}</li>{% endfor %}</ul>
+      </section>
+      {% endif %}
+
+      {% if publication.contents_items %}
+      <section class="work__block" aria-labelledby="contents-title">
+        <h2 class="work__label" id="contents-title">{% t "column.contents" %}</h2>
+        <ul class="toc" lang="{{ publication.lang }}">
+          {% for item in publication.contents_items %}<li{% if item.section %} class="toc__section"{% endif %}>{{ item.text }}</li>{% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+
+      <section class="work__block" aria-labelledby="cite-title">
+        <h2 class="work__label" id="cite-title">{% t "column.cite" %}</h2>
+        <p class="cite">{{ publication.cite_text }}</p>
+      </section>
+    </div>
+  </div>
+</article>
+
+{% editor_byline %}
+
+{% if others %}
+<section class="rubric-block" aria-labelledby="others-title">
+  <div class="rubric-block__head">
+    <h2 class="section-title" id="others-title">{% t "column.others" %}</h2>
+    <a class="rubric-block__more" href="{% url 'column:home' %}">{% t "column.go" %} →</a>
+  </div>
+  <div class="pubs">{% for publication in others %}{% include "column/partials/pub.html" %}{% endfor %}</div>
+</section>
+{% endif %}
+{% endblock %}

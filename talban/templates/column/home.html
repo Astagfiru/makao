@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% load ui seo_tags column_tags %}
+{% block title %}Колонка редактора — {{ profile.name }}: научные статьи и книги | {{ seo_title_suffix }}{% endblock %}
+{% block description %}{{ profile.name }} — {{ profile.regalia|lower }}. Научные статьи о якутском языке, фольклоре, олонхо и чтении на родных языках, книги, список публикаций.{% endblock %}
+{% block og_title %}Колонка редактора — {{ profile.name }}{% endblock %}
+{% block keywords %}{{ profile.name }}, колонка редактора, лингвокультурология, якутский фольклор, олонхо, якутская языковая картина мира, чтение на родном языке, {{ seo_keywords }}{% endblock %}
+{% block structured_data %}{% url 'column:home' as column_url %}{% profile_ld profile column_url %}{% breadcrumbs_ld "Главная" "/" "Колонка редактора" column_url %}{% endblock %}
+
+{% block content %}
+<header class="column-head">
+  <nav class="crumbs" aria-label="{% t 'nav.home' %}"><a href="{% url 'articles:home' %}">{% t "nav.home" %}</a> ›</nav>
+  <p class="kicker">{% t "nav.column" %}</p>
+  <div class="column-head__author">
+    {% if profile.photo %}<img class="column-head__photo" src="{{ profile.photo.url }}" alt="{{ profile.name }}" width="120" height="120">{% endif %}
+    <div>
+      <h1 class="page-title">{{ profile.name }}</h1>
+      <p class="column-head__regalia">{{ profile.regalia }}</p>
+    </div>
+  </div>
+</header>
+
+<div class="column-intro">
+  <div class="prose column-intro__bio">{{ bio_html|safe }}</div>
+  <aside class="column-intro__side">
+    <h2 class="column-intro__label">{% t "column.interests" %}</h2>
+    <ul class="interests">
+      {% for item in profile.interests_list %}<li>{{ item }}</li>{% endfor %}
+    </ul>
+    {% if profile.library_url %}<a class="column-intro__link" href="{{ profile.library_url }}" target="_blank" rel="noopener">{% t "column.library" %} →</a>{% endif %}
+  </aside>
+</div>
+
+<nav class="column-toc" aria-label="{% t 'nav.column' %}">
+  {% if science %}<a href="#science">{% t "column.science" %} <span>{{ science|length }}</span></a>{% endif %}
+  {% if books %}<a href="#books">{% t "column.books" %} <span>{{ books|length }}</span></a>{% endif %}
+  {% if notes %}<a href="#notes">{% t "column.notes" %} <span>{{ notes|length }}</span></a>{% endif %}
+  <a href="#list">{% t "column.list" %}</a>
+</nav>
+
+{% if science %}
+<section class="column-section" id="science" aria-labelledby="science-title">
+  <h2 class="section-title" id="science-title">{% t "column.science" %}</h2>
+  <div class="pubs">
+    {% for publication in science %}{% include "column/partials/pub.html" %}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if books %}
+<section class="column-section" id="books" aria-labelledby="books-title">
+  <h2 class="section-title" id="books-title">{% t "column.books" %}</h2>
+  <ul class="books">
+    {% for publication in books %}
+    <li>
+      <a class="book" href="{{ publication.get_absolute_url }}" lang="{{ publication.lang }}">
+        <span class="book__cover">{% include "column/partials/cover.html" %}</span>
+        <span class="book__title">{{ publication.title }}</span>
+        <span class="book__meta">{{ publication.year }}{% if publication.lead %} · <span lang="ru">{{ publication.lead }}</span>{% endif %}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if notes %}
+<section class="column-section" id="notes" aria-labelledby="notes-title">
+  <h2 class="section-title" id="notes-title">{% t "column.notes" %}</h2>
+  <div class="cards">
+    {% for article in notes %}{% include "partials/card.html" %}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="column-section" id="list" aria-labelledby="list-title">
+  <h2 class="section-title" id="list-title">{% t "column.list" %}</h2>
+  <div class="biblio">
+    {% for group in groups %}
+    <h3 class="biblio__group">{% t group.key %}</h3>
+    <ol class="biblio__list">
+      {% for item in group.items %}
+      <li{% if item.lang == "sah" %} lang="sah"{% endif %}>
+        {{ item.citation }}
+        {% if item.has_page or item.pdf or item.link_url or item.doi %}
+        <span class="biblio__links" lang="ru">
+          {% if item.has_page %}<a href="{{ item.get_absolute_url }}">{% t "column.more" %}</a>{% endif %}
+          {% if item.pdf %}<a href="{{ item.pdf.url }}" target="_blank" rel="noopener">PDF</a>{% endif %}
+          {% if item.link_url %}<a href="{{ item.link_url }}" target="_blank" rel="noopener">{{ item.link_label|default:item.link_url }}</a>{% endif %}
+          {% if item.doi %}<a href="{{ item.doi_url }}" target="_blank" rel="noopener">DOI</a>{% endif %}
+        </span>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    {% endfor %}
+    {% if notes %}
+    <h3 class="biblio__group">{% t "column.cat.site" %}</h3>
+    <ol class="biblio__list">
+      {% for article in notes %}
+      <li lang="{{ article.content_lang }}"><a href="{{ article.get_absolute_url }}">{{ article.title }}</a> <span class="biblio__date">({% ui_date article.published_at %})</span></li>
+      {% endfor %}
+    </ol>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

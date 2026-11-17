@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui media_tags seo_tags %}
+{% load ui media_tags seo_tags column_tags %}
 {% block title %}{{ article.title }} | {{ seo_title_suffix }}{% endblock %}
 {% block keywords %}{% for item in article.rubrics.all %}{{ item.name }}, {% endfor %}{{ seo_keywords }}{% endblock %}
 {% block og_description %}{{ article.excerpt }}{% endblock %}
@@ -14,6 +14,7 @@
 <article class="article" lang="{{ article.content_lang }}">
   <nav class="crumbs" aria-label="{% t 'nav.home' %}">
     <a href="{% url 'articles:home' %}">{% t "nav.home" %}</a> ›
+    {% if article.editor_column %}<a href="{% url 'column:home' %}">{% t "nav.column" %}</a> ›{% endif %}
     {% if rubric %}<a href="{{ rubric.get_absolute_url }}">{{ rubric.name }}</a>{% endif %}
   </nav>
   <h1 class="article__title">{{ article.title }}</h1>
@@ -43,6 +44,7 @@
     {% if article.audio %}<audio controls preload="none" src="{{ article.audio.url }}"></audio>{% endif %}
     {{ article.body|safe }}
   </div>
+  {% if article.editor_column %}{% editor_byline %}{% endif %}
 
   {% if older or newer %}
   <nav class="turn" aria-label="{% t 'article.nearby' %}">

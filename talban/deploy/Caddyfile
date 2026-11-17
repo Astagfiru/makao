@@ -9,6 +9,18 @@ talban.ru {
 		max_size 70MB
 	}
 
+	# PDF научных статей и книг колонки редактора. Без «песочницы» (sandbox): с ней встроенный просмотрщик
+	# PDF в браузере файл не открывает. Отдаются только .pdf, загрузить их может лишь редактор в админке.
+	handle_path /media/publications/* {
+		root * /srv/talban/media/publications
+		@notpdf not path *.pdf
+		respond @notpdf 404
+		header Cache-Control "public, max-age=2592000"
+		header X-Content-Type-Options "nosniff"
+		header Content-Disposition "inline"
+		file_server
+	}
+
 	# Фото, аудио и видео материалов отдаёт сам Caddy — быстро и без Python
 	handle_path /media/* {
 		root * /srv/talban/media

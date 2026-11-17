@@ -11,6 +11,7 @@ urlpatterns = [
     path("ckeditor5/", include("django_ckeditor_5.urls")),
     path("sitemap.xml", sitemap, {"sitemaps": SITEMAPS}, name="sitemap"),
     path("", include("core.urls")),
+    path("", include("column.urls")),
     path("", include("articles.urls")),
 ]
 

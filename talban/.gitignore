@@ -6,3 +6,5 @@ htmlcov/
 .taste-skill/
 .cache/
 backups/
+# Исходники колонки редактора (PDF, docx) — на сервер их загружает seed_column
+Научные статьи/

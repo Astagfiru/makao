@@ -17,6 +17,8 @@ EDITOR_PERMISSIONS = (
     "add_rubric", "change_rubric", "view_rubric",
     "change_sitesettings", "view_sitesettings",
     "change_uistring", "view_uistring",
+    "add_publication", "change_publication", "delete_publication", "view_publication",
+    "change_editorprofile", "view_editorprofile",
 )
 
 

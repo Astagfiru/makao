@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load ui column_tags %}
 {% block title %}{% t "search.title" %}{% if query %}: {{ query }}{% endif %} — {{ site.site_name }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
 
@@ -14,6 +14,11 @@
   {% if too_short %}
     <p class="empty">{% t "search.too_short" %}</p>
   {% elif page %}
+    {% publication_matches query as works %}
+    {% if works %}
+      <h2 class="section-title">{% t "column.found" %}: {{ works|length }}</h2>
+      <div class="pubs pubs--search">{% for publication in works %}{% include "column/partials/pub.html" %}{% endfor %}</div>
+    {% endif %}
     {% if page.object_list %}
       <h2 class="section-title">{% t "search.results" %} «{{ query }}»: {% ui_count page.paginator.count "count.materials" %}</h2>
       {% include "partials/rows.html" %}

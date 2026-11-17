@@ -11,7 +11,7 @@
       {% if article.kind == "video" %}<span class="badge">{% t "kind.video" %}</span>{% elif article.kind == "audio" %}<span class="badge badge--audio">{% t "kind.audio" %}</span>{% endif %}
     </span>
     <span class="card__body">
-      {% if show_rubric and article.main_rubric %}<span class="card__rubric">{{ article.main_rubric.name }}</span>{% endif %}
+      {% if show_rubric and article.editor_column %}<span class="card__rubric card__rubric--column">{% t "nav.column" %}</span>{% elif show_rubric and article.main_rubric %}<span class="card__rubric">{{ article.main_rubric.name }}</span>{% endif %}
       <span class="card__title">{{ article.title }}</span>
       {% if big and article.excerpt %}<span class="card__excerpt">{{ article.excerpt }}</span>{% endif %}
       <span class="card__date">{% ui_date article.published_at %}</span>
