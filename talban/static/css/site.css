@@ -659,7 +659,12 @@ a { color: inherit; }
 }
 
 
-/* ---------- Конкурсы: демонстрационный режим ---------- */
+/* ---------- Конкурсы: раздел готовится ---------- */
+.contest-soon { max-width: 760px; margin: 34px 0 60px; padding: 34px 38px; display: grid; grid-template-columns: 64px 1fr; gap: 24px; align-items: start; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); box-shadow: 0 8px 28px #17211c0a; }
+.contest-soon__mark { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: #fff; font: 700 2rem/1 var(--font-text); }
+.contest-soon h2 { margin-bottom: 12px; font: 600 2.15rem/1.12 var(--font-text); }
+.contest-soon p:not(.kicker) { max-width: 620px; margin-top: 10px; color: var(--text); }
+.contest-soon .button { grid-column: 2; justify-self: start; margin-top: 4px; }
 .demo-tag { display: inline-block; vertical-align: middle; padding: 5px 8px; border-radius: var(--radius); background: var(--accent); color: #fff; font: 700 0.7rem/1 var(--font-ui); letter-spacing: 0.08em; }
 .demo-inline { font: 500 0.8rem var(--font-ui); color: var(--accent); }
 .demo-notice { margin-block: 20px 26px; padding: 16px 18px; border: 2px solid var(--accent); border-radius: var(--radius); background: #fff4f3; }
@@ -723,6 +728,10 @@ a { color: inherit; }
 .demo-finish p { margin-top: 10px; }
 .demo-finish a { display: inline-block; margin-top: 14px; color: var(--link); font: 600 0.9rem var(--font-ui); }
 @media (max-width: 680px) {
+  .contest-soon { grid-template-columns: 48px 1fr; gap: 16px; padding: 22px 18px; }
+  .contest-soon__mark { width: 48px; height: 48px; font-size: 1.5rem; }
+  .contest-soon h2 { font-size: 1.65rem; }
+  .contest-soon .button { grid-column: 1 / -1; }
   .contest-facts, .nomination-list, .document-grid, .demo-fields { grid-template-columns: minmax(0, 1fr); }
   .contest-card__body, .demo-form-section, .demo-upload, .demo-finish { padding: 18px; }
   .demo-steps { font-size: 0.75rem; }
