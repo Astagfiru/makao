@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load ui %}
 {% block title %}{% t "nav.contests" %} | {{ seo_title_suffix }}{% endblock %}
-{% block description %}Раздел творческих конкурсов и олимпиад на сайте «Талбан» находится в подготовке.{% endblock %}
+{% block description %}{% t "contests.soon_description" %}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex,nofollow">{% endblock %}
 {% block content %}
 <header class="page-head">
@@ -12,11 +12,10 @@
 <section class="contest-soon" aria-labelledby="contest-soon-title">
   <div class="contest-soon__mark" aria-hidden="true">Т</div>
   <div>
-    <p class="kicker">Новый раздел «Талбана»</p>
-    <h2 id="contest-soon-title">Конкурсы и олимпиадалар</h2>
-    <p>Раздел готовится к публикации. Здесь будут объявляться творческие конкурсы, олимпиады и мероприятия для любителей саха языка.</p>
-    <p lang="sah">Бу салаа эрдэҕи сайылыкха бэлэмнэһэр. Манна саха тылын эйэлэрин төннүүтүнэн холбоһон куонкурустар, олимпиадалар уонна эрэйдэстэр туһунан биллэрэн кэлэччиллэр.</p>
+    <p class="kicker">{% t "contests.soon_kicker" %}</p>
+    <h2 id="contest-soon-title">{% t "contests.soon_title" %}</h2>
+    <p>{% t "contests.soon_text" %}</p>
   </div>
-  <a class="button button--quiet" href="{% url 'articles:home' %}">На главную</a>
+  <a class="button button--quiet" href="{% url 'articles:home' %}">{% t "e404.home" %}</a>
 </section>
 {% endblock %}
