@@ -19,6 +19,8 @@ EDITOR_PERMISSIONS = (
     "change_uistring", "view_uistring",
     "add_publication", "change_publication", "delete_publication", "view_publication",
     "change_editorprofile", "view_editorprofile",
+    "add_contest", "change_contest", "view_contest",
+    "add_nomination", "change_nomination", "delete_nomination", "view_nomination",
 )
 
 

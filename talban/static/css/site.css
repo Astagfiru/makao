@@ -657,3 +657,73 @@ a { color: inherit; }
   .biblio__list li { padding-left: 2.2rem; font-size: 1rem; }
   .column-toc { margin-top: 28px; }
 }
+
+
+/* ---------- Конкурсы: демонстрационный режим ---------- */
+.demo-tag { display: inline-block; vertical-align: middle; padding: 5px 8px; border-radius: var(--radius); background: var(--accent); color: #fff; font: 700 0.7rem/1 var(--font-ui); letter-spacing: 0.08em; }
+.demo-inline { font: 500 0.8rem var(--font-ui); color: var(--accent); }
+.demo-notice { margin-block: 20px 26px; padding: 16px 18px; border: 2px solid var(--accent); border-radius: var(--radius); background: #fff4f3; }
+.demo-notice strong { font: 700 0.9rem/1.3 var(--font-ui); text-transform: uppercase; color: var(--accent); }
+.demo-notice p { margin-top: 5px; font: 500 0.94rem/1.45 var(--font-ui); }
+.contest-list { display: grid; gap: 24px; }
+.contest-card { overflow: hidden; border-top: 5px solid var(--sky); border-radius: var(--radius); background: var(--paper); box-shadow: 0 4px 20px #17211c0d; }
+.contest-card__body { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 26px; }
+.contest-card h2 { font: 600 2rem/1.15 var(--font-text); }
+.contest-card h2 a { text-decoration: none; }
+.contest-card h2 a:hover { color: var(--accent); }
+.contest-card__meta { font: 500 0.88rem/1.5 var(--font-ui); color: var(--muted); }
+.contest-card__meta span { color: var(--accent); }
+.contest-documents-link { margin-top: 24px; font: 600 0.95rem var(--font-ui); }
+.contest-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-block: 24px; }
+.contest-actions--bottom { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--line); }
+.contest-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin-block: 28px; background: var(--line); border: 1px solid var(--line); }
+.contest-facts div { padding: 16px; background: var(--paper); }
+.contest-facts dt { font: 600 0.78rem/1.3 var(--font-ui); color: var(--muted); text-transform: uppercase; }
+.contest-facts dd { margin: 6px 0 0; font-size: 1.08rem; }
+.contest-regulation { max-width: none; }
+.contest-regulation > section { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.contest-regulation h2 { scroll-margin-top: 20px; }
+.contest-regulation h3 { font: 600 1.22rem/1.25 var(--font-text); }
+.nomination-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.nomination-list section { padding: 16px; border-left: 3px solid var(--sky); background: var(--paper); }
+.nomination-list p { margin-top: 6px; font-size: 1.03rem; }
+.contest-docs-nav { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 20px 28px; }
+.contest-docs-nav a { padding: 7px 11px; border-radius: 999px; background: var(--surface); font: 600 0.82rem/1.3 var(--font-ui); text-decoration: none; }
+.contest-docs-nav a:hover { background: var(--ink); color: #fff; }
+.legal-status { padding: 18px 20px; background: var(--sky-soft); border-left: 4px solid var(--sky); }
+.legal-status h2 { font: 700 1.1rem var(--font-ui); }
+.legal-status ul { margin: 10px 0 0; padding-left: 20px; font-size: 1.05rem; }
+.document-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 24px; }
+.document-grid a { display: flex; flex-direction: column; gap: 7px; padding: 18px; border: 1px solid var(--line); background: var(--paper); text-decoration: none; }
+.document-grid a:hover { border-color: var(--accent); }
+.document-grid strong { font: 600 1.1rem/1.3 var(--font-ui); }
+.document-grid span { font-size: 1rem; color: var(--muted); }
+.legal-document { max-width: none; }
+.consent-sample { padding: 18px; border: 1px dashed var(--muted); background: var(--paper); }
+.consent-sample > * + * { margin-top: 0.8em; }
+.demo-check { padding: 12px; background: var(--surface); font: 500 0.92rem/1.45 var(--font-ui); }
+.demo-steps { display: flex; gap: 6px; margin-block: 24px; font: 600 0.84rem var(--font-ui); }
+.demo-steps span { flex: 1; padding: 10px; border-bottom: 3px solid var(--line); color: var(--muted); }
+.demo-steps .is-active { border-color: var(--accent); color: var(--ink); }
+.demo-form-section, .demo-upload, .demo-finish { margin-top: 24px; padding: 22px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
+.demo-form-section h2, .demo-upload h2, .demo-finish h2 { margin-bottom: 8px; font: 600 1.5rem/1.2 var(--font-text); }
+.demo-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 20px; }
+.demo-fields label { display: flex; flex-direction: column; gap: 6px; font: 600 0.82rem/1.3 var(--font-ui); }
+.demo-fields input, .demo-fields select { width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); color: var(--ink); font: 400 0.9rem/1.3 var(--font-ui); }
+.demo-fields input[readonly] { color: var(--muted); }
+.demo-privacy { margin-top: 18px; font: 400 0.86rem/1.45 var(--font-ui); color: var(--muted); }
+.demo-upload__file { display: flex; align-items: center; gap: 14px; margin-block: 18px 10px; padding: 16px; border: 1px dashed var(--link); background: var(--sky-soft); }
+.demo-upload__icon { display: grid; place-items: center; width: 52px; height: 60px; flex: none; background: var(--link); color: #fff; font: 700 0.72rem var(--font-ui); }
+.demo-upload__file p { font: 400 0.84rem var(--font-ui); color: var(--muted); }
+.demo-progress { margin-block: 18px; }
+.demo-progress__track { height: 10px; overflow: hidden; border-radius: 999px; background: var(--surface); }
+.demo-progress__track span { display: block; width: 0; height: 100%; background: var(--green); transition: width 180ms linear; }
+.demo-progress p { margin-top: 7px; font: 500 0.86rem var(--font-ui); }
+.demo-finish { border-left: 5px solid var(--green); }
+.demo-finish p { margin-top: 10px; }
+.demo-finish a { display: inline-block; margin-top: 14px; color: var(--link); font: 600 0.9rem var(--font-ui); }
+@media (max-width: 680px) {
+  .contest-facts, .nomination-list, .document-grid, .demo-fields { grid-template-columns: minmax(0, 1fr); }
+  .contest-card__body, .demo-form-section, .demo-upload, .demo-finish { padding: 18px; }
+  .demo-steps { font-size: 0.75rem; }
+}

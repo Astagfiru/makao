@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{% t "contests.documents" %} — демо | {{ seo_title_suffix }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block content %}
+<header class="page-head">
+  <nav class="crumbs"><a href="{% url 'articles:home' %}">{% t "nav.home" %}</a> › <a href="{% url 'contests:list' %}">{% t "nav.contests" %}</a> ›</nav>
+  <h1 class="page-title">{% t "contests.documents" %} <span class="demo-tag">{% t "contests.demo_short" %}</span></h1>
+  <p class="page-note">Образцы для обсуждения с организатором и юристом, а не действующие юридические документы.</p>
+</header>
+{% include "contests/partials/demo_notice.html" %}
+{% include "contests/partials/documents_nav.html" %}
+<div class="legal-status">
+  <h2>Текущее состояние</h2>
+  <ul>
+    <li><strong>Уведомление в Роскомнадзор:</strong> не отправлено.</li>
+    <li><strong>Реальные реквизиты ИП и оплата:</strong> не опубликованы и не подключены.</li>
+    <li><strong>Приём ПДн, заявок и работ:</strong> отсутствует.</li>
+    <li><strong>S3:</strong> подключено технически, но файлы участников не принимаются и не хранятся.</li>
+  </ul>
+</div>
+<div class="document-grid">
+  <a href="{% url 'contests:list' %}"><strong>Положение о конкурсе</strong><span>Демо-версия на странице «Творчество без границ».</span></a>
+  <a href="{% url 'contests:document' 'oferta' %}"><strong>{% t "contests.offer" %}</strong><span>Условия услуги, оплаты, чеков и возврата — демо-образец.</span></a>
+  <a href="{% url 'contests:document' 'personal-data' %}"><strong>{% t "contests.privacy" %}</strong><span>Будущие цели, состав данных, хранение и защита.</span></a>
+  <a href="{% url 'contests:document' 'soglasie' %}"><strong>{% t "contests.consent" %}</strong><span>Отдельные образцы для обработки данных и публикации.</span></a>
+</div>
+<div class="prose">
+  <h2>Что обязательно перед запуском</h2>
+  <ol>
+    <li>Подтвердить регистрацию ИП, применение НПД и внести настоящие реквизиты.</li>
+    <li>Уведомить Роскомнадзор до начала обработки персональных данных.</li>
+    <li>Проверить окончательные документы у юриста и согласовать их с Ангелиной.</li>
+    <li>Настроить отдельные согласия, сроки хранения и удаления, права доступа и защиту файлов.</li>
+    <li>Подключить оплату и формирование чеков, проверить возвраты.</li>
+  </ol>
+</div>
+{% endblock %}

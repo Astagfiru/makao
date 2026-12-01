@@ -127,6 +127,35 @@
     });
   });
 
+  /* Демо-загрузка конкурсной работы: только анимация встроенного файла, без выбора и отправки данных. */
+  document.querySelectorAll("[data-demo-upload]").forEach(function (box) {
+    var button = box.querySelector("[data-demo-start]");
+    var progress = box.querySelector(".demo-progress");
+    var bar = box.querySelector("[data-demo-progress]");
+    var status = box.querySelector("[data-demo-status]");
+    var finish = document.querySelector("[data-demo-finish]");
+    var selected = document.querySelector("[data-demo-selected]");
+    var nomination = document.querySelector("[data-demo-nomination]");
+    button.addEventListener("click", function () {
+      var value = 0;
+      button.disabled = true;
+      progress.hidden = false;
+      finish.hidden = true;
+      var timer = window.setInterval(function () {
+        value += 20;
+        bar.style.width = value + "%";
+        status.textContent = value < 100 ? "Имитация загрузки: " + value + "%" : "Демо-загрузка завершена. Файл никуда не отправлен.";
+        if (value === 100) {
+          window.clearInterval(timer);
+          selected.textContent = nomination.value;
+          finish.hidden = false;
+          button.textContent = "Повторить демо-загрузку";
+          button.disabled = false;
+        }
+      }, 220);
+    });
+  });
+
   /* В меню рубрик на телефоне текущая рубрика прокручивается в видимую часть. */
   var current = document.querySelector(".head__nav [aria-current]");
   if (current && current.scrollIntoView) {

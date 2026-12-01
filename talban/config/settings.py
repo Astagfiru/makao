@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     "core",
     "articles",
     "column",
+    "contests",
 ]
 
 MIDDLEWARE = [

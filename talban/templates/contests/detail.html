@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ contest.title_ru }} — демо-конкурс | {{ seo_title_suffix }}{% endblock %}
+{% block description %}Демонстрационное положение конкурса «{{ contest.title_ru }}». Заявки, работы, персональные данные и оплата не принимаются.{% endblock %}
+{% block robots %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block content %}
+<header class="page-head">
+  <nav class="crumbs" aria-label="{% t 'nav.home' %}"><a href="{% url 'articles:home' %}">{% t "nav.home" %}</a> › <a href="{% url 'contests:list' %}">{% t "nav.contests" %}</a> ›</nav>
+  <p class="kicker">{% t "contests.regulation" %} · {% t "contests.demo_short" %}</p>
+  <h1 class="page-title">{% by_lang contest.title_ru contest.title_sah %} <span class="demo-tag">{% t "contests.demo_short" %}</span></h1>
+  <p class="article__lead">{% by_lang contest.summary_ru contest.summary_sah %}</p>
+</header>
+{% include "contests/partials/demo_notice.html" %}
+<div class="contest-actions">
+  <a class="button" href="{% url 'contests:demo_application' contest.slug %}">{% t "contests.try_application" %}</a>
+  <a class="button button--quiet" href="{% url 'contests:documents' %}">{% t "contests.documents" %}</a>
+</div>
+<dl class="contest-facts">
+  <div><dt>{% t "contests.ages" %}</dt><dd>5–7, 8–11, 12–15, 16–18 лет</dd></div>
+  <div><dt>{% t "contests.dates" %}</dt><dd>{{ contest.starts_on|date:"d E" }} — {{ contest.ends_on|date:"d E Y" }}</dd></div>
+  <div><dt>{% t "contests.results" %}</dt><dd>{{ contest.results_on|date:"d E Y" }}</dd></div>
+  <div><dt>{% t "contests.fee" %}</dt><dd>{{ contest.fee|floatformat:0 }} ₽ <span class="demo-inline">{% t "contests.demo_fee" %}</span></dd></div>
+</dl>
+
+<div class="prose contest-regulation" lang="ru">
+  <section>
+    <h2>1. Общие положения</h2>
+    <p>Это демонстрационная версия положения о дистанционном творческом конкурсе для детей и школьников. Она показывает структуру и сценарий будущего раздела, но не объявляет набор участников и не создаёт обязательств между посетителем и владельцем сайта.</p>
+    <p>Организатор в демо: <strong>[ДЕМО: ИП Кузьмина Ангелина Афанасьевна]</strong>. ИНН: <strong>[ДЕМО-ИНН]</strong>, ОГРНИП: <strong>[ДЕМО-ОГРНИП]</strong>, налоговый режим: <strong>[ДЕМО: НПД]</strong>. Значения в квадратных скобках не являются реквизитами.</p>
+    <p>Цель будущего конкурса — поддержка творческих способностей, познавательной активности и проектной деятельности детей и подростков.</p>
+  </section>
+  <section>
+    <h2>2. Номинации</h2>
+    <div class="nomination-list">
+    {% for nomination in contest.nominations.all %}
+      <section><h3>{{ forloop.counter }}. {{ nomination.name_ru }}</h3><p>{{ nomination.description_ru }}</p></section>
+    {% endfor %}
+    </div>
+  </section>
+  <section>
+    <h2>3. Требования к работам</h2>
+    <ul>
+      <li>Рисунки и поделки: JPG, JPEG или PNG, не менее 1024×768 px; чёткое изображение без бликов и посторонних предметов.</li>
+      <li>Литературные работы: DOC, DOCX или PDF, до двух страниц А4.</li>
+      <li>Видео и анимация: MP4, AVI или MOV, до 3 минут и до 200 МБ; рекомендуется формат 16:9.</li>
+      <li>Презентации: PPT, PPTX или PDF, не более 15 слайдов.</li>
+      <li>Работа должна быть самостоятельной, соответствовать теме и не нарушать закон и права других людей.</li>
+    </ul>
+    <p><strong>В демо эти требования только для ознакомления.</strong> Не присылайте работы, документы, имена файлов с ФИО и другие персональные данные.</p>
+  </section>
+  <section>
+    <h2>4. Демонстрация заявки и оплаты</h2>
+    <p>В интерактивной демо-анкете используется только вымышленный участник. Имитация загрузки показывает интерфейс, но не выбирает и не отправляет файл.</p>
+    <p>Демонстрационный оргвзнос — {{ contest.fee|floatformat:0 }} ₽ за одну работу. Оплата на сайте отсутствует. Для обсуждения будущего участия и способа оплаты необходимо лично связаться с Ангелиной по адресу {% if site.email %}<a href="mailto:{{ site.email }}">{{ site.email }}</a>{% endif %}. Не отправляйте в письме паспортные данные, сведения о детях или конкурсные работы.</p>
+    <p>Перед реальным запуском будут опубликованы проверенные реквизиты ИП на НПД, окончательная оферта, условия возврата и порядок формирования чека. Предварительная цена и демо-реквизиты не являются предложением оплатить услугу.</p>
+  </section>
+  <section>
+    <h2>5. Критерии и награждение</h2>
+    <p>Предполагается оценка по 10-балльной шкале: соответствие теме и возрасту, оригинальность и самостоятельность, художественная выразительность и аккуратность, грамотность и логика изложения.</p>
+    <p>В демо предусмотрены места I, II и III, звания лауреатов и дипломантов, электронные дипломы и сертификаты. Награждение в демонстрационной версии не проводится.</p>
+  </section>
+  <section>
+    <h2>6. Демонстрационные сроки</h2>
+    <ol>
+      <li>Приём заявок и работ: {{ contest.starts_on|date:"d E Y" }} — {{ contest.ends_on|date:"d E Y" }}.</li>
+      <li>Работа экспертной комиссии: 12–14 декабря 2026 года.</li>
+      <li>Демонстрационная дата итогов: {{ contest.results_on|date:"d E Y" }}.</li>
+      <li>Демонстрационный срок рассылки документов: до 20 декабря 2026 года.</li>
+    </ol>
+    <p>Эти даты взяты из чернового положения для демонстрации интерфейса и не означают фактическое проведение конкурса.</p>
+  </section>
+  <section>
+    <h2>7. Персональные данные и публикации</h2>
+    <p>Демо-версия не собирает, не получает и не сохраняет персональные данные, заявки, файлы работ и сведения об оплате. Уведомление в Роскомнадзор ещё не отправлено.</p>
+    <p>Для реального конкурса потребуется отдельное согласие законного представителя несовершеннолетнего на обработку данных. Согласие на публикацию работы, изображения или имени должно быть отдельным и необязательным для участия, если публикация не является необходимой частью условий конкурса.</p>
+  </section>
+</div>
+<div class="contest-actions contest-actions--bottom">
+  <a class="button" href="{% url 'contests:demo_application' contest.slug %}">{% t "contests.try_application" %}</a>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{% t "nav.contests" %} — демо | {{ seo_title_suffix }}{% endblock %}
+{% block description %}Демонстрация будущего раздела творческих конкурсов без приёма заявок, персональных данных и оплаты.{% endblock %}
+{% block robots %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block content %}
+<header class="page-head">
+  <nav class="crumbs" aria-label="{% t 'nav.home' %}"><a href="{% url 'articles:home' %}">{% t "nav.home" %}</a> ›</nav>
+  <h1 class="page-title">{% t "nav.contests" %} <span class="demo-tag">{% t "contests.demo_short" %}</span></h1>
+  <p class="page-note">{% t "contests.list_note" %}</p>
+</header>
+{% include "contests/partials/demo_notice.html" %}
+<div class="contest-list">
+{% for contest in contests %}
+  <article class="contest-card">
+    <div class="contest-card__body">
+      <p class="kicker">{% t "contests.online" %} · {% t "contests.demo_short" %}</p>
+      <h2><a href="{{ contest.get_absolute_url }}">{% by_lang contest.title_ru contest.title_sah %}</a></h2>
+      <p>{% by_lang contest.summary_ru contest.summary_sah %}</p>
+      <p class="contest-card__meta">{{ contest.starts_on|date:"d E Y" }} — {{ contest.ends_on|date:"d E Y" }} · {{ contest.fee|floatformat:0 }} ₽ <span>({% t "contests.demo_fee" %})</span></p>
+      <a class="button" href="{{ contest.get_absolute_url }}">{% t "contests.open" %} →</a>
+    </div>
+  </article>
+{% empty %}
+  <p class="empty">{% t "contests.empty" %}</p>
+{% endfor %}
+</div>
+<p class="contest-documents-link"><a href="{% url 'contests:documents' %}">{% t "contests.documents" %} →</a></p>
+{% endblock %}
