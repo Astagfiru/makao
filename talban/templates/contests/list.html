@@ -161,7 +161,6 @@
         <label class="contest-field contest-field--wide{% if form.work_title.errors %} is-invalid{% endif %}">
           <span>{% t "contests.field_work_title" %} *</span>
           {{ form.work_title }}
-          <small>{% t "contests.hint_work_title" %}</small>
           {% if form.work_title.errors %}<span class="field-error">{{ form.work_title.errors.0 }}</span>{% endif %}
         </label>
         <label class="contest-field contest-field--wide{% if form.work_file.errors %} is-invalid{% endif %}">
@@ -172,12 +171,19 @@
         </label>
       </div>
 
-      <div class="contest-payment">
-        <p class="contest-payment__label">{% t "contests.pay_bank" %}</p>
-        <label class="consent-check">
-          {{ form.moy_nalog_receipt_requested }}
-          <span>{% t "contests.receipt_request" %}</span>
-        </label>
+      <div class="contest-payment{% if form.payment_method.errors %} is-invalid{% endif %}">
+        <p class="contest-payment__label">{% t "contests.field_payment_method" %} *</p>
+        <div class="contest-role__options">
+          <label class="contest-radio">
+            <input type="radio" name="payment_method" value="transfer"{% if form.payment_method.value == "transfer" %} checked{% endif %} required>
+            <span>{% t "contests.pay_transfer" %}</span>
+          </label>
+          <label class="contest-radio">
+            <input type="radio" name="payment_method" value="cash_yakutsk"{% if form.payment_method.value == "cash_yakutsk" %} checked{% endif %} required>
+            <span>{% t "contests.pay_cash" %}</span>
+          </label>
+        </div>
+        {% if form.payment_method.errors %}<div class="field-error">{{ form.payment_method.errors.0 }}</div>{% endif %}
       </div>
     </fieldset>
 

@@ -80,8 +80,8 @@ def contest_list(request: HttpRequest) -> HttpResponse:
                     work_title=data["work_title"].strip(),
                     work_file=uploaded,
                     original_filename=original_name,
+                    payment_method=data["payment_method"],
                     fee_amount=contest.fee,
-                    moy_nalog_receipt_requested=bool(data["moy_nalog_receipt_requested"]),
                 )
                 ConsentLog.objects.create(
                     application=application,
@@ -101,8 +101,7 @@ def contest_list(request: HttpRequest) -> HttpResponse:
                 "public_number": application.public_number,
                 "contest_title": contest.title(lang),
                 "nomination_name": nomination.name(lang) if nomination else "",
-                "participant_name": data["participant_full_name"] or data["applicant_full_name"],
-                "receipt_requested": application.moy_nalog_receipt_requested,
+                "payment_method": application.payment_method,
                 "fee_display": f"{contest.fee:.0f}",
             }
             return HttpResponseRedirect(reverse("contests:success"))

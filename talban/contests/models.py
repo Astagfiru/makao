@@ -74,12 +74,10 @@ class ContestApplication(models.Model):
     )
 
     PAYMENT_TRANSFER = "transfer"
-    PAYMENT_QR = "qr"
     PAYMENT_CASH_YAKUTSK = "cash_yakutsk"
     PAYMENT_METHOD_CHOICES = (
-        (PAYMENT_TRANSFER, "Перевод по реквизитам АО «ТБанк»"),
-        (PAYMENT_QR, "Оплата по официальному QR-коду Организатора"),
-        (PAYMENT_CASH_YAKUTSK, "Архивный способ из прежней версии формы"),
+        (PAYMENT_TRANSFER, "Перевод / безналичная оплата с выдачей чека «Мой налог»"),
+        (PAYMENT_CASH_YAKUTSK, "Оплата лично в г. Якутске с выдачей чека «Мой налог»"),
     )
 
     STATUS_PENDING = "pending"
@@ -114,8 +112,7 @@ class ContestApplication(models.Model):
     work_title = models.CharField("Название творческой работы", max_length=255)
     work_file = models.FileField("Файл работы", storage=PrivateContestStorage(), upload_to=contest_work_path)
     original_filename = models.CharField("Исходное имя файла", max_length=255, blank=True, editable=False)
-    payment_method = models.CharField(
-        "Способ внесения оргвзноса", max_length=20, choices=PAYMENT_METHOD_CHOICES, blank=True, default="")
+    payment_method = models.CharField("Способ внесения оргвзноса", max_length=20, choices=PAYMENT_METHOD_CHOICES)
     fee_amount = models.DecimalField("Сумма оргвзноса, руб.", max_digits=8, decimal_places=2, default=0)
     payment_status = models.CharField(
         "Статус оплаты", max_length=20, choices=PAYMENT_STATUS_CHOICES, default=STATUS_PENDING)

@@ -97,11 +97,16 @@ class ContestApplicationForm(forms.Form):
     contest_choice = forms.ChoiceField(required=True)
     work_title = forms.CharField(max_length=255)
     work_file = forms.FileField(required=True)
+    payment_method = forms.ChoiceField(
+        choices=ContestApplication.PAYMENT_METHOD_CHOICES,
+        widget=forms.RadioSelect,
+        required=True,
+    )
+
     # Все чекбоксы по умолчанию НЕ отмечены!
     consent_personal_data = forms.BooleanField(required=False, initial=False)
     consent_dissemination = forms.BooleanField(required=False, initial=False)
     consent_news = forms.BooleanField(required=False, initial=False)
-    moy_nalog_receipt_requested = forms.BooleanField(required=False, initial=False)
 
     # Ловушка для ботов (скрыта от пользователей)
     website = forms.CharField(required=False)
@@ -134,7 +139,7 @@ class ContestApplicationForm(forms.Form):
             "placeholder": "Иванов Айаал Сергеевич",
         })
         self.fields["participant_age_or_birth"].widget.attrs.update({
-            "placeholder": "9 лет, 3-й класс",
+            "placeholder": "9 лет или 14.05.2017",
         })
         self.fields["study_or_work_place"].widget.attrs.update({
             "placeholder": "МОБУ СОШ № 17 г. Якутска, 3 «А» класс",
