@@ -52,6 +52,7 @@ class ContestApplicationAdmin(admin.ModelAdmin):
         "participant_full_name",
         "payment_method",
         "payment_status",
+        "moy_nalog_receipt_requested",
         "moy_nalog_receipt_issued",
         "created_at",
     )
@@ -60,6 +61,7 @@ class ContestApplicationAdmin(admin.ModelAdmin):
         "applicant_type",
         "payment_method",
         "payment_status",
+        "moy_nalog_receipt_requested",
         "moy_nalog_receipt_issued",
         "created_at",
     )
@@ -91,6 +93,7 @@ class ContestApplicationAdmin(admin.ModelAdmin):
                 "payment_method",
                 "fee_amount",
                 "payment_status",
+                "moy_nalog_receipt_requested",
                 "moy_nalog_receipt_issued",
             )}),
     )

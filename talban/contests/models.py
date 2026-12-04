@@ -74,10 +74,10 @@ class ContestApplication(models.Model):
     )
 
     PAYMENT_TRANSFER = "transfer"
-    PAYMENT_CASH_YAKUTSK = "cash_yakutsk"
+    PAYMENT_QR = "qr"
     PAYMENT_METHOD_CHOICES = (
-        (PAYMENT_TRANSFER, "Перевод / безналичная оплата с выдачей чека «Мой налог»"),
-        (PAYMENT_CASH_YAKUTSK, "Оплата лично в г. Якутске с выдачей чека «Мой налог»"),
+        (PAYMENT_TRANSFER, "Перевод по реквизитам АО «ТБанк»"),
+        (PAYMENT_QR, "Оплата по официальному QR-коду Организатора"),
     )
 
     STATUS_PENDING = "pending"
@@ -112,10 +112,13 @@ class ContestApplication(models.Model):
     work_title = models.CharField("Название творческой работы", max_length=255)
     work_file = models.FileField("Файл работы", storage=PrivateContestStorage(), upload_to=contest_work_path)
     original_filename = models.CharField("Исходное имя файла", max_length=255, blank=True, editable=False)
-    payment_method = models.CharField("Способ внесения оргвзноса", max_length=20, choices=PAYMENT_METHOD_CHOICES)
+    payment_method = models.CharField(
+        "Способ внесения оргвзноса", max_length=20, choices=PAYMENT_METHOD_CHOICES, blank=True, default="")
     fee_amount = models.DecimalField("Сумма оргвзноса, руб.", max_digits=8, decimal_places=2, default=0)
     payment_status = models.CharField(
         "Статус оплаты", max_length=20, choices=PAYMENT_STATUS_CHOICES, default=STATUS_PENDING)
+    moy_nalog_receipt_requested = models.BooleanField(
+        "Запрошен чек «Мой налог»", default=False)
     moy_nalog_receipt_issued = models.BooleanField("Чек «Мой налог» выдан", default=False)
     created_at = models.DateTimeField("Дата и время подачи", auto_now_add=True)
 
