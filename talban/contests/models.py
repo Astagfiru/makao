@@ -75,9 +75,11 @@ class ContestApplication(models.Model):
 
     PAYMENT_TRANSFER = "transfer"
     PAYMENT_QR = "qr"
+    PAYMENT_CASH_YAKUTSK = "cash_yakutsk"
     PAYMENT_METHOD_CHOICES = (
         (PAYMENT_TRANSFER, "Перевод по реквизитам АО «ТБанк»"),
         (PAYMENT_QR, "Оплата по официальному QR-коду Организатора"),
+        (PAYMENT_CASH_YAKUTSK, "Архивный способ из прежней версии формы"),
     )
 
     STATUS_PENDING = "pending"
