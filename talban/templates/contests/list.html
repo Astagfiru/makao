@@ -1,21 +1,228 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}{% t "nav.contests" %} | {{ seo_title_suffix }}{% endblock %}
-{% block description %}{% t "contests.soon_description" %}{% endblock %}
-{% block robots %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block title %}{% t "contests.title" %} | {{ seo_title_suffix }}{% endblock %}
+{% block description %}{% t "contests.description" %}{% endblock %}
 {% block content %}
 <header class="page-head">
   <nav class="crumbs" aria-label="{% t 'nav.home' %}"><a href="{% url 'articles:home' %}">{% t "nav.home" %}</a> ›</nav>
   <p class="kicker">{% t "nav.contests" %}</p>
-  <h1 class="page-title">{% t "nav.contests" %}</h1>
+  <h1 class="page-title">{% t "contests.title" %}</h1>
+  <p class="page-note">{% t "contests.lead" %}</p>
 </header>
-<section class="contest-soon" aria-labelledby="contest-soon-title">
-  <div class="contest-soon__mark" aria-hidden="true">Т</div>
-  <div>
-    <p class="kicker">{% t "contests.soon_kicker" %}</p>
-    <h2 id="contest-soon-title">{% t "contests.soon_title" %}</h2>
-    <p>{% t "contests.soon_text" %}</p>
+
+<section class="contest-section" aria-labelledby="contests-active-title">
+  <h2 class="section-title" id="contests-active-title">{% t "contests.active_heading" %}</h2>
+  {% if contests %}
+  <div class="contest-list">
+    {% for contest in contests %}
+    <article class="contest-card">
+      <div class="contest-card__body">
+        <p class="kicker">{% t "contests.online" %}</p>
+        <h3>{% by_lang contest.title_ru contest.title_sah %}</h3>
+        <p>{% by_lang contest.summary_ru contest.summary_sah %}</p>
+        <dl class="contest-facts contest-facts--compact">
+          <div><dt>{% t "contests.dates" %}</dt><dd>{% ui_date contest.starts_on %} — {% ui_date contest.ends_on %}</dd></div>
+          {% if contest.results_on %}<div><dt>{% t "contests.results" %}</dt><dd>{% ui_date contest.results_on %}</dd></div>{% endif %}
+          <div><dt>{% t "contests.fee" %}</dt><dd>{{ contest.fee|floatformat:0 }} ₽</dd></div>
+        </dl>
+        {% if contest.nominations.all %}
+        <div class="contest-card__nominations">
+          <p class="contest-card__label">{% t "contests.nominations" %}:</p>
+          <ul class="chips">
+            {% for nom in contest.nominations.all %}
+            <li>{% by_lang nom.name_ru nom.name_sah %}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
   </div>
-  <a class="button button--quiet" href="{% url 'articles:home' %}">{% t "e404.home" %}</a>
+  {% else %}
+  <p class="empty">{% t "contests.empty" %}</p>
+  {% endif %}
 </section>
+
+<section class="contest-docs-box" aria-labelledby="contest-docs-title">
+  <h2 class="contest-docs-box__title" id="contest-docs-title">{% t "contests.documents" %}</h2>
+  <div class="contest-docs-nav">
+    <a href="{% url 'contests:document' 'oferta' %}">{% t "contests.doc_offer" %}</a>
+    <a href="{% url 'contests:document' 'politika-pdn' %}">{% t "contests.doc_policy" %}</a>
+    <a href="{% url 'contests:document' 'soglasie-pdn' %}">{% t "contests.doc_consent" %}</a>
+    <a href="{% url 'contests:document' 'soglasie-rasprostranenie' %}">{% t "contests.doc_dissemination" %}</a>
+  </div>
+</section>
+
+{% if contests %}
+<section class="contest-form-section" id="zayavka" aria-labelledby="contest-form-title">
+  <div class="contest-form-section__head">
+    <h2 class="section-title" id="contest-form-title">{% t "contests.form_heading" %}</h2>
+    <p class="page-note">{% t "contests.form_note" %}</p>
+    <p class="contest-required-note">{% t "contests.required_note" %}</p>
+  </div>
+
+  {% if form.errors %}
+  <div class="form-alert" role="alert">
+    <strong>{% t "contests.form_errors" %}</strong>
+    {% if form.non_field_errors %}{{ form.non_field_errors }}{% endif %}
+  </div>
+  {% endif %}
+
+  <form class="contest-form" method="post" enctype="multipart/form-data" action="{% url 'contests:list' %}#zayavka" data-contest-form>
+    {% csrf_token %}
+    <div class="visually-hidden" aria-hidden="true">{{ form.website }}</div>
+
+    <fieldset class="contest-role" data-applicant-toggle>
+      <legend>{% t "contests.applicant_type_label" %} *</legend>
+      <div class="contest-role__options">
+        <label class="contest-radio">
+          <input type="radio" name="applicant_type" value="self"{% if form.applicant_type.value == "self" or not form.applicant_type.value %} checked{% endif %}>
+          <span>{% t "contests.type_self" %}</span>
+        </label>
+        <label class="contest-radio">
+          <input type="radio" name="applicant_type" value="representative"{% if form.applicant_type.value == "representative" %} checked{% endif %}>
+          <span>{% t "contests.type_representative" %}</span>
+        </label>
+      </div>
+      {% if form.applicant_type.errors %}<div class="field-error">{{ form.applicant_type.errors }}</div>{% endif %}
+    </fieldset>
+
+    <fieldset class="contest-block">
+      <legend>{% t "contests.block1_title" %}</legend>
+      <p class="contest-block__hint">{% t "contests.block1_hint" %}</p>
+      <div class="contest-fields">
+        <label class="contest-field contest-field--wide{% if form.applicant_full_name.errors %} is-invalid{% endif %}">
+          <span>{% t "contests.field_applicant_name" %} *</span>
+          {{ form.applicant_full_name }}
+          {% if form.applicant_full_name.errors %}<span class="field-error">{{ form.applicant_full_name.errors.0 }}</span>{% endif %}
+        </label>
+        <label class="contest-field{% if form.applicant_phone.errors %} is-invalid{% endif %}">
+          <span>{% t "contests.field_phone" %} *</span>
+          {{ form.applicant_phone }}
+          {% if form.applicant_phone.errors %}<span class="field-error">{{ form.applicant_phone.errors.0 }}</span>{% endif %}
+        </label>
+        <label class="contest-field{% if form.applicant_email.errors %} is-invalid{% endif %}">
+          <span>{% t "contests.field_email" %} *</span>
+          {{ form.applicant_email }}
+          <small>{% t "contests.hint_email" %}</small>
+          {% if form.applicant_email.errors %}<span class="field-error">{{ form.applicant_email.errors.0 }}</span>{% endif %}
+        </label>
+        <label class="contest-field contest-field--wide{% if form.locality.errors %} is-invalid{% endif %}">
+          <span>{% t "contests.field_locality" %} *</span>
+          {{ form.locality }}
+          {% if form.locality.errors %}<span class="field-error">{{ form.locality.errors.0 }}</span>{% endif %}
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset class="contest-block" data-participant-block{% if form.applicant_type.value != "representative" %} hidden{% endif %}>
+      <legend>{% t "contests.block2_title" %}</legend>
+      <p class="contest-block__hint">{% t "contests.block2_hint" %}</p>
+      <div class="contest-fields">
+        <label class="contest-field contest-field--wide{% if form.participant_full_name.errors %} is-invalid{% endif %}">
+          <span>{% t "contests.field_participant_name" %} *</span>
+          {{ form.participant_full_name }}
+          {% if form.participant_full_name.errors %}<span class="field-error">{{ form.participant_full_name.errors.0 }}</span>{% endif %}
+        </label>
+        <label class="contest-field{% if form.participant_age_or_birth.errors %} is-invalid{% endif %}">
+          <span>{% t "contests.field_age_or_birth" %} *</span>
+          {{ form.participant_age_or_birth }}
+          <small>{% t "contests.hint_age" %}</small>
+          {% if form.participant_age_or_birth.errors %}<span class="field-error">{{ form.participant_age_or_birth.errors.0 }}</span>{% endif %}
+        </label>
+        <label class="contest-field{% if form.supervisor_name.errors %} is-invalid{% endif %}">
+          <span>{% t "contests.field_supervisor" %}</span>
+          {{ form.supervisor_name }}
+          <small>{% t "contests.hint_supervisor" %}</small>
+          {% if form.supervisor_name.errors %}<span class="field-error">{{ form.supervisor_name.errors.0 }}</span>{% endif %}
+        </label>
+        <label class="contest-field contest-field--wide{% if form.study_or_work_place.errors %} is-invalid{% endif %}">
+          <span>{% t "contests.field_study_place" %}</span>
+          {{ form.study_or_work_place }}
+          <small>{% t "contests.hint_study_place" %}</small>
+          {% if form.study_or_work_place.errors %}<span class="field-error">{{ form.study_or_work_place.errors.0 }}</span>{% endif %}
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset class="contest-block">
+      <legend>{% t "contests.block3_title" %}</legend>
+      <div class="contest-fields">
+        <label class="contest-field contest-field--wide{% if form.contest_choice.errors %} is-invalid{% endif %}">
+          <span>{% t "contests.field_nomination" %} *</span>
+          {{ form.contest_choice }}
+          {% if form.contest_choice.errors %}<span class="field-error">{{ form.contest_choice.errors.0 }}</span>{% endif %}
+        </label>
+        <label class="contest-field contest-field--wide{% if form.work_title.errors %} is-invalid{% endif %}">
+          <span>{% t "contests.field_work_title" %} *</span>
+          {{ form.work_title }}
+          {% if form.work_title.errors %}<span class="field-error">{{ form.work_title.errors.0 }}</span>{% endif %}
+        </label>
+        <label class="contest-field contest-field--wide{% if form.work_file.errors %} is-invalid{% endif %}">
+          <span>{% t "contests.field_work_file" %} *</span>
+          {{ form.work_file }}
+          <small>{% t "contests.hint_work_file" %}</small>
+          {% if form.work_file.errors %}<span class="field-error">{{ form.work_file.errors.0 }}</span>{% endif %}
+        </label>
+      </div>
+
+      <div class="contest-payment{% if form.payment_method.errors %} is-invalid{% endif %}">
+        <p class="contest-payment__label">{% t "contests.field_payment_method" %} *</p>
+        <div class="contest-role__options">
+          <label class="contest-radio">
+            <input type="radio" name="payment_method" value="transfer"{% if form.payment_method.value == "transfer" %} checked{% endif %} required>
+            <span>{% t "contests.pay_transfer" %}</span>
+          </label>
+          <label class="contest-radio">
+            <input type="radio" name="payment_method" value="cash_yakutsk"{% if form.payment_method.value == "cash_yakutsk" %} checked{% endif %} required>
+            <span>{% t "contests.pay_cash" %}</span>
+          </label>
+        </div>
+        {% if form.payment_method.errors %}<div class="field-error">{{ form.payment_method.errors.0 }}</div>{% endif %}
+      </div>
+    </fieldset>
+
+    <div class="contest-consents">
+      <label class="consent-check{% if form.consent_personal_data.errors %} is-invalid{% endif %}">
+        <input type="checkbox" name="consent_personal_data" value="on" data-consent-required{% if form.consent_personal_data.value %} checked{% endif %}>
+        <span>
+          {% if ui_lang == "sah" %}
+            Мин <a href="{% url 'contests:document' 'politika-pdn' %}" target="_blank" rel="noopener">Тус сибидиэнньэни туһаныы бэлиитикэтин</a> кытта билистим, <a href="{% url 'contests:document' 'oferta' %}" target="_blank" rel="noopener">Публичнай оферта</a> усулуобуйатын ылынабын уонна куонкуруска кыттар сыалтан бэйэм тус сибидиэнньэбин (ону тэҥэ сокуоннай бэрэстэбиитэл биэрэр буоллахпына — сааһын ситэ илик кыттааччы тус сибидиэнньэтин) туһанарга <a href="{% url 'contests:document' 'soglasie-pdn' %}" target="_blank" rel="noopener">сөбүлэһэбин</a>. *
+          {% else %}
+            Я ознакомлен(а) с <a href="{% url 'contests:document' 'politika-pdn' %}" target="_blank" rel="noopener">Политикой обработки персональных данных</a>, принимаю условия <a href="{% url 'contests:document' 'oferta' %}" target="_blank" rel="noopener">Публичной оферты</a> и даю <a href="{% url 'contests:document' 'soglasie-pdn' %}" target="_blank" rel="noopener">согласие</a> на обработку моих персональных данных (а также данных несовершеннолетнего участника — при подаче заявки законным представителем) для участия в конкурсе. *
+          {% endif %}
+        </span>
+      </label>
+      {% if form.consent_personal_data.errors %}<div class="field-error">{{ form.consent_personal_data.errors.0 }}</div>{% endif %}
+
+      <label class="consent-check">
+        <input type="checkbox" name="consent_dissemination" value="on"{% if form.consent_dissemination.value %} checked{% endif %}>
+        <span>
+          {% if ui_lang == "sah" %}
+            Куонкурус түмүгүн таһаарыыга айар үлэни, ону тэҥэ кыттааччы аатын-суолун, сааһын, олорор сирин уонна үөрэнэр сирин аатын talban.ru сайтка уонна @sakhasuola Telegram-ханаалга бэчээттииргэ (тарҕатарга) туспа <a href="{% url 'contests:document' 'soglasie-rasprostranenie' %}" target="_blank" rel="noopener">сөбүлэһии</a> биэрэбин.
+          {% else %}
+            Я даю отдельное <a href="{% url 'contests:document' 'soglasie-rasprostranenie' %}" target="_blank" rel="noopener">согласие</a> на распространение (публикацию) конкурсной работы, а также ФИО, возраста, населенного пункта и наименования учебного заведения участника на сайте talban.ru и в Telegram-канале @sakhasuola при подведении итогов конкурса.
+          {% endif %}
+        </span>
+      </label>
+
+      <label class="consent-check">
+        <input type="checkbox" name="consent_news" value="on"{% if form.consent_news.value %} checked{% endif %}>
+        <span>
+          {% if ui_lang == "sah" %}
+            talban.ru сайт саҥа куонкурустарын уонна олимпиадаларын туһунан иһитиннэриини e-mail эбэтэр мессенджер нөҥүө ыларга сөбүлэһэбин.
+          {% else %}
+            Я согласен(а) получать информацию о новых конкурсах и олимпиадах сайта talban.ru по e-mail или в мессенджере.
+          {% endif %}
+        </span>
+      </label>
+    </div>
+
+    <div class="contest-submit-row">
+      <button class="button contest-submit" type="submit" disabled data-contest-submit>{% t "contests.submit" %}</button>
+    </div>
+  </form>
+</section>
+{% endif %}
 {% endblock %}

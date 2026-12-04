@@ -6,5 +6,9 @@ htmlcov/
 .taste-skill/
 .cache/
 backups/
-# Исходники колонки редактора (PDF, docx) — на сервер их загружает seed_column
+private_uploads/
+# Исходники колонки редактора (PDF, docx) и черновики положения
 Научные статьи/
+Polozhenie_Tvorchestvo_bez_granic_2026_IP.md
+ПОЛОЖЕНИЕ ОКОНЧАТЕЛЬНОЕ.md
+fl-326140000073542-20261124114732.pdf

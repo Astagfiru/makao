@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{% t "contests.documents" %} | {{ seo_title_suffix }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <nav class="crumbs" aria-label="{% t 'nav.home' %}"><a href="{% url 'articles:home' %}">{% t "nav.home" %}</a> › <a href="{% url 'contests:list' %}">{% t "nav.contests" %}</a> ›</nav>
+  <h1 class="page-title">{% t "contests.documents" %}</h1>
+  <p class="page-note">Правовая информация и официальные документы по организации конкурсов и обработке персональных данных на сайте {{ site.site_name }}.</p>
+</header>
+{% include "contests/partials/documents_nav.html" %}
+<div class="legal-status" lang="ru">
+  <h2>Сведения об операторе персональных данных и организаторе конкурсов</h2>
+  <ul>
+    <li><strong>Организатор (оператор ПДн):</strong> {{ operator.name }}</li>
+    <li><strong>ИНН:</strong> {{ operator.inn }} · <strong>ОГРНИП:</strong> {{ operator.ogrnip }}</li>
+    <li><strong>Адрес:</strong> {{ operator.address }}</li>
+    <li><strong>Контактный e-mail:</strong> <a href="mailto:{{ operator.email }}">{{ operator.email }}</a></li>
+    <li><strong>Размещение серверов и БД:</strong> Российская Федерация, г. Москва (Рег.ру / Reg.Cloud).</li>
+  </ul>
+</div>
+<div class="document-grid" lang="ru">
+  <a href="{% url 'contests:document' 'politika-pdn' %}">
+    <strong>Политика обработки персональных данных</strong>
+    <span>Редакция {{ policy_version }} от {{ policy_date }}. Цели, перечень данных, хранение в РФ (Рег.ру, Москва), отсутствие аналитических cookie.</span>
+  </a>
+  <a href="{% url 'contests:document' 'oferta' %}">
+    <strong>Положение о проведении конкурсов / Публичная оферта</strong>
+    <span>Условия участия, загрузка работ, размер и способы оплаты оргвзносов (в Якутске и переводом) с чеком «Мой налог».</span>
+  </a>
+  <a href="{% url 'contests:document' 'soglasie-pdn' %}">
+    <strong>Согласие на обработку персональных данных</strong>
+    <span>Базовое согласие по ст. 9 ФЗ-152 на участие в конкурсе и оформление наградных документов и чеков.</span>
+  </a>
+  <a href="{% url 'contests:document' 'soglasie-rasprostranenie' %}">
+    <strong>Согласие на распространение персональных данных</strong>
+    <span>Отдельное согласие по ст. 10.1 ФЗ-152 на публикацию итогов и работ на talban.ru и в Telegram-канале @sakhasuola.</span>
+  </a>
+</div>
+{% endblock %}

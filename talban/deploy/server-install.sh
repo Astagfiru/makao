@@ -23,13 +23,14 @@ if [ ! -f .env ]; then
 fi
 
 echo "3/5 База, надписи, статика"
-mkdir -p media .cache
+mkdir -p media .cache private_uploads
 chown -R talban:talban "$APP"
-# Папки и файлы материалов должен читать Caddy, а настройки и базу — только сам сайт:
+# Папки и файлы материалов должен читать Caddy, а настройки, базу и работы участников — только сам сайт:
 # в базе лежат хэши паролей и сеансы входа в админку.
 chmod 755 "$APP"
 find media -type d -exec chmod 755 {} +
 find media -type f -exec chmod 644 {} +
+chmod 700 private_uploads
 chmod 600 .env
 [ -f db.sqlite3 ] && chmod 600 db.sqlite3
 # setup сам заменит пароль администратора «admin» (он приезжает в базе с компьютера) на пароль из .env

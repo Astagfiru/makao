@@ -1,0 +1,9 @@
+<nav class="contest-docs-nav" aria-label="Правовые документы">
+  <a href="{% url 'contests:documents' %}"{% if not current_document %} aria-current="page"{% endif %}>Все документы</a>
+  <a href="{% url 'contests:document' 'politika-pdn' %}"{% if current_document == 'politika-pdn' %} aria-current="page"{% endif %}>Политика обработки ПДн</a>
+  <a href="{% url 'contests:document' 'oferta' %}"{% if current_document == 'oferta' %} aria-current="page"{% endif %}>Положение и оферта</a>
+  <a href="{% url 'contests:document' 'soglasie-pdn' %}"{% if current_document == 'soglasie-pdn' %} aria-current="page"{% endif %}>Согласие на обработку ПДн</a>
+  <a href="{% url 'contests:document' 'soglasie-rasprostranenie' %}"{% if current_document == 'soglasie-rasprostranenie' %} aria-current="page"{% endif %}>Согласие на распространение ПДн</a>
+  <a href="{% url 'core:privacy' %}">Конфиденциальность и cookie</a>
+  <a href="{% url 'contests:list' %}">К форме заявки →</a>
+</nav>

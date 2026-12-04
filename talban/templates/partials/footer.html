@@ -20,6 +20,10 @@
         <li><a href="{% url 'core:about' %}">{% t "nav.about" %}</a></li>
         <li><a href="{% url 'articles:feed' %}">{% t "footer.rss" %}</a></li>
         <li><a href="{% url 'core:privacy' %}">{% t "footer.privacy" %}</a></li>
+        <li><a href="{% url 'contests:document' 'politika-pdn' %}">{% t "footer.policy_pdn" %}</a></li>
+        <li><a href="{% url 'contests:document' 'oferta' %}">{% t "footer.offer" %}</a></li>
+        <li><a href="{% url 'contests:document' 'soglasie-pdn' %}">{% t "footer.consent_pdn" %}</a></li>
+        <li><a href="{% url 'contests:document' 'soglasie-rasprostranenie' %}">{% t "footer.consent_pub" %}</a></li>
       </ul>
     </nav>
     <div>

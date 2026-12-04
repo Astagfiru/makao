@@ -65,6 +65,18 @@ class SiteSettings(models.Model):
     owner_line = models.CharField(
         "Владелец сайта", max_length=200, blank=True,
         help_text="Например: «ИП Иванова А. А., ИНН 000000000000». Показывается в подвале, если заполнено.")
+    operator_name = models.CharField(
+        "Организатор конкурсов (ИП / ФИО)", max_length=200, blank=True,
+        default="ИП Кузьмина Ангелина Афанасьевна",
+        help_text="Показывается на странице «О сайте» и в правовых документах.")
+    operator_inn = models.CharField(
+        "ИНН организатора", max_length=30, blank=True, default="141002587200")
+    operator_ogrnip = models.CharField(
+        "ОГРНИП организатора", max_length=30, blank=True, default="326140000073542")
+    operator_address = models.CharField(
+        "Адрес организатора", max_length=200, blank=True, default="г. Якутск")
+    operator_email = models.EmailField(
+        "E-mail организатора и по вопросам ПДн", blank=True, default="skazki_82@mail.ru")
 
     class Meta:
         verbose_name = "Настройки сайта"
@@ -96,6 +108,15 @@ class SiteSettings(models.Model):
 
     def about(self, lang: str) -> str:
         return (self.about_sah if lang == i18n.LANG_SAH else "") or self.about_ru
+
+    def operator_info(self) -> dict[str, str]:
+        return {
+            "name": self.operator_name.strip() or "ИП Кузьмина Ангелина Афанасьевна",
+            "inn": self.operator_inn.strip() or "141002587200",
+            "ogrnip": self.operator_ogrnip.strip() or "326140000073542",
+            "address": self.operator_address.strip() or "г. Якутск",
+            "email": self.operator_email.strip() or self.email.strip() or "skazki_82@mail.ru",
+        }
 
 
 class UiString(models.Model):

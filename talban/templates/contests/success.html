@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{% t "contests.success_title" %} | {{ seo_title_suffix }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block content %}
+<header class="page-head">
+  <nav class="crumbs" aria-label="{% t 'nav.home' %}"><a href="{% url 'articles:home' %}">{% t "nav.home" %}</a> › <a href="{% url 'contests:list' %}">{% t "contests.title" %}</a> ›</nav>
+  <h1 class="page-title">{% t "contests.success_title" %}</h1>
+</header>
+
+<section class="contest-success" lang="ru">
+  <p class="contest-success__number">{% t "contests.success_number" %}: <strong>{{ summary.public_number }}</strong></p>
+  <p><strong>Конкурс:</strong> {{ summary.contest_title }}{% if summary.nomination_name %} · {{ summary.nomination_name }}{% endif %}</p>
+  <p><strong>Организационный взнос:</strong> {{ summary.fee_display }} ₽ (НДС не облагается, НПД)</p>
+
+  {% if summary.payment_method == "cash_yakutsk" %}
+  <div class="contest-success__pay">
+    <h2>Оплата лично в г. Якутске</h2>
+    <p>Для согласования времени и места внесения оргвзноса в г. Якутске напишите на электронную почту <a href="mailto:{{ operator.email }}">{{ operator.email }}</a> и укажите номер заявки <strong>{{ summary.public_number }}</strong>. При оплате вам будет выдан чек через приложение «Мой налог».</p>
+  </div>
+  {% else %}
+  <div class="contest-success__pay">
+    <h2>Оплата переводом в АО «ТБанк» с чеком «Мой налог»</h2>
+    <p>Оплата принимается строго по реквизитам счёта Организатора в <strong>АО «ТБанк» (договор № 5101857170)</strong>:</p>
+    <ul>
+      <li><strong>Получатель:</strong> Кузьмина Ангелина Афанасьевна (ИНН 141002587200, ОГРНИП 326140000073542)</li>
+      <li><strong>Номер счёта:</strong> 40817810400155925521 · <strong>Банк:</strong> АО «ТБанк» · <strong>БИК:</strong> 044525974</li>
+      <li><strong>Корр. счёт:</strong> 30101810145250000974 · <strong>ИНН / КПП банка:</strong> 7710140679 / 771301001</li>
+      <li><strong>Назначение платежа:</strong> Перевод средств по договору № 5101857170 Кузьмина Ангелина Афанасьевна. Оргвзнос за участие в конкурсе «Творчество без границ», заявка {{ summary.public_number }}. НДС не облагается.</li>
+    </ul>
+    <p>Переводы по номеру телефона (СБП) и на ПАО «Сбербанк» не принимаются. Квитанцию об оплате с номером <strong>{{ summary.public_number }}</strong> можно направить на <a href="mailto:{{ operator.email }}">{{ operator.email }}</a>. После поступления средств электронный чек из приложения «Мой налог» будет отправлен на ваш e-mail.</p>
+  </div>
+  {% endif %}
+
+  <p class="contest-success__note">Все загруженные материалы сохранены на сервере в РФ. Вместе с заявкой зафиксирована техническая запись о предоставленных вами согласиях в соответствии с ФЗ-152.</p>
+  <div class="contest-actions">
+    <a class="button" href="{% url 'contests:list' %}">{% t "contests.success_back" %}</a>
+    <a class="button button--quiet" href="{% url 'contests:documents' %}">{% t "contests.documents" %}</a>
+  </div>
+</section>
+{% endblock %}

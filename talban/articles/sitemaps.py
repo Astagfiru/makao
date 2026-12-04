@@ -41,7 +41,7 @@ class StaticSitemap(Sitemap):
     priority = 0.5
 
     def items(self) -> list[str]:
-        return ["articles:home", "column:home", "articles:list", "core:about", "core:privacy"]
+        return ["articles:home", "column:home", "contests:list", "contests:documents", "articles:list", "core:about", "core:privacy"]
 
     def location(self, item: str) -> str:
         return reverse(item)

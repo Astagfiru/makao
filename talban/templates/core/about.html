@@ -17,4 +17,15 @@
   {% if site.email %}<p>{% t "footer.contacts" %}: <a href="mailto:{{ site.email }}">{{ site.email }}</a></p>{% endif %}
   {% if site.owner_line %}<p>{{ site.owner_line }}</p>{% endif %}
 </div>
+<section class="about-requisites" aria-labelledby="about-requisites-title">
+  <h2 id="about-requisites-title">{% t "about.requisites_title" %}</h2>
+  <dl class="contest-facts">
+    <div><dt>{% t "about.requisites_name" %}</dt><dd>{{ operator.name }}</dd></div>
+    <div><dt>ИНН</dt><dd>{{ operator.inn }}</dd></div>
+    <div><dt>ОГРНИП</dt><dd>{{ operator.ogrnip }}</dd></div>
+    <div><dt>{% t "about.requisites_address" %}</dt><dd>{{ operator.address }}</dd></div>
+    <div><dt>{% t "about.requisites_contacts" %}</dt><dd><a href="mailto:{{ operator.email }}">{{ operator.email }}</a></dd></div>
+  </dl>
+  <p class="about-requisites__links"><a href="{% url 'contests:documents' %}">{% t "about.requisites_docs" %} →</a></p>
+</section>
 {% endblock %}

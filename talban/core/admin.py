@@ -17,6 +17,9 @@ class SiteSettingsAdmin(admin.ModelAdmin):
         ("Связь", {
             "description": "Пустые поля на сайте не показываются.",
             "fields": ("email", "vk_url", "telegram_url", "youtube_url", "owner_line")}),
+        ("Реквизиты организатора конкурсов и оператора ПДн", {
+            "description": "Выводятся на странице «О сайте», в Политике ПДн, Оферте и формах согласий.",
+            "fields": ("operator_name", "operator_inn", "operator_ogrnip", "operator_address", "operator_email")}),
         ("Боковая колонка", {"fields": ("featured_videos",)}),
         ("Поисковики", {
             "description": "Коды из Яндекс.Вебмастера и Google Search Console: так они убеждаются, что сайт ваш.",

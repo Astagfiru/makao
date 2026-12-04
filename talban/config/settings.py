@@ -134,6 +134,11 @@ WHITENOISE_MANIFEST_STRICT = False
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = Path(os.getenv("MEDIA_ROOT", "") or BASE_DIR / "media")
+# Приватные загрузки конкурсных работ: вне /media/, чтобы не отдавались публично веб-сервером.
+CONTEST_UPLOADS_ROOT = Path(os.getenv("CONTEST_UPLOADS_DIR", "") or BASE_DIR / "private_uploads")
+MAX_CONTEST_WORK_UPLOAD = 20 * 1024 * 1024
+CONTEST_POLICY_VERSION = "1.0"
+CONTEST_POLICY_DATE = "04.12.2026"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -267,5 +272,6 @@ LOGGING = {
     "loggers": {
         "articles": {"handlers": ["console"], "level": "INFO"},
         "core": {"handlers": ["console"], "level": "INFO"},
+        "contests": {"handlers": ["console"], "level": "INFO"},
     },
 }

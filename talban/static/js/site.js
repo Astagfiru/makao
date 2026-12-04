@@ -127,33 +127,69 @@
     });
   });
 
-  /* Демо-загрузка конкурсной работы: только анимация встроенного файла, без выбора и отправки данных. */
-  document.querySelectorAll("[data-demo-upload]").forEach(function (box) {
-    var button = box.querySelector("[data-demo-start]");
-    var progress = box.querySelector(".demo-progress");
-    var bar = box.querySelector("[data-demo-progress]");
-    var status = box.querySelector("[data-demo-status]");
-    var finish = document.querySelector("[data-demo-finish]");
-    var selected = document.querySelector("[data-demo-selected]");
-    var nomination = document.querySelector("[data-demo-nomination]");
-    button.addEventListener("click", function () {
-      var value = 0;
-      button.disabled = true;
-      progress.hidden = false;
-      finish.hidden = true;
-      var timer = window.setInterval(function () {
-        value += 20;
-        bar.style.width = value + "%";
-        status.textContent = value < 100 ? "Имитация загрузки: " + value + "%" : "Демо-загрузка завершена. Файл никуда не отправлен.";
-        if (value === 100) {
-          window.clearInterval(timer);
-          selected.textContent = nomination.value;
-          finish.hidden = false;
-          button.textContent = "Повторить демо-загрузку";
-          button.disabled = false;
-        }
-      }, 220);
+  /* Форма заявки на конкурс: переключатель статуса заявителя, маска +7 и блокировка отправки без согласия. */
+  document.querySelectorAll("[data-contest-form]").forEach(function (form) {
+    var participantBlock = form.querySelector("[data-participant-block]");
+    var participantRequired = participantBlock
+      ? participantBlock.querySelectorAll("[name='participant_full_name'], [name='participant_age_or_birth']")
+      : [];
+    var typeRadios = form.querySelectorAll("input[name='applicant_type']");
+    var consentBox = form.querySelector("[data-consent-required]");
+    var submitBtn = form.querySelector("[data-contest-submit]");
+    var phoneInput = form.querySelector("[data-phone-mask]");
+
+    function syncParticipantBlock() {
+      var checked = form.querySelector("input[name='applicant_type']:checked");
+      var isRepresentative = checked && checked.value === "representative";
+      if (participantBlock) {
+        participantBlock.hidden = !isRepresentative;
+      }
+      participantRequired.forEach(function (input) {
+        input.required = isRepresentative;
+      });
+    }
+
+    function syncSubmitButton() {
+      if (submitBtn && consentBox) {
+        submitBtn.disabled = !consentBox.checked;
+      }
+    }
+
+    function formatRuPhone(raw) {
+      var digits = raw.replace(/\D/g, "");
+      if (!digits) { return ""; }
+      if (digits[0] === "8") { digits = "7" + digits.slice(1); }
+      else if (digits[0] !== "7") { digits = "7" + digits; }
+      digits = digits.slice(0, 11);
+      var out = "+7";
+      if (digits.length > 1) { out += " (" + digits.slice(1, 4); }
+      if (digits.length >= 4) { out += ")"; }
+      if (digits.length > 4) { out += " " + digits.slice(4, 7); }
+      if (digits.length > 7) { out += "-" + digits.slice(7, 9); }
+      if (digits.length > 9) { out += "-" + digits.slice(9, 11); }
+      return out;
+    }
+
+    typeRadios.forEach(function (radio) {
+      radio.addEventListener("change", syncParticipantBlock);
     });
+    if (consentBox) {
+      consentBox.addEventListener("change", syncSubmitButton);
+    }
+    if (phoneInput) {
+      phoneInput.addEventListener("focus", function () {
+        if (!phoneInput.value) { phoneInput.value = "+7 ("; }
+      });
+      phoneInput.addEventListener("input", function () {
+        phoneInput.value = formatRuPhone(phoneInput.value);
+      });
+      phoneInput.addEventListener("blur", function () {
+        if (phoneInput.value === "+7 (" || phoneInput.value === "+7") { phoneInput.value = ""; }
+      });
+    }
+
+    syncParticipantBlock();
+    syncSubmitButton();
   });
 
   /* В меню рубрик на телефоне текущая рубрика прокручивается в видимую часть. */

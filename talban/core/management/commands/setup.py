@@ -21,6 +21,8 @@ EDITOR_PERMISSIONS = (
     "change_editorprofile", "view_editorprofile",
     "add_contest", "change_contest", "view_contest",
     "add_nomination", "change_nomination", "delete_nomination", "view_nomination",
+    "change_contestapplication", "delete_contestapplication", "view_contestapplication",
+    "view_consentlog",
 )
 
 

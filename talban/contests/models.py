@@ -1,10 +1,17 @@
+import secrets
+
 from django.db import models
 from django.urls import reverse
+from django.utils import timezone
+
+from core import i18n
+
+from .storage import PrivateContestStorage, contest_work_path
 
 
 class ContestQuerySet(models.QuerySet):
     def published(self):
-        return self.filter(is_published=True)
+        return self.filter(is_published=True, is_demo=False)
 
 
 class Contest(models.Model):
@@ -17,7 +24,7 @@ class Contest(models.Model):
     ends_on = models.DateField("Окончание приёма работ")
     results_on = models.DateField("Публикация итогов", null=True, blank=True)
     fee = models.DecimalField("Оргвзнос, рублей", max_digits=8, decimal_places=2, default=0)
-    is_demo = models.BooleanField("Демонстрационный конкурс", default=True)
+    is_demo = models.BooleanField("Демонстрационный конкурс", default=False)
     is_published = models.BooleanField("Показывать на сайте", default=True)
 
     objects = ContestQuerySet.as_manager()
@@ -30,8 +37,14 @@ class Contest(models.Model):
     def __str__(self):
         return self.title_ru
 
+    def title(self, lang: str) -> str:
+        return (self.title_sah if lang == i18n.LANG_SAH else "") or self.title_ru
+
+    def summary(self, lang: str) -> str:
+        return (self.summary_sah if lang == i18n.LANG_SAH else "") or self.summary_ru
+
     def get_absolute_url(self):
-        return reverse("contests:detail", args=[self.slug])
+        return reverse("contests:list")
 
 
 class Nomination(models.Model):
@@ -48,3 +61,101 @@ class Nomination(models.Model):
 
     def __str__(self):
         return self.name_ru
+
+    def name(self, lang: str) -> str:
+        return (self.name_sah if lang == i18n.LANG_SAH else "") or self.name_ru
+
+
+class ContestApplication(models.Model):
+    APPLICANT_SELF = "self"
+    APPLICANT_REPRESENTATIVE = "representative"
+    APPLICANT_TYPE_CHOICES = (
+        (APPLICANT_SELF, "Заявитель подаёт за себя (14 лет и старше)"),
+        (APPLICANT_REPRESENTATIVE, "Родитель или законный представитель ребёнка (до 14 лет)"),
+    )
+
+    PAYMENT_TRANSFER = "transfer"
+    PAYMENT_CASH_YAKUTSK = "cash_yakutsk"
+    PAYMENT_METHOD_CHOICES = (
+        (PAYMENT_TRANSFER, "Перевод / безналичная оплата с выдачей чека «Мой налог»"),
+        (PAYMENT_CASH_YAKUTSK, "Оплата лично в г. Якутске с выдачей чека «Мой налог»"),
+    )
+
+    STATUS_PENDING = "pending"
+    STATUS_PAID = "paid"
+    STATUS_REVIEWED = "reviewed"
+    STATUS_REFUNDED = "refunded"
+    PAYMENT_STATUS_CHOICES = (
+        (STATUS_PENDING, "Ожидает оплаты"),
+        (STATUS_PAID, "Оргвзнос оплачен"),
+        (STATUS_REVIEWED, "Работа принята к оценке"),
+        (STATUS_REFUNDED, "Возврат оформлен"),
+    )
+
+    public_number = models.CharField("Номер заявки", max_length=24, unique=True, editable=False)
+    contest = models.ForeignKey(
+        Contest, on_delete=models.PROTECT, related_name="applications", verbose_name="Конкурс")
+    nomination = models.ForeignKey(
+        Nomination, on_delete=models.PROTECT, null=True, blank=True,
+        related_name="applications", verbose_name="Номинация")
+    applicant_type = models.CharField("Статус заявителя", max_length=20, choices=APPLICANT_TYPE_CHOICES)
+
+    applicant_full_name = models.CharField("ФИО заявителя", max_length=200)
+    applicant_phone = models.CharField("Контактный телефон", max_length=32)
+    applicant_email = models.EmailField("Электронная почта")
+    locality = models.CharField("Населённый пункт / улус / город", max_length=200)
+
+    participant_full_name = models.CharField("ФИО ребёнка / участника", max_length=200, blank=True)
+    participant_age_or_birth = models.CharField("Дата рождения или возраст", max_length=60, blank=True)
+    study_or_work_place = models.CharField("Место учёбы или работы", max_length=255, blank=True)
+    supervisor_name = models.CharField("ФИО руководителя / учителя / воспитателя", max_length=200, blank=True)
+
+    work_title = models.CharField("Название творческой работы", max_length=255)
+    work_file = models.FileField("Файл работы", storage=PrivateContestStorage(), upload_to=contest_work_path)
+    original_filename = models.CharField("Исходное имя файла", max_length=255, blank=True, editable=False)
+    payment_method = models.CharField("Способ внесения оргвзноса", max_length=20, choices=PAYMENT_METHOD_CHOICES)
+    fee_amount = models.DecimalField("Сумма оргвзноса, руб.", max_digits=8, decimal_places=2, default=0)
+    payment_status = models.CharField(
+        "Статус оплаты", max_length=20, choices=PAYMENT_STATUS_CHOICES, default=STATUS_PENDING)
+    moy_nalog_receipt_issued = models.BooleanField("Чек «Мой налог» выдан", default=False)
+    created_at = models.DateTimeField("Дата и время подачи", auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at", "-id")
+        verbose_name = "Заявка на конкурс"
+        verbose_name_plural = "Заявки на конкурсы"
+
+    def __str__(self) -> str:
+        return f"{self.public_number} — {self.work_title}"
+
+    def save(self, *args, **kwargs) -> None:
+        if not self.public_number:
+            year = timezone.localdate().year
+            for _attempt in range(10):
+                candidate = f"TB-{year}-{secrets.token_hex(3).upper()}"
+                if not ContestApplication.objects.filter(public_number=candidate).exists():
+                    self.public_number = candidate
+                    break
+        super().save(*args, **kwargs)
+
+
+class ConsentLog(models.Model):
+    """Технический журнал факта согласия субъекта ПДн при подаче заявки (для проверок РКН)."""
+
+    application = models.OneToOneField(
+        ContestApplication, on_delete=models.CASCADE, related_name="consent_log", verbose_name="Заявка")
+    submitted_at = models.DateTimeField("Дата и точное время отправки", default=timezone.now)
+    ip_address = models.GenericIPAddressField("IP-адрес", null=True, blank=True)
+    consent_personal_data = models.BooleanField("Чекбокс 1: обработка ПДн и публичная оферта")
+    consent_dissemination = models.BooleanField("Чекбокс 2: распространение ПДн (ст. 10.1 ФЗ-152)")
+    consent_news = models.BooleanField("Чекбокс 3: рассылка о новых конкурсах")
+    policy_version = models.CharField("Версия Политики ПДн", max_length=32)
+    ui_lang = models.CharField("Язык интерфейса", max_length=8, default="ru")
+
+    class Meta:
+        ordering = ("-submitted_at", "-id")
+        verbose_name = "Запись о согласии (ФЗ-152)"
+        verbose_name_plural = "Журнал согласий (ФЗ-152)"
+
+    def __str__(self) -> str:
+        return f"Согласие по {self.application.public_number} (v{self.policy_version})"
