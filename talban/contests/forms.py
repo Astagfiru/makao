@@ -9,7 +9,9 @@ from core import i18n
 
 from .models import Contest, ContestApplication, Nomination
 
-ALLOWED_WORK_EXTENSIONS = frozenset({".jpg", ".jpeg", ".png", ".pdf", ".doc", ".docx"})
+ALLOWED_WORK_EXTENSIONS = frozenset({
+    ".jpg", ".jpeg", ".png", ".pdf", ".doc", ".docx", ".mp4", ".mov", ".avi",
+})
 MAGIC_SIGNATURES = {
     ".jpg": (b"\xff\xd8\xff",),
     ".jpeg": (b"\xff\xd8\xff",),
@@ -47,9 +49,17 @@ def _validate_work_file(uploaded) -> None:
     finally:
         if pos is not None and hasattr(uploaded, "seek"):
             uploaded.seek(pos)
-    signatures = MAGIC_SIGNATURES.get(ext, ())
-    if signatures and not any(header.startswith(sig) for sig in signatures):
-        raise ValidationError("Содержимое файла не соответствует выбранному формату (JPG, PNG, PDF, DOC или DOCX).")
+    if ext in {".mp4", ".mov"}:
+        valid_signature = len(header) >= 8 and header[4:8] == b"ftyp"
+    elif ext == ".avi":
+        valid_signature = header.startswith(b"RIFF") and header[8:12] == b"AVI "
+    else:
+        signatures = MAGIC_SIGNATURES.get(ext, ())
+        valid_signature = any(header.startswith(sig) for sig in signatures)
+    if not valid_signature:
+        raise ValidationError(
+            "Содержимое файла не соответствует выбранному формату (JPG, PNG, PDF, DOC, DOCX, MP4, MOV или AVI)."
+        )
 
 
 def build_contest_choices(lang: str) -> list[tuple[str, object]]:
@@ -141,7 +151,7 @@ class ContestApplicationForm(forms.Form):
             "placeholder": "Мой родной край — Якутия",
         })
         self.fields["work_file"].widget.attrs.update({
-            "accept": ".jpg,.jpeg,.png,.pdf,.doc,.docx",
+            "accept": ".jpg,.jpeg,.png,.pdf,.doc,.docx,.mp4,.mov,.avi",
         })
         self.fields["website"].widget.attrs.update({
             "tabindex": "-1",
@@ -194,7 +204,7 @@ class ContestApplicationForm(forms.Form):
                 try:
                     nom_id = int(choice_raw[2:])
                     nomination = Nomination.objects.select_related("contest").get(
-                        pk=nom_id, contest__is_published=True, contest__is_demo=False)
+                        pk=nom_id, contest__is_published=True)
                     contest = nomination.contest
                 except (ValueError, Nomination.DoesNotExist):
                     self.add_error("contest_choice", "Выбранная номинация не найдена.")

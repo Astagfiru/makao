@@ -11,7 +11,7 @@ from .storage import PrivateContestStorage, contest_work_path
 
 class ContestQuerySet(models.QuerySet):
     def published(self):
-        return self.filter(is_published=True, is_demo=False)
+        return self.filter(is_published=True)
 
 
 class Contest(models.Model):
@@ -24,7 +24,6 @@ class Contest(models.Model):
     ends_on = models.DateField("Окончание приёма работ")
     results_on = models.DateField("Публикация итогов", null=True, blank=True)
     fee = models.DecimalField("Оргвзнос, рублей", max_digits=8, decimal_places=2, default=0)
-    is_demo = models.BooleanField("Демонстрационный конкурс", default=False)
     is_published = models.BooleanField("Показывать на сайте", default=True)
 
     objects = ContestQuerySet.as_manager()
@@ -70,8 +69,8 @@ class ContestApplication(models.Model):
     APPLICANT_SELF = "self"
     APPLICANT_REPRESENTATIVE = "representative"
     APPLICANT_TYPE_CHOICES = (
-        (APPLICANT_SELF, "Заявитель подаёт за себя (14 лет и старше)"),
         (APPLICANT_REPRESENTATIVE, "Родитель или законный представитель ребёнка (до 14 лет)"),
+        (APPLICANT_SELF, "Заявитель подаёт за себя (14 лет и старше)"),
     )
 
     PAYMENT_TRANSFER = "transfer"

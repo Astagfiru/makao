@@ -1,4 +1,4 @@
-"""Локальное приватное хранилище конкурсных работ на сервере в РФ (вне публичного /media/)."""
+"""Приватное S3-хранилище конкурсных работ с локальным fallback для разработки."""
 import datetime as dt
 import os
 import uuid
@@ -6,20 +6,34 @@ from pathlib import Path
 
 from django.conf import settings
 from django.core.files.storage import FileSystemStorage
+from django.core.exceptions import ImproperlyConfigured
 from django.utils.deconstruct import deconstructible
+
+if settings.CONTEST_S3_ENABLED:
+    try:
+        from storages.backends.s3 import S3Storage
+    except ImportError as exc:
+        raise ImproperlyConfigured("Для S3-хранилища установите django-storages[s3].") from exc
+
+    StorageBackend = S3Storage
+else:
+    StorageBackend = FileSystemStorage
 
 
 @deconstructible
-class PrivateContestStorage(FileSystemStorage):
-    """Хранит загруженные работы в приватном каталоге на сервере, недоступном напрямую по URL."""
+class PrivateContestStorage(StorageBackend):
+    """Хранит работы приватно в S3 или в каталоге вне публичного /media/."""
 
-    @property
-    def base_location(self) -> str:
-        return os.fspath(settings.CONTEST_UPLOADS_ROOT)
-
-    @property
-    def location(self) -> str:
-        return os.path.abspath(self.base_location)
+    def __init__(self) -> None:
+        if settings.CONTEST_S3_ENABLED:
+            super().__init__(
+                location="contest-works",
+                default_acl="private",
+                querystring_auth=True,
+                file_overwrite=False,
+            )
+        else:
+            super().__init__(location=os.path.abspath(os.fspath(settings.CONTEST_UPLOADS_ROOT)))
 
     def deconstruct(self) -> tuple[str, list, dict]:
         return ("contests.storage.PrivateContestStorage", [], {})

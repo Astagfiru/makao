@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load static ui %}
 {% block title %}{% t "contests.title" %} | {{ seo_title_suffix }}{% endblock %}
 {% block description %}{% t "contests.description" %}{% endblock %}
 {% block content %}
@@ -8,6 +8,10 @@
   <p class="kicker">{% t "nav.contests" %}</p>
   <h1 class="page-title">{% t "contests.title" %}</h1>
   <p class="page-note">{% t "contests.lead" %}</p>
+  <div class="contest-theme">
+    <img src="{% static 'img/god_sin_ru_2000x.png' %}" width="200" height="200" alt="" decoding="async">
+    <p>{% t "contests.culture_theme" %}</p>
+  </div>
 </header>
 
 <section class="contest-section" aria-labelledby="contests-active-title">
@@ -77,12 +81,12 @@
       <legend>{% t "contests.applicant_type_label" %} *</legend>
       <div class="contest-role__options">
         <label class="contest-radio">
-          <input type="radio" name="applicant_type" value="self"{% if form.applicant_type.value == "self" or not form.applicant_type.value %} checked{% endif %}>
-          <span>{% t "contests.type_self" %}</span>
-        </label>
-        <label class="contest-radio">
           <input type="radio" name="applicant_type" value="representative"{% if form.applicant_type.value == "representative" %} checked{% endif %}>
           <span>{% t "contests.type_representative" %}</span>
+        </label>
+        <label class="contest-radio">
+          <input type="radio" name="applicant_type" value="self"{% if form.applicant_type.value == "self" or not form.applicant_type.value %} checked{% endif %}>
+          <span>{% t "contests.type_self" %}</span>
         </label>
       </div>
       {% if form.applicant_type.errors %}<div class="field-error">{{ form.applicant_type.errors }}</div>{% endif %}
@@ -162,7 +166,7 @@
         <label class="contest-field contest-field--wide{% if form.work_file.errors %} is-invalid{% endif %}">
           <span>{% t "contests.field_work_file" %} *</span>
           {{ form.work_file }}
-          <small>{% t "contests.hint_work_file" %}</small>
+          <small>{% t "contests.hint_work_file_upload" %}</small>
           {% if form.work_file.errors %}<span class="field-error">{{ form.work_file.errors.0 }}</span>{% endif %}
         </label>
       </div>

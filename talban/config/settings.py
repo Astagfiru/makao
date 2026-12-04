@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "django.contrib.sitemaps",
     "django_ckeditor_5",
+    "storages",
     "core",
     "articles",
     "column",
@@ -136,7 +137,40 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = Path(os.getenv("MEDIA_ROOT", "") or BASE_DIR / "media")
 # Приватные загрузки конкурсных работ: вне /media/, чтобы не отдавались публично веб-сервером.
 CONTEST_UPLOADS_ROOT = Path(os.getenv("CONTEST_UPLOADS_DIR", "") or BASE_DIR / "private_uploads")
-MAX_CONTEST_WORK_UPLOAD = 20 * 1024 * 1024
+MAX_CONTEST_WORK_UPLOAD = 100 * 1024 * 1024
+CONTEST_S3_BUCKET = os.getenv("AWS_STORAGE_BUCKET_NAME", "").strip()
+CONTEST_S3_ENDPOINT_URL = os.getenv("AWS_S3_ENDPOINT_URL", "").strip()
+CONTEST_S3_ACCESS_KEY_ID = os.getenv("AWS_ACCESS_KEY_ID", "").strip()
+CONTEST_S3_SECRET_ACCESS_KEY = os.getenv("AWS_SECRET_ACCESS_KEY", "").strip()
+CONTEST_S3_ENABLED = any((
+    CONTEST_S3_BUCKET,
+    CONTEST_S3_ENDPOINT_URL,
+    CONTEST_S3_ACCESS_KEY_ID,
+    CONTEST_S3_SECRET_ACCESS_KEY,
+))
+if CONTEST_S3_ENABLED:
+    missing_s3_settings = [
+        name for name, value in (
+            ("AWS_S3_ENDPOINT_URL", CONTEST_S3_ENDPOINT_URL),
+            ("AWS_ACCESS_KEY_ID", CONTEST_S3_ACCESS_KEY_ID),
+            ("AWS_SECRET_ACCESS_KEY", CONTEST_S3_SECRET_ACCESS_KEY),
+        ) if not value
+    ]
+    if missing_s3_settings:
+        raise ImproperlyConfigured(
+            "Для S3-загрузок задайте в .env: " + ", ".join(missing_s3_settings)
+        )
+
+AWS_STORAGE_BUCKET_NAME = CONTEST_S3_BUCKET
+AWS_S3_ENDPOINT_URL = CONTEST_S3_ENDPOINT_URL or None
+AWS_ACCESS_KEY_ID = CONTEST_S3_ACCESS_KEY_ID or None
+AWS_SECRET_ACCESS_KEY = CONTEST_S3_SECRET_ACCESS_KEY or None
+AWS_S3_REGION_NAME = os.getenv("AWS_S3_REGION_NAME", "").strip() or "us-east-1"
+AWS_S3_ADDRESSING_STYLE = os.getenv("AWS_S3_ADDRESSING_STYLE", "path").strip()
+AWS_S3_SIGNATURE_VERSION = "s3v4"
+AWS_DEFAULT_ACL = "private"
+AWS_QUERYSTRING_AUTH = True
+AWS_S3_FILE_OVERWRITE = False
 CONTEST_POLICY_VERSION = "1.0"
 CONTEST_POLICY_DATE = "04.12.2026"
 
@@ -150,7 +184,7 @@ CSRF_COOKIE_SAMESITE = "Lax"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 X_FRAME_OPTIONS = "DENY"
-DATA_UPLOAD_MAX_MEMORY_SIZE = 6 * 1024 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = MAX_CONTEST_WORK_UPLOAD + 5 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 6 * 1024 * 1024
 
 if not DEBUG:
