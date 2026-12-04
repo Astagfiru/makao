@@ -168,6 +168,10 @@ AWS_SECRET_ACCESS_KEY = CONTEST_S3_SECRET_ACCESS_KEY or None
 AWS_S3_REGION_NAME = os.getenv("AWS_S3_REGION_NAME", "").strip() or "us-east-1"
 AWS_S3_ADDRESSING_STYLE = os.getenv("AWS_S3_ADDRESSING_STYLE", "path").strip()
 AWS_S3_SIGNATURE_VERSION = "s3v4"
+# Keep certificate validation enabled while using the server's up-to-date CA bundle.
+AWS_S3_VERIFY = os.getenv("AWS_S3_VERIFY", "").strip() or (
+    "/etc/ssl/certs/ca-certificates.crt" if os.name == "posix" else None
+)
 AWS_DEFAULT_ACL = "private"
 AWS_QUERYSTRING_AUTH = True
 AWS_S3_FILE_OVERWRITE = False
