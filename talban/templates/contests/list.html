@@ -78,31 +78,38 @@
     <div class="visually-hidden" aria-hidden="true">{{ form.website }}</div>
 
     <fieldset class="contest-role" data-applicant-toggle>
-      <legend>{% t "contests.applicant_type_label" %} *</legend>
+      <legend>{% t "contests.role_legend" %} *</legend>
       <div class="contest-role__options">
         <label class="contest-radio">
-          <input type="radio" name="applicant_type" value="representative"{% if form.applicant_type.value == "representative" %} checked{% endif %}>
-          <span>{% t "contests.type_representative" %}</span>
+          <input type="radio" name="applicant_type" value="representative"{% if form.applicant_type.value != "self" %} checked{% endif %}>
+          <span class="contest-radio__text">
+            <strong>{% t "contests.role_rep_title" %}</strong>
+            <span class="contest-radio__sub">{% t "contests.role_rep_sub" %}</span>
+          </span>
         </label>
         <label class="contest-radio">
-          <input type="radio" name="applicant_type" value="self"{% if form.applicant_type.value == "self" or not form.applicant_type.value %} checked{% endif %}>
-          <span>{% t "contests.type_self" %}</span>
+          <input type="radio" name="applicant_type" value="self"{% if form.applicant_type.value == "self" %} checked{% endif %}>
+          <span class="contest-radio__text">
+            <strong>{% t "contests.role_self_title" %}</strong>
+            <span class="contest-radio__sub">{% t "contests.role_self_sub" %}</span>
+          </span>
         </label>
       </div>
       {% if form.applicant_type.errors %}<div class="field-error">{{ form.applicant_type.errors }}</div>{% endif %}
     </fieldset>
 
     <fieldset class="contest-block">
-      <legend>{% t "contests.block1_title" %}</legend>
-      <p class="contest-block__hint">{% t "contests.block1_hint" %}</p>
+      <legend data-role-text data-rep-text="{% t 'contests.step1_rep_title' %}" data-self-text="{% t 'contests.step1_self_title' %}">{% if form.applicant_type.value == "self" %}{% t "contests.step1_self_title" %}{% else %}{% t "contests.step1_rep_title" %}{% endif %}</legend>
+      <p class="contest-callout" data-rep-only{% if form.applicant_type.value == "self" %} hidden{% endif %}>{% t "contests.step1_rep_warn" %}</p>
+      <p class="contest-block__hint" data-self-only{% if form.applicant_type.value != "self" %} hidden{% endif %}>{% t "contests.step1_self_hint" %}</p>
       <div class="contest-fields">
         <label class="contest-field contest-field--wide{% if form.applicant_full_name.errors %} is-invalid{% endif %}">
-          <span>{% t "contests.field_applicant_name" %} *</span>
+          <span><span data-role-text data-rep-text="{% t 'contests.field_adult_name' %}" data-self-text="{% t 'contests.field_self_name' %}">{% if form.applicant_type.value == "self" %}{% t "contests.field_self_name" %}{% else %}{% t "contests.field_adult_name" %}{% endif %}</span> *</span>
           {{ form.applicant_full_name }}
           {% if form.applicant_full_name.errors %}<span class="field-error">{{ form.applicant_full_name.errors.0 }}</span>{% endif %}
         </label>
         <label class="contest-field{% if form.applicant_phone.errors %} is-invalid{% endif %}">
-          <span>{% t "contests.field_phone" %} *</span>
+          <span><span data-role-text data-rep-text="{% t 'contests.field_adult_phone' %}" data-self-text="{% t 'contests.field_self_phone' %}">{% if form.applicant_type.value == "self" %}{% t "contests.field_self_phone" %}{% else %}{% t "contests.field_adult_phone" %}{% endif %}</span> *</span>
           {{ form.applicant_phone }}
           {% if form.applicant_phone.errors %}<span class="field-error">{{ form.applicant_phone.errors.0 }}</span>{% endif %}
         </label>
@@ -121,16 +128,17 @@
     </fieldset>
 
     <fieldset class="contest-block" data-participant-block>
-      <legend>{% t "contests.block2_title" %}</legend>
-      <p class="contest-block__hint">{% t "contests.block2_hint" %}</p>
+      <legend data-role-text data-rep-text="{% t 'contests.step2_rep_title' %}" data-self-text="{% t 'contests.step2_self_title' %}">{% if form.applicant_type.value == "self" %}{% t "contests.step2_self_title" %}{% else %}{% t "contests.step2_rep_title" %}{% endif %}</legend>
+      <p class="contest-callout contest-callout--diploma" data-rep-only{% if form.applicant_type.value == "self" %} hidden{% endif %}>{% t "contests.step2_rep_note" %}</p>
       <div class="contest-fields">
-        <label class="contest-field contest-field--wide{% if form.participant_full_name.errors %} is-invalid{% endif %}" data-child-only{% if form.applicant_type.value != "representative" %} hidden{% endif %}>
+        <label class="contest-field contest-field--wide{% if form.participant_full_name.errors %} is-invalid{% endif %}" data-child-only{% if form.applicant_type.value == "self" %} hidden{% endif %}>
           <span>{% t "contests.field_participant_name" %} *</span>
           {{ form.participant_full_name }}
+          <span class="contest-warn" data-dup-name-warn hidden>{% t "contests.dup_name_warn" %}</span>
           {% if form.participant_full_name.errors %}<span class="field-error">{{ form.participant_full_name.errors.0 }}</span>{% endif %}
         </label>
         <label class="contest-field{% if form.participant_age_or_birth.errors %} is-invalid{% endif %}">
-          <span>{% t "contests.field_age_or_birth" %} <em data-age-required{% if form.applicant_type.value != "representative" %} hidden{% endif %}>*</em></span>
+          <span>{% t "contests.field_age_or_birth" %} <em data-age-required{% if form.applicant_type.value == "self" %} hidden{% endif %}>*</em></span>
           {{ form.participant_age_or_birth }}
           <small>{% t "contests.hint_age" %}</small>
           {% if form.participant_age_or_birth.errors %}<span class="field-error">{{ form.participant_age_or_birth.errors.0 }}</span>{% endif %}
@@ -155,7 +163,7 @@
     </fieldset>
 
     <fieldset class="contest-block">
-      <legend>{% t "contests.block3_title" %}</legend>
+      <legend>{% t "contests.step3_title" %}</legend>
       <div class="contest-fields">
         <label class="contest-field contest-field--wide{% if form.contest_choice.errors %} is-invalid{% endif %}">
           <span>{% t "contests.field_nomination" %} *</span>

@@ -130,7 +130,12 @@
   /* Форма заявки на конкурс: переключатель статуса заявителя, маска +7, доп. руководители и блокировка без согласия. */
   document.querySelectorAll("[data-contest-form]").forEach(function (form) {
     var childOnlyFields = form.querySelectorAll("[data-child-only]");
+    var repOnlyFields = form.querySelectorAll("[data-rep-only]");
+    var selfOnlyFields = form.querySelectorAll("[data-self-only]");
+    var roleTextNodes = form.querySelectorAll("[data-role-text]");
+    var adultNameInput = form.querySelector("[name='applicant_full_name']");
     var childRequiredInput = form.querySelector("[name='participant_full_name']");
+    var dupNameWarn = form.querySelector("[data-dup-name-warn]");
     var ageInput = form.querySelector("[name='participant_age_or_birth']");
     var ageRequiredMark = form.querySelector("[data-age-required]");
     var typeRadios = form.querySelectorAll("input[name='applicant_type']");
@@ -140,13 +145,29 @@
     var addSupBtn = form.querySelector("[data-add-supervisor]");
     var supList = form.querySelector("[data-supervisors-list]");
 
+    function checkDuplicateNames() {
+      if (!dupNameWarn || !adultNameInput || !childRequiredInput) { return; }
+      var checked = form.querySelector("input[name='applicant_type']:checked");
+      var isRepresentative = !checked || checked.value === "representative";
+      var n1 = adultNameInput.value.trim().toLowerCase().replace(/\s+/g, " ");
+      var n2 = childRequiredInput.value.trim().toLowerCase().replace(/\s+/g, " ");
+      dupNameWarn.hidden = !(isRepresentative && n1.length >= 5 && n1 === n2);
+    }
+
     function syncParticipantBlock() {
       var checked = form.querySelector("input[name='applicant_type']:checked");
-      var isRepresentative = checked && checked.value === "representative";
+      var isRepresentative = !checked || checked.value === "representative";
       childOnlyFields.forEach(function (el) { el.hidden = !isRepresentative; });
+      repOnlyFields.forEach(function (el) { el.hidden = !isRepresentative; });
+      selfOnlyFields.forEach(function (el) { el.hidden = isRepresentative; });
+      roleTextNodes.forEach(function (el) {
+        var next = el.getAttribute(isRepresentative ? "data-rep-text" : "data-self-text");
+        if (next) { el.textContent = next; }
+      });
       if (childRequiredInput) { childRequiredInput.required = isRepresentative; }
       if (ageInput) { ageInput.required = isRepresentative; }
       if (ageRequiredMark) { ageRequiredMark.hidden = !isRepresentative; }
+      checkDuplicateNames();
     }
 
     if (addSupBtn && supList) {
@@ -203,6 +224,8 @@
     typeRadios.forEach(function (radio) {
       radio.addEventListener("change", syncParticipantBlock);
     });
+    if (adultNameInput) { adultNameInput.addEventListener("input", checkDuplicateNames); }
+    if (childRequiredInput) { childRequiredInput.addEventListener("input", checkDuplicateNames); }
     if (consentBox) {
       consentBox.addEventListener("change", syncSubmitButton);
     }

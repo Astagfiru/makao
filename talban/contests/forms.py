@@ -81,7 +81,7 @@ def build_contest_choices(lang: str) -> list[tuple[str, object]]:
 class ContestApplicationForm(forms.Form):
     applicant_type = forms.ChoiceField(
         choices=ContestApplication.APPLICANT_TYPE_CHOICES,
-        initial=ContestApplication.APPLICANT_SELF,
+        initial=ContestApplication.APPLICANT_REPRESENTATIVE,
         widget=forms.RadioSelect,
     )
     applicant_full_name = forms.CharField(max_length=200)
@@ -112,7 +112,7 @@ class ContestApplicationForm(forms.Form):
         self.fields["contest_choice"].choices = build_contest_choices(lang)
 
         self.fields["applicant_full_name"].widget.attrs.update({
-            "placeholder": "Иванова Мария Петровна",
+            "placeholder": "Например: Иванова Мария Петровна",
             "autocomplete": "name",
         })
         self.fields["applicant_phone"].widget.attrs.update({
