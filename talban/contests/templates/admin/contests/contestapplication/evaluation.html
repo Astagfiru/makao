@@ -82,6 +82,7 @@
 
 {% block content %}
 <div id="content-main" class="eval-wrap">
+  {% csrf_token %}
   <div class="eval-stats">
     <div class="eval-stat"><div class="eval-stat__num">{{ stats.total }}</div><div class="eval-stat__lbl">Всего заявок</div></div>
     <div class="eval-stat"><div class="eval-stat__num">{{ stats.paid }}</div><div class="eval-stat__lbl">Оргвзнос оплачен</div></div>
@@ -280,6 +281,8 @@
 <script>
 (function () {
   function getCsrf() {
+    var inp = document.querySelector("[name=csrfmiddlewaretoken]");
+    if (inp && inp.value) return inp.value;
     var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
     return m ? decodeURIComponent(m[1]) : "";
   }
@@ -349,7 +352,10 @@
         body: "doc_kind=diploma",
         credentials: "same-origin"
       })
-        .then(function (r) { return r.json(); })
+        .then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.json();
+        })
         .then(function (data) {
           if (data.ok) {
             sendBtn.textContent = "Отправлено ✓";
@@ -387,7 +393,10 @@
         body: JSON.stringify(payload),
         credentials: "same-origin"
       })
-        .then(function (r) { return r.json(); })
+        .then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.json();
+        })
         .then(function (data) {
           if (data.ok) {
             msg.style.color = "#166534";

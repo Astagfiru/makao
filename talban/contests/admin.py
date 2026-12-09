@@ -1,6 +1,7 @@
 import json
 import mimetypes
 from pathlib import Path
+from urllib.parse import quote
 
 from django import forms
 from django.conf import settings
@@ -40,7 +41,7 @@ class AwardDocumentForm(forms.Form):
         label="Тип документа",
         choices=(
             ("diploma", "Диплом участника / победителя"),
-            ("certificate", "Сертификат участника"),
+            ("certificate", "Сертификат об участии"),
             ("thanks", "Благодарственное письмо руководителю"),
         ),
         initial="diploma",
@@ -48,23 +49,39 @@ class AwardDocumentForm(forms.Form):
     recipient_name = forms.CharField(
         label="ФИО получателя",
         max_length=200,
-        help_text="По умолчанию подставляется участник (или руководитель для благодарственного письма).",
+        help_text="Участник (или руководитель для благодарственного письма).",
+    )
+    recipient_age = forms.CharField(
+        label="Возраст",
+        max_length=60,
+        required=False,
+        help_text="Например: 9 лет (добавится после ФИО через запятую).",
     )
     result_text = forms.CharField(
-        label="Степень / результат",
+        label="Место / степень",
         max_length=80,
         required=False,
-        help_text="Например: Лауреат I степени, Гран-при, Участник (для благодарственного письма можно оставить пустым).",
+        help_text="Например: 1 место, Лауреат I степени, Гран-при.",
     )
-    extra_note = forms.CharField(
-        label="Дополнительная строка (необязательно)",
-        max_length=160,
+    institution = forms.CharField(
+        label="Учреждение и населённый пункт",
+        max_length=255,
         required=False,
     )
-    award_date = forms.DateField(
-        label="Дата документа",
+    leaders = forms.CharField(
+        label="Руководитель / педагоги",
+        max_length=200,
         required=False,
-        widget=forms.DateInput(attrs={"type": "date"}),
+    )
+    work = forms.CharField(
+        label="Работа",
+        max_length=255,
+        required=False,
+    )
+    location_year = forms.CharField(
+        label="Город и год",
+        max_length=80,
+        required=False,
     )
 
 
@@ -441,9 +458,9 @@ class ContestApplicationAdmin(admin.ModelAdmin):
             doc_kind = (request.POST.get("doc_kind") or "diploma").strip()
             if doc_kind not in DOC_TITLES:
                 doc_kind = "diploma"
-            jpg_bytes = render_award_jpg(application, doc_kind=doc_kind)
+            jpg_bytes, filename = render_award_jpg(application, doc_kind=doc_kind)
             try:
-                send_award_email(application, jpg_bytes, doc_kind=doc_kind)
+                send_award_email(application, jpg_bytes, filename=filename, doc_kind=doc_kind)
             except Exception as exc:
                 return JsonResponse({"ok": False, "error": str(exc)}, status=400)
             return JsonResponse({
@@ -457,11 +474,11 @@ class ContestApplicationAdmin(admin.ModelAdmin):
         doc_kind = (request.GET.get("doc_kind") or "diploma").strip()
         if doc_kind not in DOC_TITLES:
             doc_kind = "diploma"
-        jpg_bytes = render_award_jpg(application, doc_kind=doc_kind)
+        jpg_bytes, filename = render_award_jpg(application, doc_kind=doc_kind)
         resp = HttpResponse(jpg_bytes, content_type="image/jpeg")
-        filename = f"{doc_kind}_{application.public_number}.jpg"
         disposition = "attachment" if request.GET.get("download") == "1" else "inline"
-        resp["Content-Disposition"] = f'{disposition}; filename="{filename}"'
+        fallback_name = f"{doc_kind}_{application.public_number}.jpg"
+        resp["Content-Disposition"] = f"{disposition}; filename=\"{fallback_name}\"; filename*=UTF-8''{quote(filename)}"
         return resp
 
     def award_view(self, request: HttpRequest, application_id: int) -> HttpResponse:
@@ -472,45 +489,58 @@ class ContestApplicationAdmin(admin.ModelAdmin):
             pk=application_id,
         )
         initial_kind = "thanks" if request.GET.get("doc_kind") == "thanks" else "diploma"
+        inst_parts = [p.strip() for p in (application.study_or_work_place, application.locality) if p and p.strip()]
         initial = {
             "doc_kind": initial_kind,
             "recipient_name": default_recipient_name(application, initial_kind),
-            "result_text": application.evaluation_result or ("Участник" if initial_kind != "thanks" else ""),
-            "award_date": timezone.localdate(),
+            "recipient_age": "" if initial_kind == "thanks" else (application.participant_age_or_birth or ""),
+            "result_text": application.evaluation_result or ("1 место" if initial_kind == "diploma" else ""),
+            "institution": ", ".join(inst_parts),
+            "leaders": "" if initial_kind == "thanks" else (application.supervisor_name or ""),
+            "work": f"«{application.work_title}»" if application.work_title else "",
+            "location_year": f"Якутск, {timezone.localdate().year} г.",
         }
 
         if request.method == "POST":
             form = AwardDocumentForm(request.POST)
             if form.is_valid():
                 data = form.cleaned_data
-                jpg_bytes = render_award_jpg(
-                    application,
-                    doc_kind=data["doc_kind"],
-                    recipient_name=data["recipient_name"],
-                    result_text=data["result_text"],
-                    extra_note=data["extra_note"],
-                    award_date=data["award_date"],
-                )
-                action = request.POST.get("action", "download")
-                if action == "send_email":
-                    if not self.has_change_permission(request):
-                        raise Http404
-                    try:
-                        send_award_email(
-                            application,
-                            jpg_bytes,
-                            doc_kind=data["doc_kind"],
-                            recipient_name=data["recipient_name"],
-                            result_text=data["result_text"],
-                        )
-                        messages.success(request, f"Грамота отправлена на {application.applicant_email}.")
-                    except Exception as exc:
-                        messages.error(request, f"Не удалось отправить письмо: {exc}")
+                try:
+                    jpg_bytes, filename = render_award_jpg(
+                        application,
+                        doc_kind=data["doc_kind"],
+                        recipient_name=data["recipient_name"],
+                        recipient_age=data["recipient_age"],
+                        result_text=data["result_text"],
+                        institution=data["institution"],
+                        leaders=data["leaders"],
+                        work=data["work"],
+                        location_year=data["location_year"],
+                    )
+                except ValueError as exc:
+                    form.add_error(None, str(exc))
                 else:
-                    resp = HttpResponse(jpg_bytes, content_type="image/jpeg")
-                    filename = f"{data['doc_kind']}_{application.public_number}.jpg"
-                    resp["Content-Disposition"] = f'attachment; filename="{filename}"'
-                    return resp
+                    action = request.POST.get("action", "download")
+                    if action == "send_email":
+                        if not self.has_change_permission(request):
+                            raise Http404
+                        try:
+                            send_award_email(
+                                application,
+                                jpg_bytes,
+                                filename=filename,
+                                doc_kind=data["doc_kind"],
+                                recipient_name=data["recipient_name"],
+                                result_text=data["result_text"],
+                            )
+                            messages.success(request, f"Грамота отправлена на {application.applicant_email}.")
+                        except Exception as exc:
+                            messages.error(request, f"Не удалось отправить письмо: {exc}")
+                    else:
+                        resp = HttpResponse(jpg_bytes, content_type="image/jpeg")
+                        fallback_name = f"{data['doc_kind']}_{application.public_number}.jpg"
+                        resp["Content-Disposition"] = f"attachment; filename=\"{fallback_name}\"; filename*=UTF-8''{quote(filename)}"
+                        return resp
         else:
             form = AwardDocumentForm(initial=initial)
 
