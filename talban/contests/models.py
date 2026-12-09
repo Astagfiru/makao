@@ -73,11 +73,13 @@ class ContestApplication(models.Model):
         (APPLICANT_SELF, "Заявитель подаёт за себя (14 лет и старше)"),
     )
 
+    PAYMENT_ROBOKASSA = "robokassa"
     PAYMENT_TRANSFER = "transfer"
     PAYMENT_CASH_YAKUTSK = "cash_yakutsk"
     PAYMENT_METHOD_CHOICES = (
-        (PAYMENT_TRANSFER, "Перевод / безналичная оплата с выдачей чека «Мой налог»"),
-        (PAYMENT_CASH_YAKUTSK, "Оплата лично в г. Якутске с выдачей чека «Мой налог»"),
+        (PAYMENT_ROBOKASSA, "Онлайн-оплата через Robokassa с чеком «Мой налог»"),
+        (PAYMENT_TRANSFER, "Перевод / безналичная оплата (архивный способ)"),
+        (PAYMENT_CASH_YAKUTSK, "Оплата лично в г. Якутске (архивный способ)"),
     )
 
     STATUS_PENDING = "pending"
@@ -112,10 +114,20 @@ class ContestApplication(models.Model):
     work_title = models.CharField("Название творческой работы", max_length=255)
     work_file = models.FileField("Файл работы", storage=PrivateContestStorage(), upload_to=contest_work_path)
     original_filename = models.CharField("Исходное имя файла", max_length=255, blank=True, editable=False)
-    payment_method = models.CharField("Способ внесения оргвзноса", max_length=20, choices=PAYMENT_METHOD_CHOICES)
+    payment_method = models.CharField(
+        "Способ внесения оргвзноса",
+        max_length=20,
+        choices=PAYMENT_METHOD_CHOICES,
+        default=PAYMENT_ROBOKASSA,
+    )
     fee_amount = models.DecimalField("Сумма оргвзноса, руб.", max_digits=8, decimal_places=2, default=0)
     payment_status = models.CharField(
         "Статус оплаты", max_length=20, choices=PAYMENT_STATUS_CHOICES, default=STATUS_PENDING)
+    paid_at = models.DateTimeField("Дата и время оплаты", null=True, blank=True)
+    robokassa_fee = models.DecimalField(
+        "Комиссия Robokassa, руб.", max_digits=8, decimal_places=2, null=True, blank=True)
+    robokassa_payment_method = models.CharField(
+        "Способ оплаты в Robokassa", max_length=64, blank=True)
     moy_nalog_receipt_requested = models.BooleanField(
         "Запрошен чек «Мой налог»", default=False)
     moy_nalog_receipt_issued = models.BooleanField("Чек «Мой налог» выдан", default=False)

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Оплата прошла успешно | {{ seo_title_suffix }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block content %}
+<header class="page-head">
+  <nav class="crumbs" aria-label="{% t 'nav.home' %}"><a href="{% url 'articles:home' %}">{% t "nav.home" %}</a> › <a href="{% url 'contests:list' %}">{% t "contests.title" %}</a> ›</nav>
+  <h1 class="page-title">Оплата принята</h1>
+</header>
+
+<section class="contest-success" lang="ru">
+  {% if application %}
+  <p class="contest-success__number">{% t "contests.success_number" %}: <strong>{{ application.public_number }}</strong></p>
+  <p><strong>Конкурс:</strong> {{ application.contest.title_ru }}{% if application.nomination %} · {{ application.nomination.name_ru }}{% endif %}</p>
+  <p><strong>Сумма:</strong> {{ application.fee_amount|floatformat:0 }} ₽ (НДС не облагается, НПД)</p>
+  {% endif %}
+
+  <div class="contest-success__pay">
+    <h2>Спасибо за участие!</h2>
+    <p>Платёж успешно обработан сервисом Robokassa. Электронный чек ФНС «Мой налог» автоматически сформируется и придёт на e-mail, указанный в заявке.</p>
+    <p>Конкурсная работа передана организатору для экспертной оценки. Итоги конкурса будут опубликованы в установленные сроки.</p>
+  </div>
+
+  <div class="contest-actions">
+    <a class="button" href="{% url 'contests:list' %}">Вернуться к конкурсам</a>
+    <a class="button button--quiet" href="{% url 'contests:documents' %}">{% t "contests.documents" %}</a>
+  </div>
+</section>
+{% endblock %}

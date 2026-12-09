@@ -71,7 +71,15 @@ class ContestApplicationAdmin(admin.ModelAdmin):
         "participant_full_name",
         "work_title",
     )
-    readonly_fields = ("public_number", "created_at", "original_filename", "download_work_link")
+    readonly_fields = (
+        "public_number",
+        "created_at",
+        "original_filename",
+        "download_work_link",
+        "paid_at",
+        "robokassa_payment_method",
+        "robokassa_fee",
+    )
     exclude = ("work_file",)
     inlines = (ConsentLogInline,)
     date_hierarchy = "created_at"
@@ -91,6 +99,9 @@ class ContestApplicationAdmin(admin.ModelAdmin):
                 "payment_method",
                 "fee_amount",
                 "payment_status",
+                "paid_at",
+                "robokassa_payment_method",
+                "robokassa_fee",
                 "moy_nalog_receipt_issued",
             )}),
     )

@@ -1,21 +1,29 @@
 import hashlib
 import logging
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
-from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
+from django.http import Http404, HttpRequest, HttpResponse, HttpResponseBadRequest, HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_http_methods, require_safe
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from core.throttle import client_ip, client_network
 
 from .forms import ContestApplicationForm
 from .models import ConsentLog, Contest, ContestApplication
+from .robokassa import (
+    ROBOKASSA_PAY_URL,
+    build_payment_fields,
+    check_result_signature,
+    check_success_signature,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -43,6 +51,21 @@ def _take_submission_slot(request: HttpRequest) -> bool:
         return False
     cache.set(key, count + 1, timeout=APPLICATION_RATE_WINDOW)
     return True
+
+
+def _robokassa_context(application: ContestApplication | None) -> dict[str, object]:
+    if (
+        application is None
+        or application.payment_status != ContestApplication.STATUS_PENDING
+        or application.fee_amount <= 0
+        or not settings.ROBOKASSA_ENABLED
+    ):
+        return {}
+    return {
+        "robokassa_url": ROBOKASSA_PAY_URL,
+        "robokassa_fields": build_payment_fields(application),
+        "robokassa_is_test": settings.ROBOKASSA_IS_TEST,
+    }
 
 
 @never_cache
@@ -80,7 +103,7 @@ def contest_list(request: HttpRequest) -> HttpResponse:
                     work_title=data["work_title"].strip(),
                     work_file=uploaded,
                     original_filename=original_name,
-                    payment_method=data["payment_method"],
+                    payment_method=ContestApplication.PAYMENT_ROBOKASSA,
                     fee_amount=contest.fee,
                 )
                 ConsentLog.objects.create(
@@ -98,6 +121,7 @@ def contest_list(request: HttpRequest) -> HttpResponse:
             logger.info("Принята конкурсная заявка %s", application.public_number)
 
             request.session[SESSION_SUCCESS_KEY] = {
+                "application_id": application.pk,
                 "public_number": application.public_number,
                 "contest_title": contest.title(lang),
                 "nomination_name": nomination.name(lang) if nomination else "",
@@ -125,7 +149,129 @@ def application_success(request: HttpRequest) -> HttpResponse:
     summary = request.session.get(SESSION_SUCCESS_KEY)
     if not summary:
         return HttpResponseRedirect(reverse("contests:list"))
-    return render(request, "contests/success.html", {"summary": summary})
+    application = None
+    app_id = summary.get("application_id")
+    if app_id:
+        application = ContestApplication.objects.select_related("contest").filter(pk=app_id).first()
+    context: dict[str, object] = {
+        "summary": summary,
+        "application": application,
+        "robokassa_enabled": settings.ROBOKASSA_ENABLED,
+    }
+    context.update(_robokassa_context(application))
+    return render(request, "contests/success.html", context)
+
+
+@csrf_exempt
+@require_POST
+def robokassa_result(request: HttpRequest) -> HttpResponse:
+    """Серверное уведомление ResultURL от Robokassa (POST). Единственный источник истины об оплате."""
+    if not settings.ROBOKASSA_ENABLED:
+        return HttpResponseBadRequest("payment disabled")
+
+    out_sum = request.POST.get("OutSum", "")
+    inv_id = request.POST.get("InvId", "")
+    signature = request.POST.get("SignatureValue", "")
+
+    if not check_result_signature(out_sum, inv_id, signature):
+        logger.warning("Robokassa ResultURL: неверная подпись для InvId=%s", inv_id)
+        return HttpResponseBadRequest("bad signature")
+
+    if not inv_id.isdigit():
+        return HttpResponseBadRequest("bad invoice id")
+
+    try:
+        paid_sum = Decimal(out_sum)
+    except InvalidOperation:
+        return HttpResponseBadRequest("bad sum")
+
+    with transaction.atomic():
+        application = ContestApplication.objects.select_for_update().filter(pk=int(inv_id)).first()
+        if application is None:
+            return HttpResponseBadRequest("unknown invoice")
+
+        if paid_sum != Decimal(f"{application.fee_amount:.2f}"):
+            logger.warning(
+                "Robokassa ResultURL: несовпадение суммы по заявке %s (InvId=%s)",
+                application.public_number,
+                inv_id,
+            )
+            return HttpResponseBadRequest("sum mismatch")
+
+        if application.payment_status == ContestApplication.STATUS_PENDING:
+            application.payment_status = ContestApplication.STATUS_PAID
+            application.moy_nalog_receipt_issued = True
+            application.paid_at = timezone.now()
+            fee_raw = (request.POST.get("Fee") or "").strip()
+            if fee_raw:
+                try:
+                    application.robokassa_fee = Decimal(fee_raw)
+                except InvalidOperation:
+                    pass
+            method_raw = (request.POST.get("PaymentMethod") or "").strip()
+            if method_raw:
+                application.robokassa_payment_method = method_raw[:64]
+            application.save(update_fields=[
+                "payment_status",
+                "moy_nalog_receipt_issued",
+                "paid_at",
+                "robokassa_fee",
+                "robokassa_payment_method",
+            ])
+            logger.info("Оплачена конкурсная заявка %s (InvId=%s)", application.public_number, inv_id)
+
+    return HttpResponse(f"OK{inv_id}", content_type="text/plain")
+
+
+@never_cache
+@require_safe
+def robokassa_success(request: HttpRequest) -> HttpResponse:
+    """Страница возврата пользователя после успешной оплаты (SuccessURL, GET)."""
+    out_sum = request.GET.get("OutSum", "")
+    inv_id = request.GET.get("InvId", "")
+    signature = request.GET.get("SignatureValue", "")
+
+    application = None
+    valid_sig = bool(out_sum and inv_id and check_success_signature(out_sum, inv_id, signature))
+    if valid_sig and inv_id.isdigit():
+        application = ContestApplication.objects.select_related("contest", "nomination").filter(pk=int(inv_id)).first()
+
+    if application is None:
+        summary = request.session.get(SESSION_SUCCESS_KEY) or {}
+        app_id = summary.get("application_id")
+        if app_id:
+            application = ContestApplication.objects.select_related("contest", "nomination").filter(pk=app_id).first()
+
+    return render(
+        request,
+        "contests/payment_success.html",
+        {
+            "application": application,
+            "signature_valid": valid_sig,
+        },
+    )
+
+
+@never_cache
+@require_safe
+def robokassa_fail(request: HttpRequest) -> HttpResponse:
+    """Страница возврата пользователя при отказе или ошибке оплаты (FailURL, GET)."""
+    summary = request.session.get(SESSION_SUCCESS_KEY) or {}
+    application = None
+    inv_id = request.GET.get("InvId", "")
+    if inv_id.isdigit() and summary.get("application_id") == int(inv_id):
+        application = ContestApplication.objects.select_related("contest", "nomination").filter(pk=int(inv_id)).first()
+    elif summary.get("application_id"):
+        application = ContestApplication.objects.select_related("contest", "nomination").filter(
+            pk=summary["application_id"]
+        ).first()
+
+    context: dict[str, object] = {
+        "application": application,
+        "robokassa_enabled": settings.ROBOKASSA_ENABLED,
+    }
+    context.update(_robokassa_context(application))
+    return render(request, "contests/payment_fail.html", context)
 
 
 @require_safe

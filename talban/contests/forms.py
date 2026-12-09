@@ -97,11 +97,6 @@ class ContestApplicationForm(forms.Form):
     contest_choice = forms.ChoiceField(required=True)
     work_title = forms.CharField(max_length=255)
     work_file = forms.FileField(required=True)
-    payment_method = forms.ChoiceField(
-        choices=ContestApplication.PAYMENT_METHOD_CHOICES,
-        widget=forms.RadioSelect,
-        required=True,
-    )
 
     # Все чекбоксы по умолчанию НЕ отмечены!
     consent_personal_data = forms.BooleanField(required=False, initial=False)

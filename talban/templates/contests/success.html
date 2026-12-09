@@ -13,28 +13,35 @@
   <p><strong>Конкурс:</strong> {{ summary.contest_title }}{% if summary.nomination_name %} · {{ summary.nomination_name }}{% endif %}</p>
   <p><strong>Организационный взнос:</strong> {{ summary.fee_display }} ₽ (НДС не облагается, НПД)</p>
 
-  {% if summary.payment_method == "cash_yakutsk" %}
+  {% if application and application.payment_status != "pending" %}
   <div class="contest-success__pay">
-    <h2>Оплата лично в г. Якутске</h2>
-    <p>Для согласования времени и места внесения оргвзноса в г. Якутске напишите на электронную почту <a href="mailto:{{ operator.email }}">{{ operator.email }}</a> и укажите номер заявки <strong>{{ summary.public_number }}</strong>. При оплате вам будет выдан чек через приложение «Мой налог».</p>
+    <h2>Оргвзнос уже оплачен</h2>
+    <p>Оплата по заявке <strong>{{ summary.public_number }}</strong> подтверждена. Электронный чек ФНС «Мой налог» направлен на указанный в заявке e-mail.</p>
+  </div>
+  {% elif robokassa_fields %}
+  <div class="contest-success__pay">
+    <h2>Онлайн-оплата оргвзноса через Robokassa</h2>
+    <p>Для завершения участия оплатите организационный взнос банковской картой (Мир, Visa, Mastercard), через СБП, SberPay или T-Pay. После успешной оплаты чек ФНС «Мой налог» сформируется автоматически и поступит на ваш e-mail.</p>
+    {% if robokassa_is_test %}
+    <p><strong>Режим тестирования:</strong> включён тестовый режим оплаты Robokassa (`IsTest=1`), реальные деньги не списываются.</p>
+    {% endif %}
+    <form method="post" action="{{ robokassa_url }}">
+      {% for name, value in robokassa_fields.items %}
+      <input type="hidden" name="{{ name }}" value="{{ value }}">
+      {% endfor %}
+      <button class="button contest-submit" type="submit">Перейти к оплате — {{ summary.fee_display }} ₽</button>
+    </form>
   </div>
   {% else %}
   <div class="contest-success__pay">
-    <h2>Оплата переводом в АО «ТБанк» с чеком «Мой налог»</h2>
-    <p>Оплата принимается строго по реквизитам счёта Организатора в <strong>АО «ТБанк» (договор № 5101857170)</strong>:</p>
-    <ul>
-      <li><strong>Получатель:</strong> Кузьмина Ангелина Афанасьевна (ИНН 141002587200, ОГРНИП 326140000073542)</li>
-      <li><strong>Номер счёта:</strong> 40817810400155925521 · <strong>Банк:</strong> АО «ТБанк» · <strong>БИК:</strong> 044525974</li>
-      <li><strong>Корр. счёт:</strong> 30101810145250000974 · <strong>ИНН / КПП банка:</strong> 7710140679 / 771301001</li>
-      <li><strong>Назначение платежа:</strong> Перевод средств по договору № 5101857170 Кузьмина Ангелина Афанасьевна. Оргвзнос за участие в конкурсе «Творчество без границ», заявка {{ summary.public_number }}. НДС не облагается.</li>
-    </ul>
-    <p>Переводы по номеру телефона (СБП) и на ПАО «Сбербанк» не принимаются. Квитанцию об оплате с номером <strong>{{ summary.public_number }}</strong> можно направить на <a href="mailto:{{ operator.email }}">{{ operator.email }}</a>. После поступления средств электронный чек из приложения «Мой налог» будет отправлен на ваш e-mail.</p>
+    <h2>Оплата оргвзноса</h2>
+    <p>Онлайн-оплата временно настраивается. По вопросам оплаты заявки <strong>{{ summary.public_number }}</strong> напишите на <a href="mailto:{{ operator.email }}">{{ operator.email }}</a>.</p>
   </div>
   {% endif %}
 
   <p class="contest-success__note">Работа сохранена в закрытом хранилище на территории РФ. Вместе с заявкой зафиксирована техническая запись о предоставленных вами согласиях в соответствии с ФЗ-152.</p>
   <div class="contest-actions">
-    <a class="button" href="{% url 'contests:list' %}">{% t "contests.success_back" %}</a>
+    <a class="button button--quiet" href="{% url 'contests:list' %}">{% t "contests.success_back" %}</a>
     <a class="button button--quiet" href="{% url 'contests:documents' %}">{% t "contests.documents" %}</a>
   </div>
 </section>
