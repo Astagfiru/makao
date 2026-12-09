@@ -58,10 +58,10 @@ class AwardDocumentForm(forms.Form):
         help_text="Например: 9 лет (добавится после ФИО через запятую).",
     )
     result_text = forms.CharField(
-        label="Место / степень",
+        label="Место",
         max_length=80,
         required=False,
-        help_text="Например: 1 место, Лауреат I степени, Гран-при.",
+        help_text="Например: 1 место, 2 место, 3 место (для сертификата и благодарственного письма оставьте пустым).",
     )
     institution = forms.CharField(
         label="Учреждение и населённый пункт",

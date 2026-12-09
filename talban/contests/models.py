@@ -99,14 +99,9 @@ class ContestApplication(models.Model):
     )
 
     AWARD_RESULT_PRESETS = (
-        "Гран-при",
-        "Лауреат I степени",
-        "Лауреат II степени",
-        "Лауреат III степени",
-        "Дипломант I степени",
-        "Дипломант II степени",
-        "Дипломант III степени",
-        "Участник",
+        "1 место",
+        "2 место",
+        "3 место",
     )
 
     public_number = models.CharField("Номер заявки", max_length=24, unique=True, editable=False)

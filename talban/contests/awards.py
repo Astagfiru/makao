@@ -67,8 +67,6 @@ def build_award_values(
     year = timezone.localdate().year
     loc_year = (location_year or f"Якутск, {year} г.").strip()
     result = (result_text if result_text != "" else (application.evaluation_result or "")).strip()
-    if kind == "diploma" and not result:
-        result = "Участник"
 
     return {
         "document_type": kind,

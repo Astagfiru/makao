@@ -265,7 +265,7 @@ def render_award_jpeg(values):
             result_text = (
                 f"ЗАНЯВШИЙ(-АЯ) {match.group(1)} МЕСТО"
                 if match
-                else result.upper()
+                else f"ЗАНЯВШИЙ(-АЯ) {result.upper()}"
             )
             _draw_rich_block(
                 draw,
