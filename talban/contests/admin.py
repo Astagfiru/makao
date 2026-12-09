@@ -44,6 +44,7 @@ class ConsentLogInline(admin.StackedInline):
 
 @admin.register(ContestApplication)
 class ContestApplicationAdmin(admin.ModelAdmin):
+    change_list_template = "admin/change_list.html"
     list_display = (
         "public_number",
         "contest",
