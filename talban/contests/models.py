@@ -131,6 +131,17 @@ class ContestApplication(models.Model):
     moy_nalog_receipt_requested = models.BooleanField(
         "Запрошен чек «Мой налог»", default=False)
     moy_nalog_receipt_issued = models.BooleanField("Чек «Мой налог» выдан", default=False)
+    evaluation_status = models.CharField(
+        "Статус оценивания",
+        max_length=16,
+        choices=[
+            ("pending", "Ожидает оценивания"),
+            ("completed", "Оценивание завершено"),
+        ],
+        default="pending",
+    )
+    evaluation_result = models.CharField("Место или результат", max_length=80, blank=True)
+    evaluation_comment = models.TextField("Комментарий оценивания", blank=True)
     created_at = models.DateTimeField("Дата и время подачи", auto_now_add=True)
 
     class Meta:
