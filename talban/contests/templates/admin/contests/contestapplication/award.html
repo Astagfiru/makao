@@ -1,0 +1,56 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+  <div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">Главная</a>
+    › <a href="{% url 'admin:app_list' app_label=opts.app_label %}">Конкурсы</a>
+    › <a href="{% url 'admin:contests_contestapplication_evaluation' %}">Оценивание</a>
+    › Наградной документ
+  </div>
+{% endblock %}
+
+{% block content %}
+  <div id="content-main" style="display: grid; grid-template-columns: minmax(320px, 520px) minmax(260px, 420px); gap: 24px; align-items: start;">
+    <div>
+      <h1>Наградной документ — {{ application.public_number }}</h1>
+      <p>
+        Заявка: <a href="{% url 'admin:contests_contestapplication_change' application.pk %}">{{ application.public_number }}</a> ·
+        {{ application.contest.title_ru }}{% if application.nomination %} · {{ application.nomination.name_ru }}{% endif %}.<br>
+        Получатель письма: <strong>{{ application.applicant_email }}</strong>
+        {% if application.award_sent_at %} · Грамота отправлялась {{ application.award_sent_at|date:"d.m.Y H:i" }}{% endif %}
+      </p>
+
+      <form method="post">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {% for field in form %}
+          <div class="form-row">
+            {{ field.errors }}
+            {{ field.label_tag }}
+            {{ field }}
+            {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+          </div>
+        {% endfor %}
+        <div class="submit-row" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+          <button type="submit" name="action" value="download" class="default">Скачать JPG</button>
+          {% if email_enabled and can_change %}
+            <button type="submit" name="action" value="send_email" class="button" style="background: #7a2e22; color: #fff; border: 0; padding: 10px 15px; cursor: pointer;">
+              Отправить на {{ application.applicant_email }}
+            </button>
+          {% endif %}
+          <a class="button cancel-link" href="{% url 'admin:contests_contestapplication_evaluation' %}">К списку оценивания</a>
+        </div>
+      </form>
+      {% if not email_enabled %}
+        <p class="help">Чтобы отправлять грамоты прямо из админки, задайте SMTP-параметры (<code>EMAIL_HOST</code>, <code>EMAIL_HOST_USER</code>, <code>EMAIL_HOST_PASSWORD</code>) в <code>/srv/talban/.env</code>.</p>
+      {% endif %}
+    </div>
+
+    <div>
+      <h2>Предпросмотр (текущие данные заявки)</h2>
+      <a href="{{ preview_url }}" target="_blank" rel="noopener">
+        <img src="{{ preview_url }}" alt="Предпросмотр грамоты" style="width: 100%; border: 1px solid #ccc; border-radius: 6px;">
+      </a>
+    </div>
+  </div>
+{% endblock %}

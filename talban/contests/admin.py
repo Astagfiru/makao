@@ -1,12 +1,71 @@
+import json
+import mimetypes
 from pathlib import Path
 
-from django.contrib import admin
-from django.http import FileResponse, Http404, HttpRequest, HttpResponse
-from django.shortcuts import get_object_or_404
+from django import forms
+from django.conf import settings
+from django.contrib import admin, messages
+from django.core.paginator import Paginator
+from django.db.models import Count, Q
+from django.http import (
+    FileResponse,
+    Http404,
+    HttpRequest,
+    HttpResponse,
+    HttpResponseRedirect,
+    JsonResponse,
+)
+from django.shortcuts import get_object_or_404, render
 from django.urls import path, reverse
+from django.utils import timezone
 from django.utils.html import format_html
 
+from .awards import (
+    DOC_TITLES,
+    default_recipient_name,
+    extract_docx_preview,
+    render_award_jpg,
+    send_award_email,
+)
 from .models import ConsentLog, Contest, ContestApplication, Nomination
+
+IMAGE_EXTENSIONS = frozenset({".jpg", ".jpeg", ".png"})
+VIDEO_EXTENSIONS = frozenset({".mp4", ".mov", ".avi"})
+PDF_EXTENSIONS = frozenset({".pdf"})
+DOCX_EXTENSIONS = frozenset({".docx"})
+
+
+class AwardDocumentForm(forms.Form):
+    doc_kind = forms.ChoiceField(
+        label="Тип документа",
+        choices=(
+            ("diploma", "Диплом участника / победителя"),
+            ("certificate", "Сертификат участника"),
+            ("thanks", "Благодарственное письмо руководителю"),
+        ),
+        initial="diploma",
+    )
+    recipient_name = forms.CharField(
+        label="ФИО получателя",
+        max_length=200,
+        help_text="По умолчанию подставляется участник (или руководитель для благодарственного письма).",
+    )
+    result_text = forms.CharField(
+        label="Степень / результат",
+        max_length=80,
+        required=False,
+        help_text="Например: Лауреат I степени, Гран-при, Участник (для благодарственного письма можно оставить пустым).",
+    )
+    extra_note = forms.CharField(
+        label="Дополнительная строка (необязательно)",
+        max_length=160,
+        required=False,
+    )
+    award_date = forms.DateField(
+        label="Дата документа",
+        required=False,
+        widget=forms.DateInput(attrs={"type": "date"}),
+    )
 
 
 class NominationInline(admin.TabularInline):
@@ -44,23 +103,26 @@ class ConsentLogInline(admin.StackedInline):
 
 @admin.register(ContestApplication)
 class ContestApplicationAdmin(admin.ModelAdmin):
-    change_list_template = "admin/change_list.html"
+    change_list_template = "admin/contests/contestapplication/change_list.html"
     list_display = (
         "public_number",
         "contest",
         "nomination",
         "applicant_full_name",
         "participant_full_name",
-        "payment_method",
         "payment_status",
-        "moy_nalog_receipt_issued",
+        "evaluation_status",
+        "evaluation_result",
+        "award_sent_at",
         "created_at",
     )
     list_filter = (
         "contest",
+        "nomination",
         "applicant_type",
         "payment_method",
         "payment_status",
+        "evaluation_status",
         "moy_nalog_receipt_issued",
         "created_at",
     )
@@ -71,6 +133,7 @@ class ContestApplicationAdmin(admin.ModelAdmin):
         "applicant_phone",
         "participant_full_name",
         "work_title",
+        "evaluation_result",
     )
     readonly_fields = (
         "public_number",
@@ -80,6 +143,7 @@ class ContestApplicationAdmin(admin.ModelAdmin):
         "paid_at",
         "robokassa_payment_method",
         "robokassa_fee",
+        "award_sent_at",
     )
     exclude = ("work_file",)
     inlines = (ConsentLogInline,)
@@ -105,6 +169,8 @@ class ContestApplicationAdmin(admin.ModelAdmin):
                 "robokassa_fee",
                 "moy_nalog_receipt_issued",
             )}),
+        ("Оценивание и грамота", {
+            "fields": ("evaluation_status", "evaluation_result", "evaluation_comment", "award_sent_at")}),
     )
 
     def has_add_permission(self, request: HttpRequest) -> bool:
@@ -114,12 +180,48 @@ class ContestApplicationAdmin(admin.ModelAdmin):
     def download_work_link(self, obj: ContestApplication) -> str:
         if not obj.pk or not obj.work_file:
             return "—"
-        url = reverse("admin:contests_contestapplication_download", args=[obj.pk])
+        dl_url = reverse("admin:contests_contestapplication_download", args=[obj.pk])
+        pv_url = reverse("admin:contests_contestapplication_preview", args=[obj.pk])
         label = obj.original_filename or Path(obj.work_file.name).name
-        return format_html('<a href="{}">Скачать файл ({})</a>', url, label)
+        return format_html(
+            '<a href="{}" target="_blank" rel="noopener">Открыть ({})</a> · <a href="{}">Скачать</a>',
+            pv_url,
+            label,
+            dl_url,
+        )
 
     def get_urls(self):
         custom = [
+            path(
+                "evaluation/",
+                self.admin_site.admin_view(self.evaluation_board),
+                name="contests_contestapplication_evaluation",
+            ),
+            path(
+                "<int:application_id>/evaluate/",
+                self.admin_site.admin_view(self.save_evaluation),
+                name="contests_contestapplication_evaluate",
+            ),
+            path(
+                "<int:application_id>/preview/",
+                self.admin_site.admin_view(self.preview_work),
+                name="contests_contestapplication_preview",
+            ),
+            path(
+                "<int:application_id>/text-preview/",
+                self.admin_site.admin_view(self.preview_text),
+                name="contests_contestapplication_text_preview",
+            ),
+            path(
+                "<int:application_id>/award/",
+                self.admin_site.admin_view(self.award_view),
+                name="contests_contestapplication_award",
+            ),
+            path(
+                "<int:application_id>/award/quick/",
+                self.admin_site.admin_view(self.award_quick),
+                name="contests_contestapplication_award_quick",
+            ),
             path(
                 "<int:application_id>/download/",
                 self.admin_site.admin_view(self.download_work),
@@ -127,6 +229,303 @@ class ContestApplicationAdmin(admin.ModelAdmin):
             ),
         ]
         return custom + super().get_urls()
+
+    @staticmethod
+    def _file_kind(application: ContestApplication) -> str:
+        name = application.original_filename or (application.work_file.name if application.work_file else "")
+        ext = Path(name).suffix.lower()
+        if ext in IMAGE_EXTENSIONS:
+            return "image"
+        if ext in VIDEO_EXTENSIONS:
+            return "video"
+        if ext in PDF_EXTENSIONS:
+            return "pdf"
+        if ext in DOCX_EXTENSIONS:
+            return "docx"
+        return "other"
+
+    def _serialize_card(self, app: ContestApplication) -> dict[str, object]:
+        kind = self._file_kind(app)
+        return {
+            "obj": app,
+            "file_kind": kind,
+            "preview_url": reverse("admin:contests_contestapplication_preview", args=[app.pk]) if app.work_file else "",
+            "download_url": reverse("admin:contests_contestapplication_download", args=[app.pk]) if app.work_file else "",
+            "text_preview_url": (
+                reverse("admin:contests_contestapplication_text_preview", args=[app.pk])
+                if app.work_file and kind == "docx"
+                else ""
+            ),
+            "evaluate_url": reverse("admin:contests_contestapplication_evaluate", args=[app.pk]),
+            "award_url": reverse("admin:contests_contestapplication_award", args=[app.pk]),
+            "award_quick_url": reverse("admin:contests_contestapplication_award_quick", args=[app.pk]),
+            "recipient_default": default_recipient_name(app, "diploma"),
+        }
+
+    def evaluation_board(self, request: HttpRequest) -> HttpResponse:
+        if not self.has_view_permission(request):
+            raise Http404
+
+        contests = list(Contest.objects.order_by("-starts_on", "-id"))
+        contest_id_raw = (request.GET.get("contest") or "").strip()
+        selected_contest = None
+        if contest_id_raw.isdigit():
+            selected_contest = next((c for c in contests if c.pk == int(contest_id_raw)), None)
+        if selected_contest is None and contests:
+            selected_contest = contests[0]
+
+        base_qs = ContestApplication.objects.select_related("contest", "nomination")
+        if selected_contest is not None:
+            base_qs = base_qs.filter(contest=selected_contest)
+
+        nom_counts_raw = (
+            base_qs.values("nomination_id")
+            .annotate(total=Count("id"))
+        )
+        nom_count_map = {row["nomination_id"]: row["total"] for row in nom_counts_raw}
+
+        nominations = []
+        if selected_contest is not None:
+            for nom in selected_contest.nominations.all():
+                nominations.append({
+                    "id": nom.pk,
+                    "name": nom.name_ru,
+                    "count": nom_count_map.get(nom.pk, 0),
+                })
+
+        payment_filter = request.GET.get("payment", "all")
+        if payment_filter not in {"all", "paid", "pending"}:
+            payment_filter = "all"
+
+        eval_filter = request.GET.get("eval", "all")
+        if eval_filter not in {"all", "pending", "completed"}:
+            eval_filter = "all"
+
+        nomination_filter = (request.GET.get("nomination") or "").strip()
+        search_q = (request.GET.get("q") or "").strip()
+
+        stats = {
+            "total": base_qs.count(),
+            "paid": base_qs.filter(payment_status=ContestApplication.STATUS_PAID).count(),
+            "pending_eval": base_qs.filter(evaluation_status="pending").count(),
+            "completed_eval": base_qs.filter(evaluation_status="completed").count(),
+            "awards_sent": base_qs.filter(award_sent_at__isnull=False).count(),
+        }
+
+        filtered_qs = base_qs
+        if nomination_filter.isdigit():
+            filtered_qs = filtered_qs.filter(nomination_id=int(nomination_filter))
+        if payment_filter == "paid":
+            filtered_qs = filtered_qs.filter(payment_status=ContestApplication.STATUS_PAID)
+        elif payment_filter == "pending":
+            filtered_qs = filtered_qs.filter(payment_status=ContestApplication.STATUS_PENDING)
+        if eval_filter != "all":
+            filtered_qs = filtered_qs.filter(evaluation_status=eval_filter)
+        if search_q:
+            filtered_qs = filtered_qs.filter(
+                Q(public_number__icontains=search_q)
+                | Q(applicant_full_name__icontains=search_q)
+                | Q(participant_full_name__icontains=search_q)
+                | Q(work_title__icontains=search_q)
+                | Q(locality__icontains=search_q)
+                | Q(supervisor_name__icontains=search_q)
+            )
+
+        filtered_qs = filtered_qs.order_by("nomination__order", "nomination__id", "-created_at")
+
+        paginator = Paginator(filtered_qs, 24)
+        page_obj = paginator.get_page(request.GET.get("page"))
+
+        # Группируем по номинациям на текущей странице (удобно, когда выбрано «Все направления»)
+        groups: list[dict[str, object]] = []
+        group_index: dict[str, dict[str, object]] = {}
+        for app in page_obj.object_list:
+            nom_label = app.nomination.name_ru if app.nomination else "Без номинации"
+            if nom_label not in group_index:
+                grp = {"title": nom_label, "items": []}
+                group_index[nom_label] = grp
+                groups.append(grp)
+            group_index[nom_label]["items"].append(self._serialize_card(app))
+
+        context = {
+            **self.admin_site.each_context(request),
+            "opts": self.model._meta,
+            "title": "Интерактивное оценивание конкурсных работ",
+            "contests": contests,
+            "selected_contest": selected_contest,
+            "nominations": nominations,
+            "nomination_filter": int(nomination_filter) if nomination_filter.isdigit() else None,
+            "payment_filter": payment_filter,
+            "eval_filter": eval_filter,
+            "search_q": search_q,
+            "stats": stats,
+            "groups": groups,
+            "page_obj": page_obj,
+            "result_presets": ContestApplication.AWARD_RESULT_PRESETS,
+            "email_enabled": settings.EMAIL_ENABLED,
+            "can_change": self.has_change_permission(request),
+        }
+        return render(request, "admin/contests/contestapplication/evaluation.html", context)
+
+    def save_evaluation(self, request: HttpRequest, application_id: int) -> JsonResponse:
+        if request.method != "POST":
+            return JsonResponse({"ok": False, "error": "Метод не поддерживается."}, status=405)
+        if not self.has_change_permission(request):
+            return JsonResponse({"ok": False, "error": "Недостаточно прав."}, status=403)
+
+        application = get_object_or_404(ContestApplication, pk=application_id)
+        try:
+            payload = json.loads(request.body.decode("utf-8")) if request.content_type == "application/json" else request.POST
+        except (ValueError, UnicodeDecodeError):
+            return JsonResponse({"ok": False, "error": "Некорректные данные."}, status=400)
+
+        eval_status = (payload.get("evaluation_status") or "pending").strip()
+        if eval_status not in {"pending", "completed"}:
+            eval_status = "pending"
+        eval_result = (payload.get("evaluation_result") or "").strip()[:80]
+        eval_comment = (payload.get("evaluation_comment") or "").strip()
+
+        application.evaluation_status = eval_status
+        application.evaluation_result = eval_result
+        application.evaluation_comment = eval_comment
+        application.save(update_fields=["evaluation_status", "evaluation_result", "evaluation_comment"])
+
+        return JsonResponse({
+            "ok": True,
+            "evaluation_status": application.evaluation_status,
+            "evaluation_result": application.evaluation_result,
+            "evaluation_comment": application.evaluation_comment,
+        })
+
+    def preview_work(self, request: HttpRequest, application_id: int) -> HttpResponse:
+        if not self.has_view_permission(request):
+            raise Http404
+        application = get_object_or_404(ContestApplication, pk=application_id)
+        if not application.work_file:
+            raise Http404("Файл не найден")
+        if settings.CONTEST_S3_ENABLED:
+            return HttpResponseRedirect(application.work_file.url)
+
+        filename = application.original_filename or Path(application.work_file.name).name
+        content_type, _ = mimetypes.guess_type(filename)
+        response = FileResponse(
+            application.work_file.open("rb"),
+            as_attachment=False,
+            filename=filename,
+            content_type=content_type or "application/octet-stream",
+        )
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
+
+    def preview_text(self, request: HttpRequest, application_id: int) -> JsonResponse:
+        if not self.has_view_permission(request):
+            return JsonResponse({"ok": False, "error": "Нет прав."}, status=403)
+        application = get_object_or_404(ContestApplication, pk=application_id)
+        if not application.work_file or self._file_kind(application) != "docx":
+            return JsonResponse({"ok": False, "error": "Предпросмотр текста доступен только для .docx."})
+        try:
+            with application.work_file.open("rb") as f:
+                text = extract_docx_preview(f)
+        except Exception:
+            return JsonResponse({"ok": False, "error": "Не удалось прочитать текст документа — скачайте оригинал."})
+        return JsonResponse({"ok": True, "text": text or "(Документ пустой)"})
+
+    def award_quick(self, request: HttpRequest, application_id: int) -> HttpResponse:
+        application = get_object_or_404(
+            ContestApplication.objects.select_related("contest", "nomination"),
+            pk=application_id,
+        )
+        if request.method == "POST":
+            if not self.has_change_permission(request):
+                return JsonResponse({"ok": False, "error": "Недостаточно прав."}, status=403)
+            doc_kind = (request.POST.get("doc_kind") or "diploma").strip()
+            if doc_kind not in DOC_TITLES:
+                doc_kind = "diploma"
+            jpg_bytes = render_award_jpg(application, doc_kind=doc_kind)
+            try:
+                send_award_email(application, jpg_bytes, doc_kind=doc_kind)
+            except Exception as exc:
+                return JsonResponse({"ok": False, "error": str(exc)}, status=400)
+            return JsonResponse({
+                "ok": True,
+                "sent_at": timezone.localtime(application.award_sent_at).strftime("%d.%m.%Y %H:%M"),
+                "email": application.applicant_email,
+            })
+
+        if not self.has_view_permission(request):
+            raise Http404
+        doc_kind = (request.GET.get("doc_kind") or "diploma").strip()
+        if doc_kind not in DOC_TITLES:
+            doc_kind = "diploma"
+        jpg_bytes = render_award_jpg(application, doc_kind=doc_kind)
+        resp = HttpResponse(jpg_bytes, content_type="image/jpeg")
+        filename = f"{doc_kind}_{application.public_number}.jpg"
+        disposition = "attachment" if request.GET.get("download") == "1" else "inline"
+        resp["Content-Disposition"] = f'{disposition}; filename="{filename}"'
+        return resp
+
+    def award_view(self, request: HttpRequest, application_id: int) -> HttpResponse:
+        if not self.has_view_permission(request):
+            raise Http404
+        application = get_object_or_404(
+            ContestApplication.objects.select_related("contest", "nomination"),
+            pk=application_id,
+        )
+        initial_kind = "thanks" if request.GET.get("doc_kind") == "thanks" else "diploma"
+        initial = {
+            "doc_kind": initial_kind,
+            "recipient_name": default_recipient_name(application, initial_kind),
+            "result_text": application.evaluation_result or ("Участник" if initial_kind != "thanks" else ""),
+            "award_date": timezone.localdate(),
+        }
+
+        if request.method == "POST":
+            form = AwardDocumentForm(request.POST)
+            if form.is_valid():
+                data = form.cleaned_data
+                jpg_bytes = render_award_jpg(
+                    application,
+                    doc_kind=data["doc_kind"],
+                    recipient_name=data["recipient_name"],
+                    result_text=data["result_text"],
+                    extra_note=data["extra_note"],
+                    award_date=data["award_date"],
+                )
+                action = request.POST.get("action", "download")
+                if action == "send_email":
+                    if not self.has_change_permission(request):
+                        raise Http404
+                    try:
+                        send_award_email(
+                            application,
+                            jpg_bytes,
+                            doc_kind=data["doc_kind"],
+                            recipient_name=data["recipient_name"],
+                            result_text=data["result_text"],
+                        )
+                        messages.success(request, f"Грамота отправлена на {application.applicant_email}.")
+                    except Exception as exc:
+                        messages.error(request, f"Не удалось отправить письмо: {exc}")
+                else:
+                    resp = HttpResponse(jpg_bytes, content_type="image/jpeg")
+                    filename = f"{data['doc_kind']}_{application.public_number}.jpg"
+                    resp["Content-Disposition"] = f'attachment; filename="{filename}"'
+                    return resp
+        else:
+            form = AwardDocumentForm(initial=initial)
+
+        preview_url = reverse("admin:contests_contestapplication_award_quick", args=[application.pk]) + f"?doc_kind={initial_kind}"
+        context = {
+            **self.admin_site.each_context(request),
+            "opts": self.model._meta,
+            "title": f"Наградной документ — {application.public_number}",
+            "application": application,
+            "form": form,
+            "preview_url": preview_url,
+            "email_enabled": settings.EMAIL_ENABLED,
+            "can_change": self.has_change_permission(request),
+        }
+        return render(request, "admin/contests/contestapplication/award.html", context)
 
     def download_work(self, request: HttpRequest, application_id: int) -> HttpResponse:
         if not self.has_view_permission(request):

@@ -185,6 +185,17 @@ ROBOKASSA_IS_TEST = env_bool("ROBOKASSA_IS_TEST", True)
 ROBOKASSA_HASH_ALGO = os.getenv("ROBOKASSA_HASH_ALGO", "sha256").strip().lower() or "sha256"
 ROBOKASSA_ENABLED = bool(ROBOKASSA_LOGIN and ROBOKASSA_PASSWORD_1 and ROBOKASSA_PASSWORD_2)
 
+# Исходящая почта (для отправки грамот участникам из админки).
+EMAIL_HOST = os.getenv("EMAIL_HOST", "").strip()
+EMAIL_PORT = int(os.getenv("EMAIL_PORT", "465"))
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "").strip()
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "").strip()
+EMAIL_USE_SSL = env_bool("EMAIL_USE_SSL", EMAIL_PORT == 465)
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", not EMAIL_USE_SSL and EMAIL_PORT == 587)
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "").strip() or EMAIL_HOST_USER or "noreply@talban.ru"
+EMAIL_TIMEOUT = 20
+EMAIL_ENABLED = bool(EMAIL_HOST and EMAIL_HOST_USER and EMAIL_HOST_PASSWORD)
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Безопасность: cookie недоступны из JS, на сервере — только по HTTPS.

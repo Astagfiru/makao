@@ -1,0 +1,413 @@
+{% extends "admin/base_site.html" %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <style>
+    .eval-wrap { max-width: 1380px; }
+    .eval-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0 18px; }
+    .eval-stat { background: var(--darkened-bg, #f8f9fa); border: 1px solid var(--border-color, #ddd); border-radius: 8px; padding: 12px 14px; }
+    .eval-stat__num { font-size: 24px; font-weight: 700; line-height: 1.1; color: var(--body-fg, #222); }
+    .eval-stat__lbl { font-size: 12px; color: var(--body-quiet-color, #666); margin-top: 4px; }
+
+    .eval-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--darkened-bg, #f8f9fa); border: 1px solid var(--border-color, #ddd); border-radius: 8px; padding: 12px; margin-bottom: 14px; }
+    .eval-toolbar select, .eval-toolbar input[type="search"] { padding: 6px 10px; border-radius: 5px; border: 1px solid var(--border-color, #ccc); background: var(--body-bg, #fff); color: var(--body-fg, #222); }
+    .eval-toolbar input[type="search"] { min-width: 240px; flex: 1 1 240px; }
+
+    .eval-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; }
+    .eval-tab { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-color, #d0d7de); background: var(--body-bg, #fff); color: var(--body-fg, #222); text-decoration: none; font-size: 13px; }
+    .eval-tab:hover { border-color: var(--primary, #417690); }
+    .eval-tab.is-active { background: var(--primary, #417690); color: #fff; border-color: var(--primary, #417690); font-weight: 600; }
+    .eval-tab__cnt { opacity: 0.78; font-size: 12px; }
+
+    .eval-group { margin-bottom: 28px; }
+    .eval-group__title { font-size: 17px; font-weight: 700; margin: 0 0 12px; padding-bottom: 6px; border-bottom: 2px solid var(--hairline-color, #e1e4e8); }
+
+    .eval-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 16px; }
+    .eval-card { background: var(--body-bg, #fff); border: 1px solid var(--border-color, #d8dee4); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 1px 3px rgba(0,0,0,.04); }
+    .eval-card__media { background: #141619; position: relative; min-height: 210px; max-height: 260px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .eval-card__media img { width: 100%; height: 240px; object-fit: cover; cursor: zoom-in; display: block; }
+    .eval-card__media video { width: 100%; max-height: 240px; background: #000; }
+    .eval-card__docbox { padding: 20px; text-align: center; color: #e5e7eb; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .eval-card__docname { font-size: 13px; color: #cbd5e1; word-break: break-word; max-width: 300px; }
+
+    .eval-card__body { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .eval-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .ebadge { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; display: inline-block; }
+    .ebadge--num { background: #eef2ff; color: #3730a3; }
+    .ebadge--paid { background: #dcfce7; color: #166534; }
+    .ebadge--unpaid { background: #fef3c7; color: #92400e; }
+    .ebadge--done { background: #dbeafe; color: #1e40af; }
+    .ebadge--wait { background: #f3f4f6; color: #4b5563; }
+    .ebadge--sent { background: #fae8ff; color: #86198f; }
+
+    .eval-card__title { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.3; }
+    .eval-meta { font-size: 13px; line-height: 1.45; color: var(--body-quiet-color, #4b5563); margin: 0; }
+    .eval-meta strong { color: var(--body-fg, #111); }
+
+    .eval-form { border-top: 1px solid var(--hairline-color, #eaecef); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .eval-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .eval-form label { font-size: 12px; font-weight: 600; display: flex; flex-direction: column; gap: 4px; }
+    .eval-form input[type="text"], .eval-form select, .eval-form textarea { width: 100%; box-sizing: border-box; padding: 6px 8px; border-radius: 5px; border: 1px solid var(--border-color, #ccc); font-size: 13px; background: var(--body-bg, #fff); color: var(--body-fg, #222); }
+    .eval-form textarea { resize: vertical; min-height: 54px; }
+
+    .eval-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: auto; padding-top: 6px; }
+    .ebtn { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 5px; border: 1px solid var(--border-color, #cbd5e1); background: var(--body-bg, #fff); color: var(--body-fg, #1f2937); font-size: 12px; font-weight: 600; text-decoration: none; cursor: pointer; }
+    .ebtn:hover { border-color: var(--primary, #417690); }
+    .ebtn--primary { background: var(--primary, #417690); border-color: var(--primary, #417690); color: #fff; }
+    .ebtn--primary:hover { opacity: 0.92; color: #fff; }
+    .ebtn--accent { background: #7a2e22; border-color: #7a2e22; color: #fff; }
+    .ebtn--accent:hover { opacity: 0.92; color: #fff; }
+    .eval-save-msg { font-size: 12px; font-weight: 600; }
+
+    dialog.eval-modal { width: min(92vw, 980px); max-height: 90vh; border: 1px solid var(--border-color, #ccc); border-radius: 10px; padding: 0; background: var(--body-bg, #fff); color: var(--body-fg, #222); }
+    dialog.eval-modal::backdrop { background: rgba(0, 0, 0, .68); }
+    .eval-modal__head { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--hairline-color, #e5e7eb); }
+    .eval-modal__body { padding: 16px; max-height: 76vh; overflow: auto; text-align: center; }
+    .eval-modal__body img { max-width: 100%; max-height: 72vh; border-radius: 4px; }
+    .eval-modal__body iframe { width: 100%; height: 72vh; border: 0; }
+    .eval-modal__text { text-align: left; white-space: pre-wrap; line-height: 1.55; font-size: 14px; max-width: 760px; margin: 0 auto; }
+
+    .eval-pager { display: flex; gap: 8px; align-items: center; margin-top: 18px; }
+  </style>
+{% endblock %}
+
+{% block breadcrumbs %}
+  <div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">Главная</a>
+    › <a href="{% url 'admin:app_list' app_label=opts.app_label %}">Конкурсы</a>
+    › <a href="{% url 'admin:contests_contestapplication_changelist' %}">Заявки на конкурсы</a>
+    › Оценивание работ и грамоты
+  </div>
+{% endblock %}
+
+{% block content %}
+<div id="content-main" class="eval-wrap">
+  <div class="eval-stats">
+    <div class="eval-stat"><div class="eval-stat__num">{{ stats.total }}</div><div class="eval-stat__lbl">Всего заявок</div></div>
+    <div class="eval-stat"><div class="eval-stat__num">{{ stats.paid }}</div><div class="eval-stat__lbl">Оргвзнос оплачен</div></div>
+    <div class="eval-stat"><div class="eval-stat__num">{{ stats.pending_eval }}</div><div class="eval-stat__lbl">Ждут оценки</div></div>
+    <div class="eval-stat"><div class="eval-stat__num">{{ stats.completed_eval }}</div><div class="eval-stat__lbl">Оценено</div></div>
+    <div class="eval-stat"><div class="eval-stat__num">{{ stats.awards_sent }}</div><div class="eval-stat__lbl">Грамот отправлено</div></div>
+  </div>
+
+  <form method="get" class="eval-toolbar">
+    <select name="contest" onchange="this.form.submit()" aria-label="Конкурс">
+      {% for c in contests %}
+        <option value="{{ c.pk }}"{% if selected_contest and c.pk == selected_contest.pk %} selected{% endif %}>{{ c.title_ru }}</option>
+      {% endfor %}
+    </select>
+    {% if nomination_filter %}<input type="hidden" name="nomination" value="{{ nomination_filter }}">{% endif %}
+
+    <select name="payment" onchange="this.form.submit()" aria-label="Оплата">
+      <option value="all"{% if payment_filter == "all" %} selected{% endif %}>Оплата: все</option>
+      <option value="paid"{% if payment_filter == "paid" %} selected{% endif %}>Только оплаченные</option>
+      <option value="pending"{% if payment_filter == "pending" %} selected{% endif %}>Ожидают оплаты</option>
+    </select>
+
+    <select name="eval" onchange="this.form.submit()" aria-label="Оценка">
+      <option value="all"{% if eval_filter == "all" %} selected{% endif %}>Оценка: все</option>
+      <option value="pending"{% if eval_filter == "pending" %} selected{% endif %}>Ждут оценки</option>
+      <option value="completed"{% if eval_filter == "completed" %} selected{% endif %}>Оценены</option>
+    </select>
+
+    <input type="search" name="q" value="{{ search_q }}" placeholder="Поиск: ФИО, работа, город, номер TB-...">
+    <button type="submit" class="ebtn ebtn--primary">Найти</button>
+    {% if search_q or nomination_filter or payment_filter != "all" or eval_filter != "all" %}
+      <a class="ebtn" href="{% url 'admin:contests_contestapplication_evaluation' %}{% if selected_contest %}?contest={{ selected_contest.pk }}{% endif %}">Сбросить</a>
+    {% endif %}
+  </form>
+
+  <nav class="eval-tabs" aria-label="Направления конкурса">
+    <a class="eval-tab{% if not nomination_filter %} is-active{% endif %}"
+       href="?contest={{ selected_contest.pk|default:'' }}&payment={{ payment_filter }}&eval={{ eval_filter }}&q={{ search_q|urlencode }}">
+      Все направления <span class="eval-tab__cnt">({{ stats.total }})</span>
+    </a>
+    {% for nom in nominations %}
+      <a class="eval-tab{% if nomination_filter == nom.id %} is-active{% endif %}"
+         href="?contest={{ selected_contest.pk|default:'' }}&nomination={{ nom.id }}&payment={{ payment_filter }}&eval={{ eval_filter }}&q={{ search_q|urlencode }}">
+        {{ nom.name }} <span class="eval-tab__cnt">({{ nom.count }})</span>
+      </a>
+    {% endfor %}
+  </nav>
+
+  {% if not email_enabled %}
+    <p class="help" style="margin-bottom: 14px;">
+      Отправка грамот на e-mail одной кнопкой отключена (SMTP не настроен в <code>.env</code>). Грамоты можно сразу просматривать, скачивать в JPG и отправлять вручную по e-mail.
+    </p>
+  {% endif %}
+
+  {% if groups %}
+    {% for group in groups %}
+      <section class="eval-group">
+        <h2 class="eval-group__title">{{ group.title }}</h2>
+        <div class="eval-grid">
+          {% for item in group.items %}
+            {% with app=item.obj %}
+            <article class="eval-card" data-app-id="{{ app.pk }}">
+              <div class="eval-card__media">
+                {% if item.file_kind == "image" and item.preview_url %}
+                  <img src="{{ item.preview_url }}" loading="lazy" alt="{{ app.work_title }}"
+                       data-open-modal="image" data-src="{{ item.preview_url }}" data-title="{{ app.work_title }}">
+                {% elif item.file_kind == "video" and item.preview_url %}
+                  <video controls preload="none" src="{{ item.preview_url }}"></video>
+                {% elif item.file_kind == "pdf" and item.preview_url %}
+                  <div class="eval-card__docbox">
+                    <span>PDF-документ</span>
+                    <span class="eval-card__docname">{{ app.original_filename }}</span>
+                    <button type="button" class="ebtn ebtn--primary" data-open-modal="pdf" data-src="{{ item.preview_url }}" data-title="{{ app.work_title }}">Открыть PDF</button>
+                  </div>
+                {% elif item.file_kind == "docx" and item.text_preview_url %}
+                  <div class="eval-card__docbox">
+                    <span>Текстовая работа (.docx)</span>
+                    <span class="eval-card__docname">{{ app.original_filename }}</span>
+                    <button type="button" class="ebtn ebtn--primary" data-open-modal="docx" data-src="{{ item.text_preview_url }}" data-title="{{ app.work_title }}">Читать текст</button>
+                  </div>
+                {% else %}
+                  <div class="eval-card__docbox">
+                    <span>Файл работы</span>
+                    <span class="eval-card__docname">{{ app.original_filename|default:"Файл" }}</span>
+                    {% if item.download_url %}
+                      <a class="ebtn ebtn--primary" href="{{ item.download_url }}">Скачать файл</a>
+                    {% endif %}
+                  </div>
+                {% endif %}
+              </div>
+
+              <div class="eval-card__body">
+                <div class="eval-badges">
+                  <span class="ebadge ebadge--num">{{ app.public_number }}</span>
+                  {% if app.payment_status == "paid" %}
+                    <span class="ebadge ebadge--paid">Оплачено</span>
+                  {% else %}
+                    <span class="ebadge ebadge--unpaid">{{ app.get_payment_status_display }}</span>
+                  {% endif %}
+                  <span class="ebadge {% if app.evaluation_status == 'completed' %}ebadge--done{% else %}ebadge--wait{% endif %}" data-eval-badge>
+                    {% if app.evaluation_status == "completed" %}Оценено{% else %}Ждёт оценки{% endif %}
+                  </span>
+                  {% if app.award_sent_at %}
+                    <span class="ebadge ebadge--sent" data-sent-badge>Грамота отправлена</span>
+                  {% else %}
+                    <span class="ebadge ebadge--sent" data-sent-badge style="display:none;">Грамота отправлена</span>
+                  {% endif %}
+                </div>
+
+                <h3 class="eval-card__title">{{ app.work_title }}</h3>
+
+                <p class="eval-meta">
+                  <strong>Участник:</strong> {{ item.recipient_default }}{% if app.participant_age_or_birth %} ({{ app.participant_age_or_birth }}){% endif %}<br>
+                  {% if app.study_or_work_place %}<strong>Учреждение:</strong> {{ app.study_or_work_place }}<br>{% endif %}
+                  <strong>Откуда:</strong> {{ app.locality }}<br>
+                  {% if app.supervisor_name %}<strong>Руководитель:</strong> {{ app.supervisor_name }}<br>{% endif %}
+                  <strong>Заявитель:</strong> {{ app.applicant_full_name }} · <a href="mailto:{{ app.applicant_email }}">{{ app.applicant_email }}</a>
+                </p>
+
+                <form class="eval-form" data-eval-form action="{{ item.evaluate_url }}" method="post">
+                  <div class="eval-row">
+                    <label>
+                      Степень / результат
+                      <input type="text" name="evaluation_result" list="award-presets" value="{{ app.evaluation_result }}" placeholder="Например: Лауреат I степени">
+                    </label>
+                    <label>
+                      Статус оценки
+                      <select name="evaluation_status">
+                        <option value="pending"{% if app.evaluation_status == "pending" %} selected{% endif %}>Ожидает оценивания</option>
+                        <option value="completed"{% if app.evaluation_status == "completed" %} selected{% endif %}>Оценивание завершено</option>
+                      </select>
+                    </label>
+                  </div>
+                  <label>
+                    Комментарий жюри
+                    <textarea name="evaluation_comment" placeholder="Заметки по работе (видно в админке)">{{ app.evaluation_comment }}</textarea>
+                  </label>
+                  <div class="eval-actions">
+                    {% if can_change %}
+                      <button type="submit" class="ebtn ebtn--primary">Сохранить оценку</button>
+                    {% endif %}
+                    <span class="eval-save-msg" data-save-msg></span>
+                  </div>
+                </form>
+
+                <div class="eval-actions">
+                  <button type="button" class="ebtn" data-open-modal="image" data-src="{{ item.award_quick_url }}" data-title="Грамота — {{ item.recipient_default }}">Посмотреть грамоту</button>
+                  <a class="ebtn" href="{{ item.award_quick_url }}?download=1">Скачать JPG</a>
+                  <a class="ebtn" href="{{ item.award_url }}">Настроить</a>
+                  {% if email_enabled and can_change %}
+                    <button type="button" class="ebtn ebtn--accent" data-send-award="{{ item.award_quick_url }}" data-email="{{ app.applicant_email }}">Отправить на e-mail</button>
+                  {% endif %}
+                  {% if item.download_url %}
+                    <a class="ebtn" href="{{ item.download_url }}">Оригинал</a>
+                  {% endif %}
+                  <a class="ebtn" href="{% url 'admin:contests_contestapplication_change' app.pk %}">Карточка</a>
+                </div>
+              </div>
+            </article>
+            {% endwith %}
+          {% endfor %}
+        </div>
+      </section>
+    {% endfor %}
+
+    {% if page_obj.paginator.num_pages > 1 %}
+      <div class="eval-pager">
+        {% if page_obj.has_previous %}
+          <a class="ebtn" href="?contest={{ selected_contest.pk|default:'' }}&nomination={{ nomination_filter|default:'' }}&payment={{ payment_filter }}&eval={{ eval_filter }}&q={{ search_q|urlencode }}&page={{ page_obj.previous_page_number }}">← Назад</a>
+        {% endif %}
+        <span>Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+          <a class="ebtn" href="?contest={{ selected_contest.pk|default:'' }}&nomination={{ nomination_filter|default:'' }}&payment={{ payment_filter }}&eval={{ eval_filter }}&q={{ search_q|urlencode }}&page={{ page_obj.next_page_number }}">Вперёд →</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  {% else %}
+    <p>По выбранным фильтрам заявок не найдено.</p>
+  {% endif %}
+</div>
+
+<datalist id="award-presets">
+  {% for preset in result_presets %}
+    <option value="{{ preset }}">
+  {% endfor %}
+</datalist>
+
+<dialog class="eval-modal" id="eval-modal">
+  <div class="eval-modal__head">
+    <strong id="eval-modal-title">Просмотр</strong>
+    <button type="button" class="ebtn" id="eval-modal-close">Закрыть</button>
+  </div>
+  <div class="eval-modal__body" id="eval-modal-body"></div>
+</dialog>
+
+<script>
+(function () {
+  function getCsrf() {
+    var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : "";
+  }
+
+  var modal = document.getElementById("eval-modal");
+  var modalTitle = document.getElementById("eval-modal-title");
+  var modalBody = document.getElementById("eval-modal-body");
+  document.getElementById("eval-modal-close").addEventListener("click", function () {
+    modal.close();
+    modalBody.innerHTML = "";
+  });
+  modal.addEventListener("click", function (e) {
+    if (e.target === modal) {
+      modal.close();
+      modalBody.innerHTML = "";
+    }
+  });
+
+  document.addEventListener("click", function (e) {
+    var trigger = e.target.closest("[data-open-modal]");
+    if (trigger) {
+      var kind = trigger.getAttribute("data-open-modal");
+      var src = trigger.getAttribute("data-src");
+      var title = trigger.getAttribute("data-title") || "Просмотр";
+      modalTitle.textContent = title;
+      if (kind === "image") {
+        modalBody.innerHTML = "";
+        var img = document.createElement("img");
+        img.src = src;
+        img.alt = title;
+        modalBody.appendChild(img);
+        modal.showModal();
+      } else if (kind === "pdf") {
+        modalBody.innerHTML = "";
+        var iframe = document.createElement("iframe");
+        iframe.src = src;
+        modalBody.appendChild(iframe);
+        modal.showModal();
+      } else if (kind === "docx") {
+        modalBody.textContent = "Загружаем текст документа…";
+        modal.showModal();
+        fetch(src, { credentials: "same-origin" })
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            modalBody.innerHTML = "";
+            var div = document.createElement("div");
+            div.className = "eval-modal__text";
+            div.textContent = data.ok ? data.text : (data.error || "Ошибка чтения");
+            modalBody.appendChild(div);
+          })
+          .catch(function () { modalBody.textContent = "Ошибка загрузки текста."; });
+      }
+      return;
+    }
+
+    var sendBtn = e.target.closest("[data-send-award]");
+    if (sendBtn) {
+      var url = sendBtn.getAttribute("data-send-award");
+      var email = sendBtn.getAttribute("data-email");
+      if (!confirm("Отправить сформированный диплом (JPG) на " + email + "?")) return;
+      sendBtn.disabled = true;
+      var oldText = sendBtn.textContent;
+      sendBtn.textContent = "Отправка…";
+      fetch(url, {
+        method: "POST",
+        headers: { "X-CSRFToken": getCsrf(), "Content-Type": "application/x-www-form-urlencoded" },
+        body: "doc_kind=diploma",
+        credentials: "same-origin"
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (data.ok) {
+            sendBtn.textContent = "Отправлено ✓";
+            var card = sendBtn.closest(".eval-card");
+            var badge = card && card.querySelector("[data-sent-badge]");
+            if (badge) badge.style.display = "inline-block";
+          } else {
+            alert("Ошибка отправки: " + (data.error || "неизвестная ошибка"));
+            sendBtn.textContent = oldText;
+          }
+        })
+        .catch(function () {
+          alert("Сетевая ошибка при отправке.");
+          sendBtn.textContent = oldText;
+        })
+        .finally(function () { sendBtn.disabled = false; });
+    }
+  });
+
+  document.querySelectorAll("[data-eval-form]").forEach(function (form) {
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var msg = form.querySelector("[data-save-msg]");
+      var card = form.closest(".eval-card");
+      var badge = card && card.querySelector("[data-eval-badge]");
+      msg.textContent = "Сохраняем…";
+      var payload = {
+        evaluation_result: form.querySelector("[name='evaluation_result']").value,
+        evaluation_status: form.querySelector("[name='evaluation_status']").value,
+        evaluation_comment: form.querySelector("[name='evaluation_comment']").value
+      };
+      fetch(form.action, {
+        method: "POST",
+        headers: { "X-CSRFToken": getCsrf(), "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        credentials: "same-origin"
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (data.ok) {
+            msg.style.color = "#166534";
+            msg.textContent = "Сохранено ✓";
+            if (badge) {
+              var done = data.evaluation_status === "completed";
+              badge.textContent = done ? "Оценено" : "Ждёт оценки";
+              badge.className = "ebadge " + (done ? "ebadge--done" : "ebadge--wait");
+            }
+          } else {
+            msg.style.color = "#991b1b";
+            msg.textContent = data.error || "Ошибка";
+          }
+        })
+        .catch(function () {
+          msg.style.color = "#991b1b";
+          msg.textContent = "Ошибка сети";
+        });
+    });
+  });
+})();
+</script>
+{% endblock %}

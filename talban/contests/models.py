@@ -93,6 +93,17 @@ class ContestApplication(models.Model):
         (STATUS_REFUNDED, "Возврат оформлен"),
     )
 
+    AWARD_RESULT_PRESETS = (
+        "Гран-при",
+        "Лауреат I степени",
+        "Лауреат II степени",
+        "Лауреат III степени",
+        "Дипломант I степени",
+        "Дипломант II степени",
+        "Дипломант III степени",
+        "Участник",
+    )
+
     public_number = models.CharField("Номер заявки", max_length=24, unique=True, editable=False)
     contest = models.ForeignKey(
         Contest, on_delete=models.PROTECT, related_name="applications", verbose_name="Конкурс")
@@ -142,6 +153,7 @@ class ContestApplication(models.Model):
     )
     evaluation_result = models.CharField("Место или результат", max_length=80, blank=True)
     evaluation_comment = models.TextField("Комментарий оценивания", blank=True)
+    award_sent_at = models.DateTimeField("Грамота отправлена на e-mail", null=True, blank=True)
     created_at = models.DateTimeField("Дата и время подачи", auto_now_add=True)
 
     class Meta:
