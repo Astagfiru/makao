@@ -1,0 +1,17 @@
+# Удаляет неоплаченные черновики конкурсных заявок старше 24 часов вместе с файлами в S3.
+[Unit]
+Description=Талбан: очистка неоплаченных конкурсных заявок
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=talban
+Group=talban
+WorkingDirectory=/srv/talban
+ExecStart=/srv/talban/.venv/bin/python manage.py cleanup_unpaid_applications --hours 24
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/srv/talban

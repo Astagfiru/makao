@@ -1,0 +1,11 @@
+# Раз в 6 часов удалять неоплаченные черновики заявок старше 24 часов.
+[Unit]
+Description=Талбан: расписание очистки неоплаченных заявок
+
+[Timer]
+OnCalendar=*-*-* 00/6:00:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

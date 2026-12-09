@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Переход на страницу оплаты | {{ seo_title_suffix }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block content %}
+<header class="page-head">
+  <nav class="crumbs" aria-label="{% t 'nav.home' %}"><a href="{% url 'articles:home' %}">{% t "nav.home" %}</a> › <a href="{% url 'contests:list' %}">{% t "contests.title" %}</a> ›</nav>
+  <h1 class="page-title">Переход к оплате</h1>
+</header>
+
+<section class="contest-success" lang="ru">
+  <p class="contest-success__number">{% t "contests.success_number" %}: <strong>{{ summary.public_number }}</strong></p>
+  <p><strong>Конкурс:</strong> {{ summary.contest_title }}{% if summary.nomination_name %} · {{ summary.nomination_name }}{% endif %}</p>
+  <p><strong>Сумма к оплате:</strong> {{ summary.fee_display }} ₽ (НДС не облагается, НПД)</p>
+
+  <div class="contest-success__pay">
+    <h2>Переходим на страницу оплаты Robokassa…</h2>
+    <p>Если автоматический переход не сработал через пару секунд, нажмите кнопку ниже.</p>
+    {% if robokassa_is_test %}
+    <p><strong>Режим тестирования:</strong> включён тестовый режим оплаты Robokassa (<code>IsTest=1</code>), реальные деньги не списываются.</p>
+    {% endif %}
+    <form id="robokassa-auto-form" method="post" action="{{ robokassa_url }}">
+      {% for name, value in robokassa_fields.items %}
+      <input type="hidden" name="{{ name }}" value="{{ value }}">
+      {% endfor %}
+      <button class="button contest-submit" type="submit">Перейти к оплате — {{ summary.fee_display }} ₽</button>
+    </form>
+  </div>
+</section>
+<script nonce="{{ csp_nonce }}">document.getElementById("robokassa-auto-form").submit();</script>
+{% endblock %}

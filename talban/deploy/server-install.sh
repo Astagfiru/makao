@@ -41,13 +41,15 @@ sudo -u talban .venv/bin/python manage.py warm_thumbs
 sudo -u talban .venv/bin/python manage.py check --deploy --fail-level ERROR
 
 echo "4/5 Служба сайта"
-cp deploy/talban.service deploy/talban-channels.service deploy/talban-channels.timer /etc/systemd/system/
+cp deploy/talban.service deploy/talban-channels.service deploy/talban-channels.timer deploy/talban-cleanup.service deploy/talban-cleanup.timer /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable talban >/dev/null 2>&1
 systemctl restart talban
 # Видео YouTube-каналов для боковой колонки: сейчас и дальше раз в 6 часов
 systemctl enable --now talban-channels.timer >/dev/null 2>&1
 systemctl start talban-channels.service || echo "   Видео каналов пока не обновились — попробую по расписанию."
+# Очистка неоплаченных черновиков конкурсных заявок старше 24 часов
+systemctl enable --now talban-cleanup.timer >/dev/null 2>&1
 
 echo "5/5 Caddy"
 if ! cmp -s deploy/Caddyfile /etc/caddy/Caddyfile; then

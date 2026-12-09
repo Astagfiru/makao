@@ -128,6 +128,8 @@ def contest_list(request: HttpRequest) -> HttpResponse:
                 "payment_method": application.payment_method,
                 "fee_display": f"{contest.fee:.0f}",
             }
+            if settings.ROBOKASSA_ENABLED and contest.fee > 0:
+                return HttpResponseRedirect(reverse("contests:payment_redirect"))
             return HttpResponseRedirect(reverse("contests:success"))
     else:
         form = ContestApplicationForm(lang=lang)
@@ -141,6 +143,35 @@ def contest_list(request: HttpRequest) -> HttpResponse:
             "rate_limited": rate_limited,
         },
     )
+
+
+@never_cache
+@require_safe
+def payment_redirect(request: HttpRequest) -> HttpResponse:
+    """Промежуточная страница с авто-отправкой POST-формы на шлюз Robokassa."""
+    summary = request.session.get(SESSION_SUCCESS_KEY)
+    if not summary:
+        return HttpResponseRedirect(reverse("contests:list"))
+    app_id = summary.get("application_id")
+    application = (
+        ContestApplication.objects.select_related("contest").filter(pk=app_id).first()
+        if app_id
+        else None
+    )
+    if application is None:
+        return HttpResponseRedirect(reverse("contests:list"))
+    if (
+        application.payment_status != ContestApplication.STATUS_PENDING
+        or application.fee_amount <= 0
+        or not settings.ROBOKASSA_ENABLED
+    ):
+        return HttpResponseRedirect(reverse("contests:success"))
+    context: dict[str, object] = {
+        "summary": summary,
+        "application": application,
+        **_robokassa_context(application),
+    }
+    return render(request, "contests/redirect_to_payment.html", context)
 
 
 @never_cache
