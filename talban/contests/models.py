@@ -1,12 +1,17 @@
+import logging
 import secrets
 
-from django.db import models
+from django.db import models, transaction
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 from django.urls import reverse
 from django.utils import timezone
 
 from core import i18n
 
 from .storage import PrivateContestStorage, contest_work_path
+
+logger = logging.getLogger(__name__)
 
 
 class ContestQuerySet(models.QuerySet):
@@ -195,3 +200,19 @@ class ConsentLog(models.Model):
 
     def __str__(self) -> str:
         return f"Согласие по {self.application.public_number} (v{self.policy_version})"
+
+
+def _safe_delete_storage_file(storage, name: str) -> None:
+    try:
+        storage.delete(name)
+    except Exception as exc:
+        logger.warning("Не удалось удалить файл %s из хранилища: %s", name, exc)
+
+
+@receiver(post_delete, sender=ContestApplication)
+def delete_application_work_file(sender, instance: ContestApplication, **kwargs) -> None:
+    """Удаляет файл конкурсной работы из S3 или локальной папки после удаления заявки."""
+    if instance.work_file and instance.work_file.name:
+        storage = instance.work_file.storage
+        name = instance.work_file.name
+        transaction.on_commit(lambda: _safe_delete_storage_file(storage, name))
