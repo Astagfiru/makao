@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import io
+import re
 import zipfile
 import xml.etree.ElementTree as ET
 
@@ -18,11 +19,51 @@ DOC_TITLES = {
 }
 
 
-def default_recipient_name(application, doc_kind: str = "diploma") -> str:
+def parse_supervisors(raw: str) -> list[str]:
+    """Разбирает строку руководителей (через ';', перевод строки или ',' между ФИО) в список."""
+    if not raw or not raw.strip():
+        return []
+    chunks = re.split(r"[;\n]+", raw.strip())
+    result: list[str] = []
+    seen: set[str] = set()
+    for chunk in chunks:
+        part = chunk.strip()
+        if not part:
+            continue
+        # Если в одной строке перечислены несколько ФИО через запятую (напр. «Иванова А. А., Петрова Б. Б.»),
+        # делим по запятой только если часть после запятой похожа на ФИО (с заглавной буквы и >= 2 слов),
+        # чтобы не разрывать «Сидорова Анна Николаевна, учитель».
+        subparts = [p.strip() for p in part.split(",") if p.strip()]
+        if len(subparts) > 1:
+            merged: list[str] = [subparts[0]]
+            for nxt in subparts[1:]:
+                words = nxt.split()
+                looks_like_fio = len(words) >= 2 and words[0][:1].isupper()
+                if looks_like_fio:
+                    merged.append(nxt)
+                else:
+                    merged[-1] = f"{merged[-1]}, {nxt}"
+        else:
+            merged = subparts
+        for item in merged:
+            key = item.lower()
+            if item and key not in seen:
+                seen.add(key)
+                result.append(item)
+    return result
+
+
+def default_recipient_name(
+    application,
+    doc_kind: str = "diploma",
+    supervisor_index: int | None = None,
+) -> str:
     if doc_kind == "thanks":
-        return (application.supervisor_name or "").strip() or (
-            (application.participant_full_name or "").strip() or application.applicant_full_name.strip()
-        )
+        supervisors = parse_supervisors(application.supervisor_name)
+        if supervisors:
+            idx = 0 if supervisor_index is None else max(0, min(supervisor_index, len(supervisors) - 1))
+            return supervisors[idx]
+        return (application.participant_full_name or "").strip() or application.applicant_full_name.strip()
     return (application.participant_full_name or "").strip() or application.applicant_full_name.strip()
 
 
@@ -30,6 +71,7 @@ def build_award_values(
     application,
     *,
     doc_kind: str = "diploma",
+    supervisor_index: int | None = None,
     recipient_name: str = "",
     recipient_age: str = "",
     result_text: str = "",
@@ -40,27 +82,27 @@ def build_award_values(
 ) -> dict[str, str]:
     """Собирает словарь полей для contests.documents.render_award_jpeg."""
     kind = doc_kind if doc_kind in DOCUMENT_TYPES else "diploma"
-    recipient = (recipient_name or default_recipient_name(application, kind)).strip()
+    recipient = (recipient_name or default_recipient_name(application, kind, supervisor_index=supervisor_index)).strip()
+
+    inst = (institution or "").strip()
+    if not inst:
+        parts = [p.strip() for p in (application.study_or_work_place, application.locality) if p and p.strip()]
+        inst = ", ".join(parts)
 
     if kind == "thanks":
         age = ""
-        inst = (institution or "").strip()
-        if not inst:
-            parts = [p.strip() for p in (application.study_or_work_place, application.locality) if p and p.strip()]
-            inst = ", ".join(parts)
         participant = (application.participant_full_name or application.applicant_full_name).strip()
-        work_label = "Участник: "
-        work_val = (work or f"{participant} — «{application.work_title}»").strip()
-        leaders_label = ""
-        leaders_val = ""
+        p_age = (application.participant_age_or_birth or "").strip()
+        participant_full = f"{participant}, {p_age}" if p_age else participant
+        leaders_label = "Участник: "
+        leaders_val = (leaders if leaders != "" else participant_full).strip()
+        work_label = "Работа: "
+        work_val = (work or (f"«{application.work_title}»" if application.work_title else "")).strip()
     else:
         age = (recipient_age or application.participant_age_or_birth or "").strip()
-        inst = (institution or "").strip()
-        if not inst:
-            parts = [p.strip() for p in (application.study_or_work_place, application.locality) if p and p.strip()]
-            inst = ", ".join(parts)
-        leaders_val = (leaders if leaders != "" else (application.supervisor_name or "")).strip()
-        leaders_label = "Руководители: " if "," in leaders_val else "Руководитель: "
+        supervisors = parse_supervisors(application.supervisor_name)
+        leaders_val = (leaders if leaders != "" else ", ".join(supervisors)).strip()
+        leaders_label = "Руководители: " if (len(supervisors) > 1 or "," in leaders_val or ";" in leaders_val) else "Руководитель: "
         work_label = "Работа: "
         work_val = (work or (f"«{application.work_title}»" if application.work_title else "")).strip()
 
@@ -91,6 +133,7 @@ def render_award_jpg(
     application,
     *,
     doc_kind: str = "diploma",
+    supervisor_index: int | None = None,
     recipient_name: str = "",
     recipient_age: str = "",
     result_text: str = "",
@@ -103,6 +146,7 @@ def render_award_jpg(
     values = build_award_values(
         application,
         doc_kind=doc_kind,
+        supervisor_index=supervisor_index,
         recipient_name=recipient_name,
         recipient_age=recipient_age,
         result_text=result_text,
@@ -149,10 +193,12 @@ def send_award_email(
     *,
     filename: str = "",
     doc_kind: str = "diploma",
+    supervisor_index: int | None = None,
     recipient_name: str = "",
     result_text: str = "",
+    extra_attachments: list[tuple[bytes, str]] | None = None,
 ) -> None:
-    """Отправляет готовый JPG наградного документа на e-mail заявителя."""
+    """Отправляет готовый JPG наградного документа (или комплект) на e-mail заявителя."""
     if not settings.EMAIL_ENABLED:
         raise RuntimeError("SMTP-почта не настроена в .env.")
     if not application.applicant_email:
@@ -160,7 +206,7 @@ def send_award_email(
 
     kind = doc_kind if doc_kind in DOC_TITLES else "diploma"
     title = DOC_TITLES[kind]
-    recipient = (recipient_name or default_recipient_name(application, kind)).strip()
+    recipient = (recipient_name or default_recipient_name(application, kind, supervisor_index=supervisor_index)).strip()
     result = (result_text or application.evaluation_result or "").strip()
 
     subject = f"{title} конкурса «{application.contest.title_ru}» — заявка {application.public_number}"
@@ -170,7 +216,7 @@ def send_award_email(
         f"Направляем вам наградной документ ({title.lower()}) по итогам конкурса «{application.contest.title_ru}».",
         f"Получатель: {recipient}",
     ]
-    if result and kind != "thanks":
+    if result and kind == "diploma":
         lines.append(f"Результат: {result}")
     if application.nomination:
         lines.append(f"Номинация: {application.nomination.name_ru}")
@@ -190,6 +236,8 @@ def send_award_email(
         to=[application.applicant_email],
     )
     message.attach(attach_name, jpg_bytes, "image/jpeg")
+    for extra_bytes, extra_name in (extra_attachments or ()):
+        message.attach(extra_name, extra_bytes, "image/jpeg")
     message.send(fail_silently=False)
 
     application.award_sent_at = timezone.now()

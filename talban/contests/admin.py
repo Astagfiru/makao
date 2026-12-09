@@ -25,6 +25,7 @@ from .awards import (
     DOC_TITLES,
     default_recipient_name,
     extract_docx_preview,
+    parse_supervisors,
     render_award_jpg,
     send_award_email,
 )
@@ -263,6 +264,18 @@ class ContestApplicationAdmin(admin.ModelAdmin):
 
     def _serialize_card(self, app: ContestApplication) -> dict[str, object]:
         kind = self._file_kind(app)
+        quick_base = reverse("admin:contests_contestapplication_award_quick", args=[app.pk])
+        award_base = reverse("admin:contests_contestapplication_award", args=[app.pk])
+        supervisors = [
+            {
+                "index": idx,
+                "name": sup_name,
+                "preview_url": f"{quick_base}?doc_kind=thanks&supervisor_index={idx}",
+                "download_url": f"{quick_base}?doc_kind=thanks&supervisor_index={idx}&download=1",
+                "edit_url": f"{award_base}?doc_kind=thanks&supervisor_index={idx}",
+            }
+            for idx, sup_name in enumerate(parse_supervisors(app.supervisor_name))
+        ]
         return {
             "obj": app,
             "file_kind": kind,
@@ -274,8 +287,9 @@ class ContestApplicationAdmin(admin.ModelAdmin):
                 else ""
             ),
             "evaluate_url": reverse("admin:contests_contestapplication_evaluate", args=[app.pk]),
-            "award_url": reverse("admin:contests_contestapplication_award", args=[app.pk]),
-            "award_quick_url": reverse("admin:contests_contestapplication_award_quick", args=[app.pk]),
+            "award_url": award_base,
+            "award_quick_url": quick_base,
+            "supervisors": supervisors,
             "recipient_default": default_recipient_name(app, "diploma"),
         }
 
@@ -447,6 +461,12 @@ class ContestApplicationAdmin(admin.ModelAdmin):
             return JsonResponse({"ok": False, "error": "Не удалось прочитать текст документа — скачайте оригинал."})
         return JsonResponse({"ok": True, "text": text or "(Документ пустой)"})
 
+    @staticmethod
+    def _parse_supervisor_index(raw: str | None) -> int | None:
+        if raw is not None and raw.strip().isdigit():
+            return int(raw.strip())
+        return None
+
     def award_quick(self, request: HttpRequest, application_id: int) -> HttpResponse:
         application = get_object_or_404(
             ContestApplication.objects.select_related("contest", "nomination"),
@@ -458,9 +478,16 @@ class ContestApplicationAdmin(admin.ModelAdmin):
             doc_kind = (request.POST.get("doc_kind") or "diploma").strip()
             if doc_kind not in DOC_TITLES:
                 doc_kind = "diploma"
-            jpg_bytes, filename = render_award_jpg(application, doc_kind=doc_kind)
+            sup_idx = self._parse_supervisor_index(request.POST.get("supervisor_index"))
+            jpg_bytes, filename = render_award_jpg(application, doc_kind=doc_kind, supervisor_index=sup_idx)
             try:
-                send_award_email(application, jpg_bytes, filename=filename, doc_kind=doc_kind)
+                send_award_email(
+                    application,
+                    jpg_bytes,
+                    filename=filename,
+                    doc_kind=doc_kind,
+                    supervisor_index=sup_idx,
+                )
             except Exception as exc:
                 return JsonResponse({"ok": False, "error": str(exc)}, status=400)
             return JsonResponse({
@@ -474,7 +501,8 @@ class ContestApplicationAdmin(admin.ModelAdmin):
         doc_kind = (request.GET.get("doc_kind") or "diploma").strip()
         if doc_kind not in DOC_TITLES:
             doc_kind = "diploma"
-        jpg_bytes, filename = render_award_jpg(application, doc_kind=doc_kind)
+        sup_idx = self._parse_supervisor_index(request.GET.get("supervisor_index"))
+        jpg_bytes, filename = render_award_jpg(application, doc_kind=doc_kind, supervisor_index=sup_idx)
         resp = HttpResponse(jpg_bytes, content_type="image/jpeg")
         disposition = "attachment" if request.GET.get("download") == "1" else "inline"
         fallback_name = f"{doc_kind}_{application.public_number}.jpg"
@@ -488,15 +516,25 @@ class ContestApplicationAdmin(admin.ModelAdmin):
             ContestApplication.objects.select_related("contest", "nomination"),
             pk=application_id,
         )
-        initial_kind = "thanks" if request.GET.get("doc_kind") == "thanks" else "diploma"
+        initial_kind = (request.GET.get("doc_kind") or "diploma").strip()
+        if initial_kind not in DOC_TITLES:
+            initial_kind = "diploma"
+        sup_idx = self._parse_supervisor_index(request.GET.get("supervisor_index"))
         inst_parts = [p.strip() for p in (application.study_or_work_place, application.locality) if p and p.strip()]
+        if initial_kind == "thanks":
+            participant = (application.participant_full_name or application.applicant_full_name).strip()
+            p_age = (application.participant_age_or_birth or "").strip()
+            leaders_val = f"{participant}, {p_age}" if p_age else participant
+        else:
+            leaders_val = ", ".join(parse_supervisors(application.supervisor_name))
+
         initial = {
             "doc_kind": initial_kind,
-            "recipient_name": default_recipient_name(application, initial_kind),
+            "recipient_name": default_recipient_name(application, initial_kind, supervisor_index=sup_idx),
             "recipient_age": "" if initial_kind == "thanks" else (application.participant_age_or_birth or ""),
-            "result_text": application.evaluation_result or ("1 место" if initial_kind == "diploma" else ""),
+            "result_text": application.evaluation_result if initial_kind == "diploma" else "",
             "institution": ", ".join(inst_parts),
-            "leaders": "" if initial_kind == "thanks" else (application.supervisor_name or ""),
+            "leaders": leaders_val,
             "work": f"«{application.work_title}»" if application.work_title else "",
             "location_year": f"Якутск, {timezone.localdate().year} г.",
         }
@@ -544,7 +582,11 @@ class ContestApplicationAdmin(admin.ModelAdmin):
         else:
             form = AwardDocumentForm(initial=initial)
 
-        preview_url = reverse("admin:contests_contestapplication_award_quick", args=[application.pk]) + f"?doc_kind={initial_kind}"
+        preview_url = (
+            reverse("admin:contests_contestapplication_award_quick", args=[application.pk])
+            + f"?doc_kind={initial_kind}"
+            + (f"&supervisor_index={sup_idx}" if sup_idx is not None else "")
+        )
         context = {
             **self.admin_site.each_context(request),
             "opts": self.model._meta,

@@ -120,27 +120,31 @@
       </div>
     </fieldset>
 
-    <fieldset class="contest-block" data-participant-block{% if form.applicant_type.value != "representative" %} hidden{% endif %}>
+    <fieldset class="contest-block" data-participant-block>
       <legend>{% t "contests.block2_title" %}</legend>
       <p class="contest-block__hint">{% t "contests.block2_hint" %}</p>
       <div class="contest-fields">
-        <label class="contest-field contest-field--wide{% if form.participant_full_name.errors %} is-invalid{% endif %}">
+        <label class="contest-field contest-field--wide{% if form.participant_full_name.errors %} is-invalid{% endif %}" data-child-only{% if form.applicant_type.value != "representative" %} hidden{% endif %}>
           <span>{% t "contests.field_participant_name" %} *</span>
           {{ form.participant_full_name }}
           {% if form.participant_full_name.errors %}<span class="field-error">{{ form.participant_full_name.errors.0 }}</span>{% endif %}
         </label>
         <label class="contest-field{% if form.participant_age_or_birth.errors %} is-invalid{% endif %}">
-          <span>{% t "contests.field_age_or_birth" %} *</span>
+          <span>{% t "contests.field_age_or_birth" %} <em data-age-required{% if form.applicant_type.value != "representative" %} hidden{% endif %}>*</em></span>
           {{ form.participant_age_or_birth }}
           <small>{% t "contests.hint_age" %}</small>
           {% if form.participant_age_or_birth.errors %}<span class="field-error">{{ form.participant_age_or_birth.errors.0 }}</span>{% endif %}
         </label>
-        <label class="contest-field{% if form.supervisor_name.errors %} is-invalid{% endif %}">
-          <span>{% t "contests.field_supervisor" %}</span>
-          {{ form.supervisor_name }}
+        <div class="contest-field{% if form.supervisor_name.errors %} is-invalid{% endif %}">
+          <label>
+            <span>{% t "contests.field_supervisor" %}</span>
+            {{ form.supervisor_name }}
+          </label>
+          <div class="contest-supervisors-extra" data-supervisors-list></div>
+          <button type="button" class="button button--quiet" style="margin-top: 6px; padding: 6px 10px; font-size: 13px;" data-add-supervisor hidden>{% t "contests.add_supervisor" %}</button>
           <small>{% t "contests.hint_supervisor" %}</small>
           {% if form.supervisor_name.errors %}<span class="field-error">{{ form.supervisor_name.errors.0 }}</span>{% endif %}
-        </label>
+        </div>
         <label class="contest-field contest-field--wide{% if form.study_or_work_place.errors %} is-invalid{% endif %}">
           <span>{% t "contests.field_study_place" %}</span>
           {{ form.study_or_work_place }}

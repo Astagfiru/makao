@@ -92,7 +92,7 @@ class ContestApplicationForm(forms.Form):
     participant_full_name = forms.CharField(max_length=200, required=False)
     participant_age_or_birth = forms.CharField(max_length=60, required=False)
     study_or_work_place = forms.CharField(max_length=255, required=False)
-    supervisor_name = forms.CharField(max_length=200, required=False)
+    supervisor_name = forms.CharField(max_length=500, required=False)
 
     contest_choice = forms.ChoiceField(required=True)
     work_title = forms.CharField(max_length=255)
@@ -177,6 +177,21 @@ class ContestApplicationForm(forms.Form):
             )
         return accepted
 
+    def clean_supervisor_name(self) -> str:
+        parts: list[str] = []
+        primary = (self.cleaned_data.get("supervisor_name") or "").strip()
+        if primary:
+            parts.append(primary)
+        if hasattr(self.data, "getlist"):
+            for extra in self.data.getlist("supervisor_extra"):
+                val = (extra or "").strip()
+                if val:
+                    parts.append(val)
+        combined = "; ".join(parts)
+        if len(combined) > 500:
+            raise ValidationError("Суммарная длина списка руководителей не должна превышать 500 символов.")
+        return combined
+
     def clean(self) -> dict[str, object]:
         cleaned = super().clean()
         applicant_type = cleaned.get("applicant_type")
@@ -187,9 +202,6 @@ class ContestApplicationForm(forms.Form):
                 self.add_error("participant_age_or_birth", "Укажите дату рождения или возраст участника.")
         else:
             cleaned["participant_full_name"] = ""
-            cleaned["participant_age_or_birth"] = ""
-            cleaned["study_or_work_place"] = ""
-            cleaned["supervisor_name"] = ""
 
         choice_raw = cleaned.get("contest_choice", "")
         if choice_raw:

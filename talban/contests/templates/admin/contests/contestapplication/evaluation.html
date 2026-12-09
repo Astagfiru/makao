@@ -51,6 +51,9 @@
     .eval-form textarea { resize: vertical; min-height: 54px; }
 
     .eval-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: auto; padding-top: 6px; }
+    .eval-docs { border-top: 1px solid var(--hairline-color, #eaecef); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .eval-doc-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font-size: 12px; }
+    .eval-doc-row__lbl { font-weight: 700; min-width: 92px; color: var(--body-fg, #222); }
     .ebtn { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 5px; border: 1px solid var(--border-color, #cbd5e1); background: var(--body-bg, #fff); color: var(--body-fg, #1f2937); font-size: 12px; font-weight: 600; text-decoration: none; cursor: pointer; }
     .ebtn:hover { border-color: var(--primary, #417690); }
     .ebtn--primary { background: var(--primary, #417690); border-color: var(--primary, #417690); color: #fff; }
@@ -228,17 +231,52 @@
                   </div>
                 </form>
 
+                <div class="eval-docs">
+                  <div class="eval-doc-row">
+                    <span class="eval-doc-row__lbl">Диплом:</span>
+                    <button type="button" class="ebtn" data-open-modal="image" data-nocache="1" data-src="{{ item.award_quick_url }}?doc_kind=diploma" data-title="Диплом — {{ item.recipient_default }}">Просмотр</button>
+                    <a class="ebtn" href="{{ item.award_quick_url }}?doc_kind=diploma&download=1">JPG</a>
+                    <a class="ebtn" href="{{ item.award_url }}?doc_kind=diploma">Настроить</a>
+                    {% if email_enabled and can_change %}
+                      <button type="button" class="ebtn ebtn--accent" data-send-award="{{ item.award_quick_url }}" data-doc-kind="diploma" data-email="{{ app.applicant_email }}">На e-mail</button>
+                    {% endif %}
+                  </div>
+
+                  <div class="eval-doc-row">
+                    <span class="eval-doc-row__lbl">Сертификат:</span>
+                    <button type="button" class="ebtn" data-open-modal="image" data-nocache="1" data-src="{{ item.award_quick_url }}?doc_kind=certificate" data-title="Сертификат — {{ item.recipient_default }}">Просмотр</button>
+                    <a class="ebtn" href="{{ item.award_quick_url }}?doc_kind=certificate&download=1">JPG</a>
+                    <a class="ebtn" href="{{ item.award_url }}?doc_kind=certificate">Настроить</a>
+                    {% if email_enabled and can_change %}
+                      <button type="button" class="ebtn ebtn--accent" data-send-award="{{ item.award_quick_url }}" data-doc-kind="certificate" data-email="{{ app.applicant_email }}">На e-mail</button>
+                    {% endif %}
+                  </div>
+
+                  {% if item.supervisors %}
+                    {% for sup in item.supervisors %}
+                      <div class="eval-doc-row">
+                        <span class="eval-doc-row__lbl" title="{{ sup.name }}">Благодарность{% if item.supervisors|length > 1 %} #{{ forloop.counter }}{% endif %}:</span>
+                        <button type="button" class="ebtn" data-open-modal="image" data-nocache="1" data-src="{{ sup.preview_url }}" data-title="Благодарность — {{ sup.name }}">Просмотр ({{ sup.name|truncatechars:22 }})</button>
+                        <a class="ebtn" href="{{ sup.download_url }}">JPG</a>
+                        <a class="ebtn" href="{{ sup.edit_url }}">Настроить</a>
+                        {% if email_enabled and can_change %}
+                          <button type="button" class="ebtn ebtn--accent" data-send-award="{{ item.award_quick_url }}" data-doc-kind="thanks" data-sup-idx="{{ sup.index }}" data-email="{{ app.applicant_email }}">На e-mail</button>
+                        {% endif %}
+                      </div>
+                    {% endfor %}
+                  {% else %}
+                    <div class="eval-doc-row">
+                      <span class="eval-doc-row__lbl">Благодарность:</span>
+                      <a class="ebtn" href="{{ item.award_url }}?doc_kind=thanks">Выписать руководителю</a>
+                    </div>
+                  {% endif %}
+                </div>
+
                 <div class="eval-actions">
-                  <button type="button" class="ebtn" data-open-modal="image" data-src="{{ item.award_quick_url }}" data-title="Грамота — {{ item.recipient_default }}">Посмотреть грамоту</button>
-                  <a class="ebtn" href="{{ item.award_quick_url }}?download=1">Скачать JPG</a>
-                  <a class="ebtn" href="{{ item.award_url }}">Настроить</a>
-                  {% if email_enabled and can_change %}
-                    <button type="button" class="ebtn ebtn--accent" data-send-award="{{ item.award_quick_url }}" data-email="{{ app.applicant_email }}">Отправить на e-mail</button>
-                  {% endif %}
                   {% if item.download_url %}
-                    <a class="ebtn" href="{{ item.download_url }}">Оригинал</a>
+                    <a class="ebtn" href="{{ item.download_url }}">Оригинал работы</a>
                   {% endif %}
-                  <a class="ebtn" href="{% url 'admin:contests_contestapplication_change' app.pk %}">Карточка</a>
+                  <a class="ebtn" href="{% url 'admin:contests_contestapplication_change' app.pk %}">Карточка заявки</a>
                 </div>
               </div>
             </article>
@@ -311,6 +349,9 @@
       if (kind === "image") {
         modalBody.innerHTML = "";
         var img = document.createElement("img");
+        if (trigger.getAttribute("data-nocache")) {
+          src += (src.indexOf("?") === -1 ? "?" : "&") + "_t=" + Date.now();
+        }
         img.src = src;
         img.alt = title;
         modalBody.appendChild(img);
@@ -341,15 +382,21 @@
     var sendBtn = e.target.closest("[data-send-award]");
     if (sendBtn) {
       var url = sendBtn.getAttribute("data-send-award");
+      var docKind = sendBtn.getAttribute("data-doc-kind") || "diploma";
+      var supIdx = sendBtn.getAttribute("data-sup-idx");
       var email = sendBtn.getAttribute("data-email");
-      if (!confirm("Отправить сформированный диплом (JPG) на " + email + "?")) return;
+      if (!confirm("Отправить документ (JPG) на " + email + "?")) return;
       sendBtn.disabled = true;
       var oldText = sendBtn.textContent;
       sendBtn.textContent = "Отправка…";
+      var bodyStr = "doc_kind=" + encodeURIComponent(docKind);
+      if (supIdx !== null && supIdx !== "") {
+        bodyStr += "&supervisor_index=" + encodeURIComponent(supIdx);
+      }
       fetch(url, {
         method: "POST",
         headers: { "X-CSRFToken": getCsrf(), "Content-Type": "application/x-www-form-urlencoded" },
-        body: "doc_kind=diploma",
+        body: bodyStr,
         credentials: "same-origin"
       })
         .then(function (r) {

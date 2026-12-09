@@ -127,25 +127,55 @@
     });
   });
 
-  /* Форма заявки на конкурс: переключатель статуса заявителя, маска +7 и блокировка отправки без согласия. */
+  /* Форма заявки на конкурс: переключатель статуса заявителя, маска +7, доп. руководители и блокировка без согласия. */
   document.querySelectorAll("[data-contest-form]").forEach(function (form) {
-    var participantBlock = form.querySelector("[data-participant-block]");
-    var participantRequired = participantBlock
-      ? participantBlock.querySelectorAll("[name='participant_full_name'], [name='participant_age_or_birth']")
-      : [];
+    var childOnlyFields = form.querySelectorAll("[data-child-only]");
+    var childRequiredInput = form.querySelector("[name='participant_full_name']");
+    var ageInput = form.querySelector("[name='participant_age_or_birth']");
+    var ageRequiredMark = form.querySelector("[data-age-required]");
     var typeRadios = form.querySelectorAll("input[name='applicant_type']");
     var consentBox = form.querySelector("[data-consent-required]");
     var submitBtn = form.querySelector("[data-contest-submit]");
     var phoneInput = form.querySelector("[data-phone-mask]");
+    var addSupBtn = form.querySelector("[data-add-supervisor]");
+    var supList = form.querySelector("[data-supervisors-list]");
 
     function syncParticipantBlock() {
       var checked = form.querySelector("input[name='applicant_type']:checked");
       var isRepresentative = checked && checked.value === "representative";
-      if (participantBlock) {
-        participantBlock.hidden = !isRepresentative;
-      }
-      participantRequired.forEach(function (input) {
-        input.required = isRepresentative;
+      childOnlyFields.forEach(function (el) { el.hidden = !isRepresentative; });
+      if (childRequiredInput) { childRequiredInput.required = isRepresentative; }
+      if (ageInput) { ageInput.required = isRepresentative; }
+      if (ageRequiredMark) { ageRequiredMark.hidden = !isRepresentative; }
+    }
+
+    if (addSupBtn && supList) {
+      addSupBtn.hidden = false;
+      addSupBtn.addEventListener("click", function () {
+        if (supList.children.length >= 5) { return; }
+        var row = document.createElement("div");
+        row.style.cssText = "display:flex;gap:6px;margin-top:6px;align-items:center;";
+        var inp = document.createElement("input");
+        inp.type = "text";
+        inp.name = "supervisor_extra";
+        inp.maxLength = 180;
+        inp.placeholder = "ФИО ещё одного руководителя";
+        inp.style.flex = "1";
+        var del = document.createElement("button");
+        del.type = "button";
+        del.className = "button button--quiet";
+        del.style.cssText = "padding:6px 10px;line-height:1;";
+        del.textContent = "×";
+        del.setAttribute("aria-label", "Удалить руководителя");
+        del.addEventListener("click", function () {
+          row.remove();
+          addSupBtn.hidden = supList.children.length >= 5;
+        });
+        row.appendChild(inp);
+        row.appendChild(del);
+        supList.appendChild(row);
+        inp.focus();
+        addSupBtn.hidden = supList.children.length >= 5;
       });
     }
 

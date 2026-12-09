@@ -120,7 +120,7 @@ class ContestApplication(models.Model):
     participant_full_name = models.CharField("ФИО ребёнка / участника", max_length=200, blank=True)
     participant_age_or_birth = models.CharField("Дата рождения или возраст", max_length=60, blank=True)
     study_or_work_place = models.CharField("Место учёбы или работы", max_length=255, blank=True)
-    supervisor_name = models.CharField("ФИО руководителя / учителя / воспитателя", max_length=200, blank=True)
+    supervisor_name = models.CharField("ФИО руководителя / руководителей", max_length=500, blank=True)
 
     work_title = models.CharField("Название творческой работы", max_length=255)
     work_file = models.FileField("Файл работы", storage=PrivateContestStorage(), upload_to=contest_work_path)
