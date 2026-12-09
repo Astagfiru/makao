@@ -179,4 +179,4 @@ class ConsentLogAdmin(admin.ModelAdmin):
         return False
 
     def has_delete_permission(self, request: HttpRequest, obj=None) -> bool:
-        return False
+        return bool(request.user and request.user.is_superuser)
