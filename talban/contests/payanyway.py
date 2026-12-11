@@ -44,6 +44,14 @@ def build_payment_fields(application: ContestApplication, *, site_url: str) -> d
     description = _clean_item_name(
         f"Оргвзнос за конкурс {application.contest.title_ru}, заявка {application.public_number}"
     )[:100]
+    signature = _md5(
+        mnt_id
+        + tx_id
+        + amount
+        + currency
+        + test_mode
+        + settings.PAYANYWAY_INTEGRITY_CODE
+    )
 
     base_url = site_url.rstrip("/")
     return {
@@ -53,6 +61,7 @@ def build_payment_fields(application: ContestApplication, *, site_url: str) -> d
         "MNT_CURRENCY_CODE": currency,
         "MNT_TEST_MODE": test_mode,
         "MNT_DESCRIPTION": description,
+        "MNT_SIGNATURE": signature,
         "MNT_SUCCESS_URL": f"{base_url}/konkursy/payanyway/success/",
         "MNT_FAIL_URL": f"{base_url}/konkursy/payanyway/fail/",
         "MNT_INPROGRESS_URL": f"{base_url}/konkursy/payanyway/success/",
