@@ -37,8 +37,19 @@ def set_language(request: HttpRequest, code: str) -> HttpResponse:
 
 @require_safe
 def robots_txt(request: HttpRequest) -> HttpResponse:
-    lines = ["User-agent: *", "Disallow: /admin/", "Disallow: /lang/", "Disallow: /poisk/", "Disallow: /ai/",
-             f"Sitemap: {settings.SITE_URL}/sitemap.xml", ""]
+    lines = [
+        "User-agent: *",
+        "Disallow: /admin/",
+        "Disallow: /lang/",
+        "Disallow: /poisk/",
+        "Disallow: /ai/",
+        "Disallow: /konkursy/oplata/",
+        "Disallow: /konkursy/zayavka-prinyata/",
+        "Disallow: /konkursy/payanyway/",
+        "Disallow: /konkursy/robokassa/",
+        f"Sitemap: {settings.SITE_URL}/sitemap.xml",
+        "",
+    ]
     return HttpResponse("\n".join(lines), content_type="text/plain; charset=utf-8")
 
 

@@ -1,7 +1,10 @@
 {% extends "base.html" %}
-{% load static ui %}
+{% load static ui seo_tags %}
 {% block title %}{% t "contests.title" %} | {{ seo_title_suffix }}{% endblock %}
 {% block description %}{% t "contests.description" %}{% endblock %}
+{% block og_title %}{% t "contests.title" %} | {{ seo_title_suffix }}{% endblock %}
+{% block og_description %}{% t "contests.description" %}{% endblock %}
+{% block structured_data %}{% breadcrumbs_ld "Главная" "/" "Конкурсы и олимпиады" "/konkursy/" %}{% endblock %}
 {% block content %}
 <header class="page-head">
   <nav class="crumbs" aria-label="{% t 'nav.home' %}"><a href="{% url 'articles:home' %}">{% t "nav.home" %}</a> ›</nav>
