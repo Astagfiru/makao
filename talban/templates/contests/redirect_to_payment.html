@@ -14,18 +14,18 @@
   <p><strong>Сумма к оплате:</strong> {{ summary.fee_display }} ₽ (НДС не облагается, НПД)</p>
 
   <div class="contest-success__pay">
-    <h2>Переходим на страницу оплаты Robokassa…</h2>
+    <h2>Переходим на страницу оплаты {{ pay_provider|default:"PayAnyWay" }}…</h2>
     <p>Если автоматический переход не сработал через пару секунд, нажмите кнопку ниже.</p>
-    {% if robokassa_is_test %}
-    <p><strong>Режим тестирования:</strong> включён тестовый режим оплаты Robokassa (<code>IsTest=1</code>), реальные деньги не списываются.</p>
+    {% if pay_is_test %}
+    <p><strong>Режим тестирования:</strong> включён тестовый режим оплаты, реальные деньги не списываются.</p>
     {% endif %}
-    <form id="robokassa-auto-form" method="post" action="{{ robokassa_url }}">
-      {% for name, value in robokassa_fields.items %}
+    <form id="payment-auto-form" method="post" action="{{ pay_url }}">
+      {% for name, value in pay_fields.items %}
       <input type="hidden" name="{{ name }}" value="{{ value }}">
       {% endfor %}
       <button class="button contest-submit" type="submit">Перейти к оплате — {{ summary.fee_display }} ₽</button>
     </form>
   </div>
 </section>
-<script nonce="{{ csp_nonce }}">document.getElementById("robokassa-auto-form").submit();</script>
+<script nonce="{{ csp_nonce }}">document.getElementById("payment-auto-form").submit();</script>
 {% endblock %}

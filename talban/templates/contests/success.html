@@ -18,15 +18,15 @@
     <h2>Оргвзнос уже оплачен</h2>
     <p>Оплата по заявке <strong>{{ summary.public_number }}</strong> подтверждена. Электронный чек ФНС «Мой налог» направлен на указанный в заявке e-mail.</p>
   </div>
-  {% elif robokassa_fields %}
+  {% elif pay_fields %}
   <div class="contest-success__pay">
-    <h2>Онлайн-оплата оргвзноса через Robokassa</h2>
-    <p>Для завершения участия оплатите организационный взнос банковской картой (Мир, Visa, Mastercard), через СБП, SberPay или T-Pay. После успешной оплаты чек ФНС «Мой налог» сформируется автоматически и поступит на ваш e-mail.</p>
-    {% if robokassa_is_test %}
-    <p><strong>Режим тестирования:</strong> включён тестовый режим оплаты Robokassa (`IsTest=1`), реальные деньги не списываются.</p>
+    <h2>Онлайн-оплата оргвзноса через {{ pay_provider|default:"PayAnyWay" }}</h2>
+    <p>Для завершения участия оплатите организационный взнос банковской картой (Мир, Visa, Mastercard), через СБП или pay-сервисы. После успешной оплаты чек ФНС «Мой налог» сформируется автоматически и поступит на ваш e-mail.</p>
+    {% if pay_is_test %}
+    <p><strong>Режим тестирования:</strong> включён тестовый режим оплаты, реальные деньги не списываются.</p>
     {% endif %}
-    <form method="post" action="{{ robokassa_url }}">
-      {% for name, value in robokassa_fields.items %}
+    <form method="post" action="{{ pay_url }}">
+      {% for name, value in pay_fields.items %}
       <input type="hidden" name="{{ name }}" value="{{ value }}">
       {% endfor %}
       <button class="button contest-submit" type="submit">Перейти к оплате — {{ summary.fee_display }} ₽</button>

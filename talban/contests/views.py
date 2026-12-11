@@ -18,9 +18,15 @@ from core.throttle import client_ip, client_network
 
 from .forms import ContestApplicationForm
 from .models import ConsentLog, Contest, ContestApplication
+from .payanyway import (
+    PAYANYWAY_PAY_URL,
+    build_payment_fields as build_payanyway_fields,
+    build_xml_response,
+    check_pay_signature,
+)
 from .robokassa import (
     ROBOKASSA_PAY_URL,
-    build_payment_fields,
+    build_payment_fields as build_robokassa_fields,
     check_result_signature,
     check_success_signature,
 )
@@ -53,19 +59,28 @@ def _take_submission_slot(request: HttpRequest) -> bool:
     return True
 
 
-def _robokassa_context(application: ContestApplication | None) -> dict[str, object]:
+def _payment_context(application: ContestApplication | None) -> dict[str, object]:
     if (
         application is None
         or application.payment_status != ContestApplication.STATUS_PENDING
         or application.fee_amount <= 0
-        or not settings.ROBOKASSA_ENABLED
     ):
         return {}
-    return {
-        "robokassa_url": ROBOKASSA_PAY_URL,
-        "robokassa_fields": build_payment_fields(application),
-        "robokassa_is_test": settings.ROBOKASSA_IS_TEST,
-    }
+    if settings.PAYANYWAY_ENABLED:
+        return {
+            "pay_url": PAYANYWAY_PAY_URL,
+            "pay_fields": build_payanyway_fields(application, site_url=settings.SITE_URL),
+            "pay_is_test": settings.PAYANYWAY_TEST_MODE,
+            "pay_provider": "PayAnyWay",
+        }
+    if settings.ROBOKASSA_ENABLED:
+        return {
+            "pay_url": ROBOKASSA_PAY_URL,
+            "pay_fields": build_robokassa_fields(application),
+            "pay_is_test": settings.ROBOKASSA_IS_TEST,
+            "pay_provider": "Robokassa",
+        }
+    return {}
 
 
 @never_cache
@@ -103,7 +118,11 @@ def contest_list(request: HttpRequest) -> HttpResponse:
                     work_title=data["work_title"].strip(),
                     work_file=uploaded,
                     original_filename=original_name,
-                    payment_method=ContestApplication.PAYMENT_ROBOKASSA,
+                    payment_method=(
+                        ContestApplication.PAYMENT_PAYANYWAY
+                        if settings.PAYANYWAY_ENABLED
+                        else ContestApplication.PAYMENT_ROBOKASSA
+                    ),
                     fee_amount=contest.fee,
                 )
                 ConsentLog.objects.create(
@@ -128,7 +147,7 @@ def contest_list(request: HttpRequest) -> HttpResponse:
                 "payment_method": application.payment_method,
                 "fee_display": f"{contest.fee:.0f}",
             }
-            if settings.ROBOKASSA_ENABLED and contest.fee > 0:
+            if (settings.PAYANYWAY_ENABLED or settings.ROBOKASSA_ENABLED) and contest.fee > 0:
                 return HttpResponseRedirect(reverse("contests:payment_redirect"))
             return HttpResponseRedirect(reverse("contests:success"))
     else:
@@ -163,13 +182,13 @@ def payment_redirect(request: HttpRequest) -> HttpResponse:
     if (
         application.payment_status != ContestApplication.STATUS_PENDING
         or application.fee_amount <= 0
-        or not settings.ROBOKASSA_ENABLED
+        or not (settings.PAYANYWAY_ENABLED or settings.ROBOKASSA_ENABLED)
     ):
         return HttpResponseRedirect(reverse("contests:success"))
     context: dict[str, object] = {
         "summary": summary,
         "application": application,
-        **_robokassa_context(application),
+        **_payment_context(application),
     }
     return render(request, "contests/redirect_to_payment.html", context)
 
@@ -187,10 +206,116 @@ def application_success(request: HttpRequest) -> HttpResponse:
     context: dict[str, object] = {
         "summary": summary,
         "application": application,
-        "robokassa_enabled": settings.ROBOKASSA_ENABLED,
+        "payment_enabled": settings.PAYANYWAY_ENABLED or settings.ROBOKASSA_ENABLED,
     }
-    context.update(_robokassa_context(application))
+    context.update(_payment_context(application))
     return render(request, "contests/success.html", context)
+
+
+@csrf_exempt
+@require_http_methods(["GET", "POST"])
+def payanyway_pay(request: HttpRequest) -> HttpResponse:
+    """Pay URL для Self.PayAnyWay: проверяет подпись, отмечает оплату и отдаёт XML с чеком НПД."""
+    params = request.POST if request.method == "POST" else request.GET
+    mnt_id = (params.get("MNT_ID") or "").strip()
+    tx_id = (params.get("MNT_TRANSACTION_ID") or "").strip()
+
+    if not settings.PAYANYWAY_ENABLED or not check_pay_signature(params):
+        logger.warning("PayAnyWay Pay URL: неверная подпись или выключен шлюз для tx=%s", tx_id)
+        return HttpResponse(
+            build_xml_response("500", mnt_id or settings.PAYANYWAY_MNT_ID, tx_id),
+            content_type="application/xml; charset=utf-8",
+        )
+
+    try:
+        paid_sum = Decimal((params.get("MNT_AMOUNT") or "").strip())
+    except InvalidOperation:
+        return HttpResponse(
+            build_xml_response("500", mnt_id, tx_id),
+            content_type="application/xml; charset=utf-8",
+        )
+
+    with transaction.atomic():
+        application = ContestApplication.objects.select_for_update().select_related("contest").filter(
+            public_number=tx_id
+        ).first()
+        if application is None:
+            return HttpResponse(
+                build_xml_response("500", mnt_id, tx_id),
+                content_type="application/xml; charset=utf-8",
+            )
+        if paid_sum != Decimal(f"{application.fee_amount:.2f}"):
+            logger.warning("PayAnyWay Pay URL: несовпадение суммы для %s", application.public_number)
+            return HttpResponse(
+                build_xml_response("500", mnt_id, tx_id),
+                content_type="application/xml; charset=utf-8",
+            )
+
+        if application.payment_status == ContestApplication.STATUS_PENDING:
+            application.payment_status = ContestApplication.STATUS_PAID
+            application.moy_nalog_receipt_issued = True
+            application.paid_at = timezone.now()
+            application.robokassa_payment_method = "PayAnyWay"
+            application.save(update_fields=[
+                "payment_status",
+                "moy_nalog_receipt_issued",
+                "paid_at",
+                "robokassa_payment_method",
+            ])
+            logger.info("Оплачена конкурсная заявка %s (PayAnyWay)", application.public_number)
+
+    return HttpResponse(
+        build_xml_response("200", mnt_id, tx_id, application=application),
+        content_type="application/xml; charset=utf-8",
+    )
+
+
+@never_cache
+@require_safe
+def payanyway_success(request: HttpRequest) -> HttpResponse:
+    """Страница возврата после успешной оплаты в PayAnyWay."""
+    tx_id = (request.GET.get("MNT_TRANSACTION_ID") or "").strip()
+    application = None
+    if tx_id:
+        application = ContestApplication.objects.select_related("contest", "nomination").filter(
+            public_number=tx_id
+        ).first()
+    if application is None:
+        summary = request.session.get(SESSION_SUCCESS_KEY) or {}
+        app_id = summary.get("application_id")
+        if app_id:
+            application = ContestApplication.objects.select_related("contest", "nomination").filter(pk=app_id).first()
+    return render(
+        request,
+        "contests/payment_success.html",
+        {
+            "application": application,
+            "pay_provider": "PayAnyWay",
+        },
+    )
+
+
+@never_cache
+@require_safe
+def payanyway_fail(request: HttpRequest) -> HttpResponse:
+    """Страница возврата при отказе или ошибке оплаты в PayAnyWay."""
+    summary = request.session.get(SESSION_SUCCESS_KEY) or {}
+    tx_id = (request.GET.get("MNT_TRANSACTION_ID") or "").strip()
+    application = None
+    if tx_id and summary.get("public_number") == tx_id:
+        application = ContestApplication.objects.select_related("contest", "nomination").filter(
+            public_number=tx_id
+        ).first()
+    elif summary.get("application_id"):
+        application = ContestApplication.objects.select_related("contest", "nomination").filter(
+            pk=summary["application_id"]
+        ).first()
+    context: dict[str, object] = {
+        "application": application,
+        "payment_enabled": settings.PAYANYWAY_ENABLED or settings.ROBOKASSA_ENABLED,
+    }
+    context.update(_payment_context(application))
+    return render(request, "contests/payment_fail.html", context)
 
 
 @csrf_exempt
@@ -299,9 +424,9 @@ def robokassa_fail(request: HttpRequest) -> HttpResponse:
 
     context: dict[str, object] = {
         "application": application,
-        "robokassa_enabled": settings.ROBOKASSA_ENABLED,
+        "payment_enabled": settings.PAYANYWAY_ENABLED or settings.ROBOKASSA_ENABLED,
     }
-    context.update(_robokassa_context(application))
+    context.update(_payment_context(application))
     return render(request, "contests/payment_fail.html", context)
 
 

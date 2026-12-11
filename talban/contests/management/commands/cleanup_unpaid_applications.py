@@ -32,7 +32,7 @@ class Command(BaseCommand):
 
         queryset = ContestApplication.objects.filter(
             payment_status=ContestApplication.STATUS_PENDING,
-            payment_method=ContestApplication.PAYMENT_ROBOKASSA,
+            payment_method__in=(ContestApplication.PAYMENT_PAYANYWAY, ContestApplication.PAYMENT_ROBOKASSA),
             fee_amount__gt=0,
             created_at__lt=cutoff,
         )

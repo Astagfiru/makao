@@ -18,12 +18,12 @@
   <div class="contest-success__pay">
     <h2>Платёж отменён или не прошёл</h2>
     <p>Ваша заявка и файл работы уже сохранены — повторно заполнять форму не нужно. Вы можете повторить попытку оплаты сейчас.</p>
-    {% if robokassa_fields %}
-      {% if robokassa_is_test %}
-      <p><strong>Режим тестирования:</strong> включён тестовый режим оплаты Robokassa (`IsTest=1`), реальные деньги не списываются.</p>
+    {% if pay_fields %}
+      {% if pay_is_test %}
+      <p><strong>Режим тестирования:</strong> включён тестовый режим оплаты, реальные деньги не списываются.</p>
       {% endif %}
-      <form method="post" action="{{ robokassa_url }}">
-        {% for name, value in robokassa_fields.items %}
+      <form method="post" action="{{ pay_url }}">
+        {% for name, value in pay_fields.items %}
         <input type="hidden" name="{{ name }}" value="{{ value }}">
         {% endfor %}
         <button class="button contest-submit" type="submit">Повторить оплату — {{ application.fee_amount|floatformat:0 }} ₽</button>

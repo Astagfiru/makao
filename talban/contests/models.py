@@ -78,11 +78,13 @@ class ContestApplication(models.Model):
         (APPLICANT_SELF, "Заявитель подаёт за себя (14 лет и старше)"),
     )
 
+    PAYMENT_PAYANYWAY = "payanyway"
     PAYMENT_ROBOKASSA = "robokassa"
     PAYMENT_TRANSFER = "transfer"
     PAYMENT_CASH_YAKUTSK = "cash_yakutsk"
     PAYMENT_METHOD_CHOICES = (
-        (PAYMENT_ROBOKASSA, "Онлайн-оплата через Robokassa с чеком «Мой налог»"),
+        (PAYMENT_PAYANYWAY, "Онлайн-оплата через PayAnyWay с чеком «Мой налог»"),
+        (PAYMENT_ROBOKASSA, "Онлайн-оплата через Robokassa (архивный способ)"),
         (PAYMENT_TRANSFER, "Перевод / безналичная оплата (архивный способ)"),
         (PAYMENT_CASH_YAKUTSK, "Оплата лично в г. Якутске (архивный способ)"),
     )
@@ -129,7 +131,7 @@ class ContestApplication(models.Model):
         "Способ внесения оргвзноса",
         max_length=20,
         choices=PAYMENT_METHOD_CHOICES,
-        default=PAYMENT_ROBOKASSA,
+        default=PAYMENT_PAYANYWAY,
     )
     fee_amount = models.DecimalField("Сумма оргвзноса, руб.", max_digits=8, decimal_places=2, default=0)
     payment_status = models.CharField(
