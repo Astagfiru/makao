@@ -29,7 +29,7 @@ def _safe_eq(expected: str, provided: str) -> bool:
 
 
 def _clean_item_name(text: str) -> str:
-    cleaned = re.sub(r'["<>\\]+', " ", text or "")
+    cleaned = re.sub(r'["\'<>\\&$#/«»]+', " ", text or "")
     cleaned = cleaned.replace("]]>", " ")
     return re.sub(r"\s+", " ", cleaned).strip()[:120]
 
@@ -40,10 +40,9 @@ def build_payment_fields(application: ContestApplication, *, site_url: str) -> d
     tx_id = application.public_number
     amount = f"{application.fee_amount:.2f}"
     currency = "RUB"
-    subscriber_id = (application.applicant_email or "").strip()
     test_mode = "1" if settings.PAYANYWAY_TEST_MODE else "0"
     description = _clean_item_name(
-        f"Оргвзнос за конкурс «{application.contest.title_ru}», заявка {application.public_number}"
+        f"Оргвзнос за конкурс {application.contest.title_ru}, заявка {application.public_number}"
     )[:100]
 
     base_url = site_url.rstrip("/")
@@ -52,7 +51,6 @@ def build_payment_fields(application: ContestApplication, *, site_url: str) -> d
         "MNT_TRANSACTION_ID": tx_id,
         "MNT_AMOUNT": amount,
         "MNT_CURRENCY_CODE": currency,
-        "MNT_SUBSCRIBER_ID": subscriber_id,
         "MNT_TEST_MODE": test_mode,
         "MNT_DESCRIPTION": description,
         "MNT_SUCCESS_URL": f"{base_url}/konkursy/payanyway/success/",
@@ -62,30 +60,68 @@ def build_payment_fields(application: ContestApplication, *, site_url: str) -> d
     }
 
 
-def check_pay_signature(params) -> bool:
-    """Проверяет подпись MNT_SIGNATURE входящего запроса Pay URL от PayAnyWay."""
+def match_pay_signature(params) -> str | None:
+    """Проверяет MNT_SIGNATURE входящего Pay/Check URL и возвращает имя совпавшего варианта (или None)."""
+    code = settings.PAYANYWAY_INTEGRITY_CODE
     mnt_id = (params.get("MNT_ID") or "").strip()
-    if not mnt_id or mnt_id != settings.PAYANYWAY_MNT_ID:
-        return False
     tx_id = params.get("MNT_TRANSACTION_ID") or ""
+    provided = (params.get("MNT_SIGNATURE") or "").strip()
+    if not code or not mnt_id or mnt_id != settings.PAYANYWAY_MNT_ID or not tx_id or not provided:
+        return None
+
+    cmd = params.get("MNT_COMMAND") or ""
     op_id = params.get("MNT_OPERATION_ID") or ""
     amount = params.get("MNT_AMOUNT") or ""
     currency = params.get("MNT_CURRENCY_CODE") or ""
-    subscriber_id = params.get("MNT_SUBSCRIBER_ID") or ""
-    test_mode = params.get("MNT_TEST_MODE") or ""
-    provided = params.get("MNT_SIGNATURE") or ""
+    raw_sub = params.get("MNT_SUBSCRIBER_ID") or ""
+    raw_tm = params.get("MNT_TEST_MODE")
+    cfg_tm = "1" if settings.PAYANYWAY_TEST_MODE else "0"
 
-    expected = _md5(
-        mnt_id
-        + tx_id
-        + op_id
-        + amount
-        + currency
-        + subscriber_id
-        + test_mode
-        + settings.PAYANYWAY_INTEGRITY_CODE
-    )
-    return _safe_eq(expected, provided)
+    tm_candidates: list[tuple[str, str]] = []
+    if raw_tm is not None:
+        tm_candidates.append((f"tm={raw_tm!r}", raw_tm))
+        if raw_tm == "":
+            tm_candidates.append((f"tm=cfg({cfg_tm})", cfg_tm))
+    else:
+        # PayAnyWay / Moneta в боевом режиме может опускать MNT_TEST_MODE в параметрах, но включать "0" в хеш
+        tm_candidates.append((f"tm=cfg({cfg_tm})", cfg_tm))
+        tm_candidates.append(("tm=''", ""))
+
+    sub_candidates: list[tuple[str, str]] = [("sub=raw", raw_sub)]
+    if raw_sub:
+        sub_candidates.append(("sub=''", ""))
+
+    cmd_candidates: list[tuple[str, str]] = [("cmd=raw", cmd)]
+    if cmd:
+        cmd_candidates.append(("cmd=''", ""))
+
+    algos = [("md5", _md5)]
+    if len(provided) == 64:
+        algos.append(("sha256", lambda s: hashlib.sha256(s.encode("utf-8")).hexdigest()))
+
+    for algo_name, hasher in algos:
+        for cmd_label, cmd_val in cmd_candidates:
+            for sub_label, sub_val in sub_candidates:
+                for tm_label, tm_val in tm_candidates:
+                    expected = hasher(
+                        cmd_val
+                        + mnt_id
+                        + tx_id
+                        + op_id
+                        + amount
+                        + currency
+                        + sub_val
+                        + tm_val
+                        + code
+                    )
+                    if _safe_eq(expected, provided):
+                        return f"{algo_name}({cmd_label},{sub_label},{tm_label})"
+    return None
+
+
+def check_pay_signature(params) -> bool:
+    """Проверяет подпись MNT_SIGNATURE входящего запроса Pay URL от PayAnyWay."""
+    return match_pay_signature(params) is not None
 
 
 def build_xml_response(
@@ -117,13 +153,15 @@ def build_xml_response(
             ensure_ascii=False,
             separators=(",", ":"),
         )
-        customer_email = (application.applicant_email or "").strip().replace("]]>", "")
-        attributes_xml = (
-            "<MNT_ATTRIBUTES>"
-            f"<ATTRIBUTE><KEY>INVENTORY</KEY><VALUE><![CDATA[{inventory}]]></VALUE></ATTRIBUTE>"
-            f"<ATTRIBUTE><KEY>CUSTOMER</KEY><VALUE><![CDATA[{customer_email}]]></VALUE></ATTRIBUTE>"
-            "</MNT_ATTRIBUTES>"
-        )
+        customer_email = (application.applicant_email or "").strip()
+        attr_parts = [
+            f"<ATTRIBUTE><KEY>INVENTORY</KEY><VALUE>{escape(inventory)}</VALUE></ATTRIBUTE>",
+        ]
+        if customer_email:
+            attr_parts.append(
+                f"<ATTRIBUTE><KEY>CUSTOMER</KEY><VALUE>{escape(customer_email)}</VALUE></ATTRIBUTE>"
+            )
+        attributes_xml = "<MNT_ATTRIBUTES>" + "".join(attr_parts) + "</MNT_ATTRIBUTES>"
 
     return (
         '<?xml version="1.0" encoding="UTF-8"?>'

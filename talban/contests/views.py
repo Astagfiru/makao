@@ -1,4 +1,5 @@
 import hashlib
+import json
 import logging
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -22,7 +23,7 @@ from .payanyway import (
     PAYANYWAY_PAY_URL,
     build_payment_fields as build_payanyway_fields,
     build_xml_response,
-    check_pay_signature,
+    match_pay_signature,
 )
 from .robokassa import (
     ROBOKASSA_PAY_URL,
@@ -167,7 +168,7 @@ def contest_list(request: HttpRequest) -> HttpResponse:
 @never_cache
 @require_safe
 def payment_redirect(request: HttpRequest) -> HttpResponse:
-    """Промежуточная страница с авто-отправкой POST-формы на шлюз Robokassa."""
+    """Промежуточная страница с авто-отправкой POST-формы на платёжный шлюз."""
     summary = request.session.get(SESSION_SUCCESS_KEY)
     if not summary:
         return HttpResponseRedirect(reverse("contests:list"))
@@ -212,24 +213,87 @@ def application_success(request: HttpRequest) -> HttpResponse:
     return render(request, "contests/success.html", context)
 
 
+def _extract_payanyway_params(request: HttpRequest) -> dict[str, str]:
+    """Собирает параметры PayAnyWay из query string, POST-формы и JSON-тела (если есть)."""
+    params: dict[str, str] = {}
+    for k, v in request.GET.items():
+        params[k] = v
+    for k, v in request.POST.items():
+        params[k] = v
+    content_type = (request.META.get("CONTENT_TYPE") or "").lower()
+    if content_type.startswith("application/json") and request.body:
+        try:
+            body_json = json.loads(request.body.decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            body_json = None
+        if isinstance(body_json, dict):
+            for k, v in body_json.items():
+                params[str(k)] = "" if v is None else str(v)
+    return params
+
+
 @csrf_exempt
 @require_http_methods(["GET", "POST"])
 def payanyway_pay(request: HttpRequest) -> HttpResponse:
     """Pay URL для Self.PayAnyWay: проверяет подпись, отмечает оплату и отдаёт XML с чеком НПД."""
-    params = request.POST if request.method == "POST" else request.GET
+    params = _extract_payanyway_params(request)
+    if not params:
+        # Health-check / проверка доступности Pay URL из кабинета PayAnyWay
+        return HttpResponse("OK", content_type="text/plain; charset=utf-8")
+
     mnt_id = (params.get("MNT_ID") or "").strip()
     tx_id = (params.get("MNT_TRANSACTION_ID") or "").strip()
+    cmd = (params.get("MNT_COMMAND") or "").strip().upper()
+    op_id = (params.get("MNT_OPERATION_ID") or "").strip()
 
-    if not settings.PAYANYWAY_ENABLED or not check_pay_signature(params):
-        logger.warning("PayAnyWay Pay URL: неверная подпись или выключен шлюз для tx=%s", tx_id)
+    sig_variant = match_pay_signature(params) if settings.PAYANYWAY_ENABLED else None
+    if sig_variant is None:
+        provided = (params.get("MNT_SIGNATURE") or "").strip()
+        logger.warning(
+            "PayAnyWay Pay URL: неверная подпись или выключен шлюз "
+            "(enabled=%s method=%s keys=%s mnt_id=%s tx=%s op=%s amount=%s cur=%s tm=%r cmd=%r has_sub=%s sig_len=%d sig_head=%s)",
+            settings.PAYANYWAY_ENABLED,
+            request.method,
+            sorted(params.keys()),
+            mnt_id,
+            tx_id,
+            op_id,
+            params.get("MNT_AMOUNT", ""),
+            params.get("MNT_CURRENCY_CODE", ""),
+            params.get("MNT_TEST_MODE"),
+            params.get("MNT_COMMAND"),
+            bool(params.get("MNT_SUBSCRIBER_ID")),
+            len(provided),
+            provided[:8],
+        )
         return HttpResponse(
             build_xml_response("500", mnt_id or settings.PAYANYWAY_MNT_ID, tx_id),
+            content_type="application/xml; charset=utf-8",
+        )
+
+    if cmd == "CHECK":
+        application = ContestApplication.objects.select_related("contest").filter(public_number=tx_id).first()
+        if application is None:
+            return HttpResponse(
+                build_xml_response("500", mnt_id, tx_id),
+                content_type="application/xml; charset=utf-8",
+            )
+        code = "200" if application.payment_status == ContestApplication.STATUS_PAID else "402"
+        logger.info("PayAnyWay Check URL (%s): tx=%s -> %s", sig_variant, tx_id, code)
+        return HttpResponse(
+            build_xml_response(
+                code,
+                mnt_id,
+                tx_id,
+                application=application if code == "200" else None,
+            ),
             content_type="application/xml; charset=utf-8",
         )
 
     try:
         paid_sum = Decimal((params.get("MNT_AMOUNT") or "").strip())
     except InvalidOperation:
+        logger.warning("PayAnyWay Pay URL: некорректная сумма %r для tx=%s", params.get("MNT_AMOUNT"), tx_id)
         return HttpResponse(
             build_xml_response("500", mnt_id, tx_id),
             content_type="application/xml; charset=utf-8",
@@ -240,12 +304,18 @@ def payanyway_pay(request: HttpRequest) -> HttpResponse:
             public_number=tx_id
         ).first()
         if application is None:
+            logger.warning("PayAnyWay Pay URL: заявка %s не найдена", tx_id)
             return HttpResponse(
                 build_xml_response("500", mnt_id, tx_id),
                 content_type="application/xml; charset=utf-8",
             )
         if paid_sum != Decimal(f"{application.fee_amount:.2f}"):
-            logger.warning("PayAnyWay Pay URL: несовпадение суммы для %s", application.public_number)
+            logger.warning(
+                "PayAnyWay Pay URL: несовпадение суммы для %s (пришло %s, ожидалось %.2f)",
+                application.public_number,
+                paid_sum,
+                application.fee_amount,
+            )
             return HttpResponse(
                 build_xml_response("500", mnt_id, tx_id),
                 content_type="application/xml; charset=utf-8",
@@ -262,7 +332,19 @@ def payanyway_pay(request: HttpRequest) -> HttpResponse:
                 "paid_at",
                 "robokassa_payment_method",
             ])
-            logger.info("Оплачена конкурсная заявка %s (PayAnyWay)", application.public_number)
+            logger.info(
+                "Оплачена конкурсная заявка %s (PayAnyWay, op=%s, sig=%s)",
+                application.public_number,
+                op_id,
+                sig_variant,
+            )
+        else:
+            logger.info(
+                "PayAnyWay Pay URL: повторное уведомление для уже оплаченной %s (op=%s, sig=%s)",
+                application.public_number,
+                op_id,
+                sig_variant,
+            )
 
     return HttpResponse(
         build_xml_response("200", mnt_id, tx_id, application=application),
