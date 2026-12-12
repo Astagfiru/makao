@@ -9,7 +9,7 @@ VIDEO_FRAME_HOSTS = "https://www.youtube-nocookie.com https://rutube.ru https://
 CSP_TEMPLATE = (
     "default-src 'self'; script-src 'self' 'nonce-{nonce}'; style-src 'self'; img-src 'self' data:; "
     "media-src 'self'; font-src 'self'; connect-src 'self'; frame-src " + VIDEO_FRAME_HOSTS + "; "
-    "form-action 'self' https://www.payanyway.ru https://moneta.ru https://auth.robokassa.ru; base-uri 'self'; frame-ancestors 'none'; object-src 'none'"
+    "form-action 'self' https://www.payanyway.ru https://moneta.ru; base-uri 'self'; frame-ancestors 'none'; object-src 'none'"
 )
 PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 ADMIN_PREFIXES = ("/admin/", "/ckeditor5/")
