@@ -34,7 +34,7 @@ from .robokassa import (
 
 logger = logging.getLogger(__name__)
 
-APPLICATION_RATE_LIMIT = 10
+APPLICATION_RATE_LIMIT = 40
 APPLICATION_RATE_WINDOW = 3600
 SESSION_SUCCESS_KEY = "last_contest_application"
 
