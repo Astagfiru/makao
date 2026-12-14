@@ -148,6 +148,30 @@ def local_fallback_format(
     )
 
 
+def _strip_json_fences(raw: str) -> str:
+    text = raw.strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:json)?\s*", "", text, flags=re.I)
+        text = re.sub(r"\s*```$", "", text)
+    return text.strip()
+
+
+def _active_providers() -> list[dict]:
+    if getattr(settings, "DEEPSEEK_API_KEY", ""):
+        return [
+            {
+                "name": "deepseek",
+                "url": settings.DEEPSEEK_API_URL,
+                "key": settings.DEEPSEEK_API_KEY,
+                "model": settings.DEEPSEEK_MODEL,
+            }
+        ] + list(getattr(settings, "AI_PROVIDERS", []))
+    providers = list(getattr(settings, "DEEPSEEK_PROVIDERS", []))
+    if providers:
+        return providers
+    return list(getattr(settings, "AI_PROVIDERS", []))
+
+
 def structure_and_moderate(
     *,
     raw_text: str,
@@ -157,7 +181,8 @@ def structure_and_moderate(
     images: list[dict[str, str]] | None = None,
 ) -> DeepSeekResult:
     images = images or []
-    if not settings.DEEPSEEK_ENABLED:
+    providers = _active_providers()
+    if not settings.DEEPSEEK_ENABLED or not providers:
         return local_fallback_format(
             raw_text=raw_text,
             title_hint=title_hint,
@@ -172,34 +197,63 @@ def structure_and_moderate(
         f"Placeholders: {', '.join(placeholders) if placeholders else 'none'}\n"
         f"Text:\n{normalized}"
     )
-    payload = {
-        "model": settings.DEEPSEEK_MODEL,
-        "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": user_prompt},
-        ],
-        "response_format": {"type": "json_object"},
-        "temperature": 0.1,
-        "max_tokens": 4000,
-    }
-    body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-    request = Request(
-        settings.DEEPSEEK_API_URL,
-        data=body,
-        headers={
-            "Authorization": f"Bearer {settings.DEEPSEEK_API_KEY}",
-            "Content-Type": "application/json; charset=utf-8",
-            "Accept": "application/json",
-        },
-        method="POST",
-    )
-    try:
-        with urlopen(request, timeout=settings.DEEPSEEK_TIMEOUT) as response:
-            raw_resp = response.read(2 * 1024 * 1024)
-    except HTTPError as exc:
-        if exc.code in {429, 500, 502, 503, 504}:
-            raise DeepSeekTransientError(f"DeepSeek HTTP {exc.code}") from None
-        logger.warning("DeepSeek non-retryable HTTP %s", exc.code)
+
+    last_transient = False
+    parsed = None
+    tokens_used = 0
+
+    for provider in providers:
+        payload = {
+            "model": provider["model"],
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": user_prompt},
+            ],
+            "response_format": {"type": "json_object"},
+            "temperature": 0.1,
+            "max_tokens": 4000,
+        }
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        request = Request(
+            provider["url"],
+            data=body,
+            headers={
+                "Authorization": f"Bearer {provider['key']}",
+                "Content-Type": "application/json; charset=utf-8",
+                "Accept": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urlopen(request, timeout=settings.DEEPSEEK_TIMEOUT) as response:
+                raw_resp = response.read(2 * 1024 * 1024)
+        except HTTPError as exc:
+            logger.warning("DeepSeek provider %s returned HTTP %s", provider.get("name"), exc.code)
+            if exc.code in {429, 500, 502, 503, 504}:
+                last_transient = True
+            continue
+        except (URLError, TimeoutError, OSError):
+            logger.warning("DeepSeek provider %s network timeout", provider.get("name"))
+            last_transient = True
+            continue
+
+        try:
+            data = json.loads(raw_resp.decode("utf-8"))
+            content = _strip_json_fences(data["choices"][0]["message"]["content"])
+            usage = data.get("usage") or {}
+            tokens_used = int(usage.get("total_tokens") or 0)
+            parsed = json.loads(content)
+            if isinstance(parsed, dict):
+                break
+            parsed = None
+        except (KeyError, IndexError, TypeError, ValueError, json.JSONDecodeError):
+            logger.warning("DeepSeek provider %s returned invalid JSON", provider.get("name"))
+            last_transient = True
+            continue
+
+    if parsed is None:
+        if last_transient:
+            raise DeepSeekTransientError("All DeepSeek providers failed temporarily")
         return local_fallback_format(
             raw_text=raw_text,
             title_hint=title_hint,
@@ -208,17 +262,6 @@ def structure_and_moderate(
             moderation_status="review",
             moderation_reason="Автоформатирование ИИ недоступно; требуется проверка редактора.",
         )
-    except (URLError, TimeoutError, OSError):
-        raise DeepSeekTransientError("DeepSeek network timeout") from None
-
-    try:
-        data = json.loads(raw_resp.decode("utf-8"))
-        content = data["choices"][0]["message"]["content"].strip()
-        usage = data.get("usage") or {}
-        tokens_used = int(usage.get("total_tokens") or 0)
-        parsed = json.loads(content)
-    except (KeyError, IndexError, TypeError, ValueError, json.JSONDecodeError):
-        raise DeepSeekTransientError("DeepSeek returned invalid or empty JSON") from None
 
     mod = str(parsed.get("mod", "review")).lower()
     if mod not in {"ok", "review", "reject"}:

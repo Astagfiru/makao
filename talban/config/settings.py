@@ -336,7 +336,12 @@ DEEPSEEK_API_URL = os.getenv("DEEPSEEK_API_URL", "https://api.deepseek.com/chat/
 DEEPSEEK_MODEL = os.getenv("DEEPSEEK_MODEL", "deepseek-chat").strip()
 DEEPSEEK_TIMEOUT = int(os.getenv("DEEPSEEK_TIMEOUT", "60"))
 DEEPSEEK_MAX_INPUT_CHARS = int(os.getenv("DEEPSEEK_MAX_INPUT_CHARS", "24000"))
-DEEPSEEK_ENABLED = bool(DEEPSEEK_API_KEY)
+DEEPSEEK_PROVIDERS = (
+    [{"name": "deepseek", "url": DEEPSEEK_API_URL, "key": DEEPSEEK_API_KEY, "model": DEEPSEEK_MODEL}]
+    if DEEPSEEK_API_KEY
+    else []
+) + list(AI_PROVIDERS)
+DEEPSEEK_ENABLED = bool(DEEPSEEK_PROVIDERS)
 
 # --- Визуальный редактор статей в админке (CKEditor 5) ----------------------------------------
 
