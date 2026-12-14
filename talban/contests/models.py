@@ -177,6 +177,7 @@ class ContestApplication(models.Model):
             ("queued", "Ожидает отправки"),
             ("sending", "Отправляется"),
             ("sent", "Отправлен"),
+            ("manual", "Отправлялось вручную; состав комплекта не фиксировался"),
             ("review", "Нужна проверка"),
         ],
         blank=True,

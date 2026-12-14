@@ -243,7 +243,11 @@ def send_award_email(
     message.send(fail_silently=False)
 
     application.award_sent_at = timezone.now()
-    application.save(update_fields=["award_sent_at"])
+    update_fields = ["award_sent_at"]
+    if not application.award_package_status and not application.award_package_sent_at:
+        application.award_package_status = "manual"
+        update_fields.append("award_package_status")
+    application.save(update_fields=update_fields)
 
 
 def send_award_package_email(application, *, correction_notice: str = "") -> None:
