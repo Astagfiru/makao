@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Не удалось открыть оплату | {{ seo_title_suffix }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block content %}
+<header class="page-head">
+  <nav class="crumbs" aria-label="Главная"><a href="{% url 'articles:home' %}">Главная</a> › <a href="{% url 'contests:list' %}">{% t "contests.title" %}</a> ›</nav>
+  <h1 class="page-title">Заявка сохранена</h1>
+</header>
+<section class="contest-success" lang="ru">
+  <p class="contest-success__number">Номер заявки: <strong>{{ application.public_number }}</strong></p>
+  <div class="contest-success__pay">
+    <h2>Ссылка на оплату пока не создана</h2>
+    <p>Не отправляйте форму повторно. Нажмите кнопку ниже, чтобы попробовать создать ссылку ещё раз.</p>
+    <a class="button contest-submit" href="{% url 'contests:payment_redirect' %}">Повторить переход к оплате</a>
+  </div>
+</section>
+{% endblock %}

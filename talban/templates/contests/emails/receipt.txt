@@ -1,0 +1,12 @@
+Чек по конкурсной заявке {{ application.public_number }} — {{ brand_name }}
+
+Здравствуйте, {{ application.applicant_full_name }}!
+
+Оплата по заявке {{ application.public_number }} на сумму {{ application.fee_amount }} ₽ получена. Чек зарегистрирован в ФНС через «Мой налог».
+
+Открыть чек: {{ receipt_url }}
+
+Сохраните это письмо. Если ссылка не открывается, ответьте на это письмо и укажите номер заявки.
+
+Команда сайта «{{ brand_name }}»
+{{ site_url }} — {{ brand_tagline }}

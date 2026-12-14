@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    @media screen and (max-width: 480px) {
+      .email-shell { border-radius: 0 !important; }
+      .email-header, .email-content { padding-left: 18px !important; padding-right: 18px !important; }
+      .email-title { font-size: 23px !important; }
+    }
+  </style>
+</head>
+<body style="margin:0;padding:0;background:#f2f6f7;font-family:Arial,Helvetica,sans-serif;color:#172321;">
+  <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;background:#f2f6f7;">
+    <tr><td align="center" style="padding:0;">
+      <table class="email-shell" role="presentation" width="640" border="0" cellpadding="0" cellspacing="0" style="width:100%;max-width:640px;border:1px solid #dfe7e5;background:#ffffff;border-collapse:separate;border-spacing:0;">
+        <tr><td class="email-header" style="padding:22px 22px 20px;background:#15221d;color:#ffffff;border-bottom:5px solid #7cc7f2;">
+          <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
+            <tr>
+              <td width="52" valign="middle" style="width:52px;padding:0 12px 0 0;">
+                <a href="{{ site_url }}/" style="text-decoration:none;"><img src="{{ logo_url }}" width="44" height="44" alt="{{ brand_name }}" style="display:block;width:44px;height:44px;border:0;"></a>
+              </td>
+              <td valign="middle" style="padding:0;">
+                <div style="font-size:20px;line-height:1.2;font-weight:bold;color:#ffffff;">{{ brand_name }}</div>
+                <div style="margin-top:4px;font-size:13px;line-height:1.4;color:#c9e6f4;">{{ brand_tagline }}</div>
+              </td>
+            </tr>
+          </table>
+          <h1 class="email-title" style="margin:20px 0 0;font-size:25px;line-height:1.25;color:#ffffff;">Заявка принята</h1>
+        </td></tr>
+        <tr><td class="email-content" style="padding:22px 22px 26px;">
+          <p style="margin:0 0 18px;font-size:16px;line-height:1.6;">Здравствуйте, {{ application.applicant_full_name }}! Мы получили вашу заявку на конкурс <strong>«{{ contest_title }}»</strong>.</p>
+          <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:0 0 22px;background:#eaf6fb;border-left:4px solid #3184a0;">
+            <tr><td style="padding:14px 16px;">
+              <div style="font-size:12px;line-height:1.5;color:#526460;">Регистрационный номер</div>
+              <div style="margin-top:3px;font-size:21px;line-height:1.35;font-weight:bold;letter-spacing:.3px;word-wrap:break-word;">{{ application.public_number }}</div>
+              <div style="margin-top:10px;font-size:14px;line-height:1.5;"><strong>Статус:</strong> {{ payment_status_text }}</div>
+            </td></tr>
+          </table>
+          <h2 style="margin:0 0 8px;font-size:18px;line-height:1.4;color:#172321;">Данные заявки</h2>
+          <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:14px;line-height:1.5;table-layout:fixed;">
+            <tr><td style="padding:10px 0;border-bottom:1px solid #e6ecea;word-wrap:break-word;"><div style="font-size:12px;color:#526460;">Конкурс</div><div style="padding-top:2px;font-size:15px;font-weight:bold;word-wrap:break-word;">{{ contest_title }}</div></td></tr>
+            <tr><td style="padding:10px 0;border-bottom:1px solid #e6ecea;word-wrap:break-word;"><div style="font-size:12px;color:#526460;">Номинация</div><div style="padding-top:2px;font-size:15px;word-wrap:break-word;">{{ nomination_title }}</div></td></tr>
+            <tr><td style="padding:10px 0;border-bottom:1px solid #e6ecea;word-wrap:break-word;"><div style="font-size:12px;color:#526460;">Заявитель</div><div style="padding-top:2px;font-size:15px;word-wrap:break-word;">{{ application.applicant_full_name }}</div></td></tr>
+            <tr><td style="padding:10px 0;border-bottom:1px solid #e6ecea;word-wrap:break-word;"><div style="font-size:12px;color:#526460;">Тип заявителя</div><div style="padding-top:2px;font-size:15px;word-wrap:break-word;">{{ applicant_type }}</div></td></tr>
+            <tr><td style="padding:10px 0;border-bottom:1px solid #e6ecea;word-wrap:break-word;"><div style="font-size:12px;color:#526460;">Телефон</div><div style="padding-top:2px;font-size:15px;word-wrap:break-word;">{{ application.applicant_phone }}</div></td></tr>
+            <tr><td style="padding:10px 0;border-bottom:1px solid #e6ecea;word-wrap:break-word;"><div style="font-size:12px;color:#526460;">Электронная почта</div><div style="padding-top:2px;font-size:15px;word-wrap:break-word;">{{ application.applicant_email }}</div></td></tr>
+            <tr><td style="padding:10px 0;border-bottom:1px solid #e6ecea;word-wrap:break-word;"><div style="font-size:12px;color:#526460;">Населённый пункт</div><div style="padding-top:2px;font-size:15px;word-wrap:break-word;">{{ application.locality }}</div></td></tr>
+            <tr><td style="padding:10px 0;border-bottom:1px solid #e6ecea;word-wrap:break-word;"><div style="font-size:12px;color:#526460;">Участник</div><div style="padding-top:2px;font-size:15px;word-wrap:break-word;">{{ application.participant_full_name|default:"Не указан" }}</div></td></tr>
+            <tr><td style="padding:10px 0;border-bottom:1px solid #e6ecea;word-wrap:break-word;"><div style="font-size:12px;color:#526460;">Возраст / дата рождения</div><div style="padding-top:2px;font-size:15px;word-wrap:break-word;">{{ application.participant_age_or_birth|default:"Не указаны" }}</div></td></tr>
+            <tr><td style="padding:10px 0;border-bottom:1px solid #e6ecea;word-wrap:break-word;"><div style="font-size:12px;color:#526460;">Место учёбы / работы</div><div style="padding-top:2px;font-size:15px;word-wrap:break-word;">{{ application.study_or_work_place|default:"Не указано" }}</div></td></tr>
+            <tr><td style="padding:10px 0;border-bottom:1px solid #e6ecea;word-wrap:break-word;"><div style="font-size:12px;color:#526460;">Руководитель</div><div style="padding-top:2px;font-size:15px;word-wrap:break-word;">{{ application.supervisor_name|default:"Не указан" }}</div></td></tr>
+            <tr><td style="padding:10px 0;border-bottom:1px solid #e6ecea;word-wrap:break-word;"><div style="font-size:12px;color:#526460;">Название работы</div><div style="padding-top:2px;font-size:15px;font-weight:bold;word-wrap:break-word;">{{ application.work_title }}</div></td></tr>
+            <tr><td style="padding:10px 0;border-bottom:1px solid #e6ecea;word-wrap:break-word;"><div style="font-size:12px;color:#526460;">Имя загруженного файла</div><div style="padding-top:2px;font-size:15px;word-wrap:break-word;">{{ application.original_filename|default:"Не указано" }}</div></td></tr>
+            <tr><td style="padding:12px 0 4px;word-wrap:break-word;"><div style="font-size:12px;color:#526460;">Организационный взнос</div><div style="padding-top:2px;font-size:17px;font-weight:bold;word-wrap:break-word;">{{ application.fee_amount }} ₽</div></td></tr>
+          </table>
+          <p style="margin:18px 0 0;padding:12px 14px;background:#f3f6f5;border-radius:4px;font-size:13px;line-height:1.6;color:#43504c;">Файл работы к письму не прикреплён — здесь указано только его имя. Сохраните письмо и регистрационный номер заявки.</p>
+          {% if payment_confirmed %}<p style="margin:16px 0 0;font-size:14px;line-height:1.6;">Оплата получена. Результат и наградные документы будут отправлены на эту почту. Чек «Мой налог» придёт отдельным письмом после регистрации в ФНС.</p>{% elif application.fee_amount > 0 %}<p style="margin:16px 0 0;font-size:14px;line-height:1.6;">После успешного подтверждения оплаты результат и наградные документы будут отправлены на эту почту. Чек «Мой налог» придёт отдельным письмом после регистрации в ФНС.</p>{% endif %}
+          <p style="margin:24px 0 0;font-size:14px;line-height:1.6;">С уважением,<br><strong>Команда сайта «{{ brand_name }}»</strong></p>
+          <p style="margin:14px 0 0;font-size:12px;line-height:1.5;color:#66736f;"><a href="{{ site_url }}/" style="color:#176b83;">{{ site_url|cut:"https://"|cut:"http://" }}</a> · {{ brand_tagline }}</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

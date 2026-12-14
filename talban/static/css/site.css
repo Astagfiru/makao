@@ -767,6 +767,10 @@ a { color: inherit; }
 }
 .contest-field input[type="file"] { padding: 8px 10px; background: var(--surface); }
 .contest-field.is-invalid input, .contest-field.is-invalid select { border-color: var(--accent); background: #fff7f6; }
+.contest-upload-status { font: 500 0.84rem/1.4 var(--font-ui); color: var(--ink); }
+.contest-upload-progress { display: block; width: 100%; height: 12px; accent-color: var(--green); }
+.contest-upload-progress[hidden] { display: none; }
+.contest-submit-errors:focus { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 .contest-payment { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
 .contest-payment__label { font: 600 0.88rem/1.35 var(--font-ui); }
@@ -784,6 +788,9 @@ a { color: inherit; }
 .consent-check.is-invalid { color: var(--accent); }
 
 .contest-submit-row { display: flex; align-items: center; gap: 16px; }
+.contest-submit-progress { display: grid; gap: 8px; margin-top: 14px; padding: 14px 16px; border-left: 4px solid var(--green); border-radius: var(--radius); background: var(--sky-soft); font: 500 .94rem/1.45 var(--font-ui); }
+.contest-submit-progress progress { display: block; width: 100%; height: 14px; accent-color: var(--green); }
+.contest-submit-progress span { color: var(--muted); }
 .contest-submit:disabled { background: var(--line); color: var(--muted); cursor: not-allowed; }
 .contest-submit:disabled:hover { background: var(--line); }
 
@@ -803,6 +810,10 @@ a { color: inherit; }
 .contest-success__pay { padding: 16px 18px; border-radius: var(--radius); background: var(--sky-soft); }
 .contest-success__pay h2 { margin-bottom: 6px; font: 700 1rem/1.3 var(--font-ui); }
 .contest-success__pay a { color: var(--link); }
+.contest-inline-payment { margin-top: 24px; padding: 20px; border: 1px solid var(--line); border-left: 5px solid var(--green); border-radius: var(--radius); background: var(--paper); }
+.contest-payment-frame { display: block; width: 100%; min-height: 620px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.contest-inline-payment__status { margin: 12px 0; font: 600 .95rem/1.4 var(--font-ui); color: var(--muted); }
+.contest-payment-fallback { margin-top: 14px; }
 .contest-success__note { font: 400 0.88rem/1.45 var(--font-ui); color: var(--muted); }
 
 @media (max-width: 680px) {

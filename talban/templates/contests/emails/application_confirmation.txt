@@ -1,0 +1,30 @@
+Заявка {{ application.public_number }} принята — {{ brand_name }}
+
+Здравствуйте, {{ application.applicant_full_name }}!
+Мы получили вашу заявку на конкурс «{{ contest_title }}».
+
+Регистрационный номер: {{ application.public_number }}
+Статус: {{ payment_status_text }}
+
+ДАННЫЕ ЗАЯВКИ
+Конкурс: {{ contest_title }}
+Номинация: {{ nomination_title }}
+Заявитель: {{ application.applicant_full_name }}
+Тип заявителя: {{ applicant_type }}
+Телефон: {{ application.applicant_phone }}
+Электронная почта: {{ application.applicant_email }}
+Населённый пункт: {{ application.locality }}
+Участник: {{ application.participant_full_name|default:"Не указан" }}
+Возраст / дата рождения: {{ application.participant_age_or_birth|default:"Не указаны" }}
+Место учёбы / работы: {{ application.study_or_work_place|default:"Не указано" }}
+Руководитель: {{ application.supervisor_name|default:"Не указан" }}
+Название работы: {{ application.work_title }}
+Имя загруженного файла: {{ application.original_filename|default:"Не указано" }}
+Организационный взнос: {{ application.fee_amount }} ₽
+
+Файл работы к письму не прикреплён — здесь указано только его имя. Сохраните письмо и регистрационный номер заявки.
+{% if payment_confirmed %}Оплата получена. Результат и наградные документы будут отправлены на эту почту. Чек «Мой налог» придёт отдельным письмом после регистрации в ФНС.{% elif application.fee_amount > 0 %}После успешного подтверждения оплаты результат и наградные документы будут отправлены на эту почту. Чек «Мой налог» придёт отдельным письмом после регистрации в ФНС.{% endif %}
+
+С уважением,
+Команда сайта «{{ brand_name }}»
+{{ site_url }} — {{ brand_tagline }}

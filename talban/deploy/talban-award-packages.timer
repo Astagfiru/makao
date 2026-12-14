@@ -1,0 +1,11 @@
+[Unit]
+Description=Retry pending Talban award emails periodically
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+Persistent=true
+Unit=talban-award-packages.service
+
+[Install]
+WantedBy=timers.target

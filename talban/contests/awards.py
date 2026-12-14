@@ -199,6 +199,8 @@ def send_award_email(
     extra_attachments: list[tuple[bytes, str]] | None = None,
 ) -> None:
     """Отправляет готовый JPG наградного документа (или комплект) на e-mail заявителя."""
+    if application.payment_status != application.STATUS_PAID:
+        raise RuntimeError("Наградные документы можно отправлять только после успешной оплаты.")
     if not settings.EMAIL_ENABLED:
         raise RuntimeError("SMTP-почта не настроена в .env.")
     if not application.applicant_email:
@@ -242,3 +244,57 @@ def send_award_email(
 
     application.award_sent_at = timezone.now()
     application.save(update_fields=["award_sent_at"])
+
+
+def send_award_package_email(application) -> None:
+    """Send the certificate, diploma, and supervisor thanks letter as one email."""
+    if application.payment_status != application.STATUS_PAID:
+        raise RuntimeError("Наградные документы можно отправлять только после успешной оплаты.")
+    if not settings.EMAIL_ENABLED:
+        raise RuntimeError("SMTP-почта не настроена в .env.")
+    if not application.applicant_email:
+        raise RuntimeError("У заявки не указан адрес электронной почты.")
+
+    attachments: list[tuple[bytes, str]] = []
+    for kind in ("certificate", "diploma"):
+        image, filename = render_award_jpg(application, doc_kind=kind)
+        attachments.append((image, filename))
+
+    supervisors = parse_supervisors(application.supervisor_name)
+    supervisor_indexes = range(len(supervisors)) if supervisors else (None,)
+    for index in supervisor_indexes:
+        image, filename = render_award_jpg(application, doc_kind="thanks", supervisor_index=index)
+        attachments.append((image, filename))
+
+    participant = (application.participant_full_name or application.applicant_full_name).strip()
+    subject = f"Наградные документы конкурса — заявка {application.public_number}"
+    lines = [
+        "Здравствуйте!",
+        "",
+        f"Поздравляем с результатом «{application.evaluation_result}» в конкурсе «{application.contest.title_ru}».",
+        f"Участник: {participant}.",
+    ]
+    if application.nomination:
+        lines.append(f"Номинация: {application.nomination.name_ru}.")
+    if application.work_title:
+        lines.append(f"Работа: {application.work_title}.")
+    lines.extend([
+        "",
+        "К письму приложены сертификат, диплом и благодарственное письмо.",
+        "С уважением, образовательный портал «Талбан» (https://talban.ru/)",
+    ])
+
+    message = EmailMessage(
+        subject=subject,
+        body="\n".join(lines),
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        to=[application.applicant_email],
+    )
+    for image, filename in attachments:
+        message.attach(filename, image, "image/jpeg")
+    message.send(fail_silently=False)
+
+    sent_at = timezone.now()
+    application.award_sent_at = sent_at
+    application.award_package_sent_at = sent_at
+    application.save(update_fields=["award_sent_at", "award_package_sent_at"])

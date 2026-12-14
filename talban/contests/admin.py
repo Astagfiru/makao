@@ -132,6 +132,7 @@ class ContestApplicationAdmin(admin.ModelAdmin):
         "evaluation_status",
         "evaluation_result",
         "award_sent_at",
+        "award_package_status",
         "created_at",
     )
     list_filter = (
@@ -142,6 +143,7 @@ class ContestApplicationAdmin(admin.ModelAdmin):
         "payment_status",
         "evaluation_status",
         "moy_nalog_receipt_issued",
+        "award_package_status",
         "created_at",
     )
     search_fields = (
@@ -161,7 +163,24 @@ class ContestApplicationAdmin(admin.ModelAdmin):
         "paid_at",
         "robokassa_payment_method",
         "robokassa_fee",
+        "yookassa_payment_id",
+        "yookassa_idempotence_key",
+        "yookassa_payment_status",
+        "moy_nalog_receipt_uuid",
+        "moy_nalog_receipt_url",
+        "moy_nalog_receipt_status",
+        "moy_nalog_receipt_attempts",
+        "moy_nalog_receipt_retry_at",
+        "moy_nalog_receipt_last_attempt_at",
+        "moy_nalog_receipt_last_error",
+        "moy_nalog_receipt_uncertain_at",
         "award_sent_at",
+        "award_package_status",
+        "award_package_attempts",
+        "award_package_retry_at",
+        "award_package_last_attempt_at",
+        "award_package_last_error",
+        "award_package_sent_at",
     )
     exclude = ("work_file",)
     inlines = (ConsentLogInline,)
@@ -185,10 +204,25 @@ class ContestApplicationAdmin(admin.ModelAdmin):
                 "paid_at",
                 "robokassa_payment_method",
                 "robokassa_fee",
+                "yookassa_payment_id",
+                "yookassa_idempotence_key",
+                "yookassa_payment_status",
                 "moy_nalog_receipt_issued",
+                "moy_nalog_receipt_uuid",
+                "moy_nalog_receipt_url",
+                "moy_nalog_receipt_status",
+                "moy_nalog_receipt_attempts",
+                "moy_nalog_receipt_retry_at",
+                "moy_nalog_receipt_last_attempt_at",
+                "moy_nalog_receipt_last_error",
+                "moy_nalog_receipt_uncertain_at",
             )}),
         ("Оценивание и грамота", {
-            "fields": ("evaluation_status", "evaluation_result", "evaluation_comment", "award_sent_at")}),
+            "fields": (
+                "evaluation_status", "evaluation_result", "evaluation_comment", "award_sent_at",
+                "award_package_status", "award_package_attempts", "award_package_retry_at",
+                "award_package_last_attempt_at", "award_package_last_error", "award_package_sent_at",
+            )}),
     )
 
     def has_add_permission(self, request: HttpRequest) -> bool:

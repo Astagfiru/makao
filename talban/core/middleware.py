@@ -5,11 +5,11 @@ from django.http import HttpRequest, HttpResponse
 from . import i18n
 
 # С чужих сайтов встраивается только видеоплеер — и только после нажатия посетителя.
-VIDEO_FRAME_HOSTS = "https://www.youtube-nocookie.com https://rutube.ru https://vk.com https://vkvideo.ru"
+FRAME_HOSTS = "https://www.youtube-nocookie.com https://rutube.ru https://vk.com https://vkvideo.ru"
 CSP_TEMPLATE = (
     "default-src 'self'; script-src 'self' 'nonce-{nonce}'; style-src 'self'; img-src 'self' data:; "
-    "media-src 'self'; font-src 'self'; connect-src 'self'; frame-src " + VIDEO_FRAME_HOSTS + "; "
-    "form-action 'self' https://www.payanyway.ru https://moneta.ru; base-uri 'self'; frame-ancestors 'none'; object-src 'none'"
+    "media-src 'self'; font-src 'self'; connect-src 'self' https://api.yookassa.ru https://*.yookassa.ru https://yookassa.ru https://*.yoomoney.ru https://yoomoney.ru; frame-src " + FRAME_HOSTS + "; "
+    "form-action 'self' https://*.yookassa.ru https://yookassa.ru https://*.yoomoney.ru https://yoomoney.ru; base-uri 'self'; frame-ancestors 'none'; object-src 'none'"
 )
 PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 ADMIN_PREFIXES = ("/admin/", "/ckeditor5/")
@@ -41,5 +41,8 @@ class SecurityHeadersMiddleware:
         response.setdefault("Permissions-Policy", PERMISSIONS_POLICY)
         is_html = response.get("Content-Type", "").startswith("text/html")
         if is_html and not request.path.startswith(ADMIN_PREFIXES):
-            response.setdefault("Content-Security-Policy", CSP_TEMPLATE.format(nonce=request.csp_nonce))
+            policy = CSP_TEMPLATE.format(nonce=request.csp_nonce)
+            if request.GET.get("embedded") == "1" and request.path.startswith("/konkursy/payanyway/"):
+                policy = policy.replace("frame-ancestors 'none'", "frame-ancestors 'self'")
+            response.setdefault("Content-Security-Policy", policy)
         return response

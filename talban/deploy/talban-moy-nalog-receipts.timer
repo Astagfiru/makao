@@ -1,0 +1,11 @@
+[Unit]
+Description=Run My Tax receipt retry worker periodically
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+Persistent=true
+Unit=talban-moy-nalog-receipts.service
+
+[Install]
+WantedBy=timers.target

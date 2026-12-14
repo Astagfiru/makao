@@ -6,6 +6,7 @@ import hmac
 import json
 import re
 from typing import TYPE_CHECKING
+from urllib.parse import urlencode
 from xml.sax.saxutils import escape
 
 from django.conf import settings
@@ -14,6 +15,7 @@ if TYPE_CHECKING:
     from .models import ContestApplication
 
 PAYANYWAY_PAY_URL = "https://www.payanyway.ru/assistant.htm"
+PAYANYWAY_WIDGET_URL = "https://www.payanyway.ru/assistant.widget"
 
 
 def _md5(raw: str) -> str:
@@ -66,7 +68,18 @@ def build_payment_fields(application: ContestApplication, *, site_url: str) -> d
         "MNT_FAIL_URL": f"{base_url}/konkursy/payanyway/fail/",
         "MNT_INPROGRESS_URL": f"{base_url}/konkursy/payanyway/success/",
         "MNT_RETURN_URL": f"{base_url}/konkursy/",
+        # Both methods must also be enabled in the PayAnyWay merchant account.
+        "paymentSystem.limitIds": "card,sbpc2b",
+        "moneta.locale": "ru",
     }
+
+
+def build_payment_widget_url(application: ContestApplication, *, site_url: str) -> str:
+    """Собирает подписанный URL виджета MONETA.Assistant для iframe."""
+    fields = build_payment_fields(application, site_url=site_url)
+    for key in ("MNT_SUCCESS_URL", "MNT_FAIL_URL", "MNT_INPROGRESS_URL"):
+        fields[key] += "?embedded=1"
+    return f"{PAYANYWAY_WIDGET_URL}?{urlencode(fields)}"
 
 
 def match_pay_signature(params) -> str | None:

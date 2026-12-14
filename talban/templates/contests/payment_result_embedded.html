@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>{% if paid %}Оплата принята{% else %}Оплата не завершена{% endif %}</title>
+</head>
+<body>
+  <main>
+    {% if paid %}
+      <h1>Оплата принята</h1>
+      <p>Спасибо за участие! Платёж прошёл успешно.</p>
+      {% if application %}<p>Номер заявки: <strong>{{ application.public_number }}</strong></p>{% endif %}
+      <p>Результат и наградные документы будут отправлены на электронную почту, указанную в заявке.</p>
+      <p>Можно вернуться на эту страницу и закрыть окно оплаты.</p>
+    {% else %}
+      <h1>Оплата не завершена</h1>
+      <p>Заявка и файл уже сохранены. Повторно заполнять форму не нужно.</p>
+      {% if application %}<p>Номер заявки: <strong>{{ application.public_number }}</strong></p>{% endif %}
+      <p>Закройте это окно и нажмите «Открыть оплату отдельно» под формой оплаты.</p>
+    {% endif %}
+  </main>
+</body>
+</html>

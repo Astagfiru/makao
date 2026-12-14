@@ -141,6 +141,21 @@
     var typeRadios = form.querySelectorAll("input[name='applicant_type']");
     var consentBox = form.querySelector("[data-consent-required]");
     var submitBtn = form.querySelector("[data-contest-submit]");
+    var emailInput = form.querySelector("[name='applicant_email']");
+    var fileInput = form.querySelector("input[type='file'][name='work_file']");
+    var uploadStatus = form.querySelector("[data-upload-status]");
+    var uploadProgress = form.querySelector("[data-upload-progress]");
+    var submitErrors = form.querySelector("[data-submit-errors]");
+    var submissionProgress = form.querySelector("[data-submit-progress]");
+    var submissionProgressBar = submissionProgress && submissionProgress.querySelector("[data-submit-progress-bar]");
+    var submissionProgressTitle = submissionProgress && submissionProgress.querySelector("[data-submit-progress-title]");
+    var submissionProgressDetail = submissionProgress && submissionProgress.querySelector("[data-submit-progress-detail]");
+    var submitButtonLabel = submitBtn ? submitBtn.textContent : "";
+    var inlinePayment = form.parentNode.querySelector("[data-inline-payment]");
+    var paymentFrame = inlinePayment && inlinePayment.querySelector("[data-payment-widget]");
+    var paymentStatus = inlinePayment && inlinePayment.querySelector("[data-payment-widget-status]");
+    var paymentFallback = inlinePayment && inlinePayment.querySelector("[data-payment-fallback]");
+    var paymentSummary = inlinePayment && inlinePayment.querySelector("[data-inline-payment-summary]");
     var phoneInput = form.querySelector("[data-phone-mask]");
     var addSupBtn = form.querySelector("[data-add-supervisor]");
     var supList = form.querySelector("[data-supervisors-list]");
@@ -204,6 +219,202 @@
       if (submitBtn && consentBox) {
         submitBtn.disabled = !consentBox.checked;
       }
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) { return bytes + " Б"; }
+      if (bytes < 1024 * 1024) { return (bytes / 1024).toFixed(1) + " КБ"; }
+      return (bytes / (1024 * 1024)).toFixed(1) + " МБ";
+    }
+
+    function showUploadStatus(text) {
+      if (!uploadStatus) { return; }
+      uploadStatus.textContent = text;
+      uploadStatus.hidden = !text;
+    }
+
+    function showSubmitErrors(errors) {
+      if (!submitErrors) { return; }
+      submitErrors.textContent = "";
+      var messages = [];
+      Object.keys(errors || {}).forEach(function (key) {
+        (Array.isArray(errors[key]) ? errors[key] : [errors[key]]).forEach(function (message) {
+          if (message) { messages.push(message); }
+        });
+      });
+      if (!messages.length) { return; }
+      var heading = document.createElement("strong");
+      heading.textContent = uploadStatus ? uploadStatus.dataset.formErrorsText : "Проверьте форму";
+      var list = document.createElement("ul");
+      messages.forEach(function (message) {
+        var item = document.createElement("li");
+        item.textContent = message;
+        list.appendChild(item);
+      });
+      submitErrors.appendChild(heading);
+      submitErrors.appendChild(list);
+      submitErrors.hidden = false;
+      submitErrors.focus();
+    }
+
+    if (emailInput) {
+      var paymentConnectionReady = false;
+      function warmPaymentConnection() {
+        if (paymentConnectionReady || !emailInput.value || !emailInput.checkValidity()) { return; }
+        paymentConnectionReady = true;
+        ["preconnect", "dns-prefetch"].forEach(function (rel) {
+          var link = document.createElement("link");
+          link.rel = rel;
+          link.href = "https://yookassa.ru";
+          if (rel === "preconnect") { link.crossOrigin = "anonymous"; }
+          document.head.appendChild(link);
+        });
+      }
+      emailInput.addEventListener("input", warmPaymentConnection);
+      emailInput.addEventListener("change", warmPaymentConnection);
+    }
+
+    if (fileInput && uploadStatus && uploadProgress && submitBtn && window.FormData && window.XMLHttpRequest) {
+      fileInput.addEventListener("change", function () {
+        var file = fileInput.files && fileInput.files[0];
+        if (!file) {
+          showUploadStatus("");
+          uploadProgress.hidden = true;
+          uploadProgress.value = 0;
+          return;
+        }
+        var selectedLabel = uploadStatus.dataset.selectedText || "Файл выбран";
+        showUploadStatus(selectedLabel + ": " + file.name + " (" + formatBytes(file.size) + "). ");
+        uploadProgress.hidden = true;
+        uploadProgress.value = 0;
+        if (submitErrors) { submitErrors.hidden = true; }
+      });
+
+      var uploadInProgress = false;
+      form.addEventListener("submit", function (event) {
+        if (uploadInProgress) {
+          event.preventDefault();
+          return;
+        }
+        var xhr = new XMLHttpRequest();
+        if (!xhr.upload) { return; }
+        var body;
+        try {
+          body = new FormData(form);
+        } catch (error) {
+          return; // Let the browser use its regular multipart form submission.
+        }
+
+        event.preventDefault();
+        uploadInProgress = true;
+        form.setAttribute("aria-busy", "true");
+        if (submitErrors) { submitErrors.hidden = true; }
+        if (submissionProgress) { submissionProgress.hidden = false; }
+        if (submissionProgressTitle) { submissionProgressTitle.textContent = form.dataset.sendingText || "Отправляем заявку…"; }
+        if (submissionProgressDetail) { submissionProgressDetail.textContent = form.dataset.sendingDetail || "Не закрывайте страницу: после сохранения заявки откроется оплата."; }
+        if (submissionProgressBar) { submissionProgressBar.hidden = false; submissionProgressBar.value = 0; }
+        uploadProgress.hidden = false;
+        uploadProgress.value = 0;
+        showUploadStatus(uploadStatus.dataset.uploadingText || "Загрузка файла…");
+        submitBtn.textContent = form.dataset.sendingText || "Отправляем заявку…";
+        submitBtn.disabled = true;
+        if (submissionProgress) { submissionProgress.scrollIntoView({ behavior: "smooth", block: "center" }); }
+
+        xhr.upload.onprogress = function (progressEvent) {
+          if (!progressEvent.lengthComputable || !progressEvent.total) { return; }
+          var percent = Math.min(100, Math.round(progressEvent.loaded * 100 / progressEvent.total));
+          uploadProgress.value = percent;
+          if (submissionProgressBar) { submissionProgressBar.value = percent; }
+          if (submissionProgressTitle) { submissionProgressTitle.textContent = (form.dataset.sendingText || "Загружаем файл…") + " " + percent + "%"; }
+          if (submissionProgressDetail) { submissionProgressDetail.textContent = formatBytes(progressEvent.loaded) + " из " + formatBytes(progressEvent.total) + ". Не закрывайте страницу — оплата появится автоматически."; }
+          showUploadStatus((uploadStatus.dataset.uploadingText || "Загрузка файла") + ": " + percent + "% (" + formatBytes(progressEvent.loaded) + " из " + formatBytes(progressEvent.total) + ")");
+        };
+
+        function finishWithError(message, errors) {
+          uploadInProgress = false;
+          form.removeAttribute("aria-busy");
+          if (submitBtn) { submitBtn.textContent = submitButtonLabel; }
+          syncSubmitButton();
+          showUploadStatus(message);
+          if (submissionProgressTitle) { submissionProgressTitle.textContent = message; }
+          if (submissionProgressDetail) { submissionProgressDetail.textContent = "Проверьте интернет и нажмите кнопку отправки ещё раз."; }
+          if (errors) { showSubmitErrors(errors); }
+        }
+
+        xhr.onload = function () {
+          var result = null;
+          try { result = JSON.parse(xhr.responseText); } catch (error) { result = null; }
+          if (xhr.status >= 200 && xhr.status < 300 && result && result.ok && result.payment_widget_url && inlinePayment && paymentFrame) {
+            uploadInProgress = false;
+            form.removeAttribute("aria-busy");
+            form.hidden = true;
+            if (submissionProgress) { submissionProgress.hidden = true; }
+            if (paymentSummary && result.summary) {
+              paymentSummary.textContent = "Номер заявки: " + result.summary.public_number + " · К оплате: " + result.summary.fee_display + " ₽";
+            }
+            if (paymentFallback && result.payment_action && result.payment_fields) {
+              paymentFallback.action = result.payment_action;
+              Object.keys(result.payment_fields).forEach(function (name) {
+                var input = document.createElement("input");
+                input.type = "hidden";
+                input.name = name;
+                input.value = result.payment_fields[name];
+                paymentFallback.appendChild(input);
+              });
+              paymentFallback.hidden = false;
+            }
+            inlinePayment.hidden = false;
+            var paymentWidgetLoaded = false;
+            paymentFrame.addEventListener("load", function () {
+              paymentWidgetLoaded = true;
+              if (paymentStatus) { paymentStatus.textContent = "Форма ЮKassa загружена. Выберите способ оплаты в окне ниже."; }
+            }, { once: true });
+            window.addEventListener("message", function (messageEvent) {
+              if (messageEvent.source !== paymentFrame.contentWindow || !["https://yookassa.ru", "https://yoomoney.ru"].includes(messageEvent.origin)) { return; }
+              var message = messageEvent.data;
+              if (typeof message === "string") {
+                try { message = JSON.parse(message); } catch (error) { return; }
+              }
+              if (!message || typeof message !== "object") { return; }
+              if (message.m_type === "widgetSize") {
+                var height = Number(message.height);
+                if (Number.isFinite(height) && height >= 320 && height <= 1400) { paymentFrame.style.height = height + "px"; }
+              } else if (message.m_type === "status" && paymentStatus) {
+                var labels = { created: "Выберите способ оплаты в окне ЮKassa.", inprogress: "Платёж обрабатывается…", success: "Оплата прошла. Проверяем подтверждение…", failed: "Оплата не завершена. Можно попробовать ещё раз.", timeout: "Время оплаты истекло. Можно начать оплату снова." };
+                paymentStatus.textContent = labels[message.status] || paymentStatus.textContent;
+              }
+            });
+            paymentFrame.src = result.payment_widget_url;
+            window.setTimeout(function () {
+              if (!paymentWidgetLoaded && paymentStatus) {
+                paymentStatus.textContent = form.dataset.paymentLoadingText || "Оплата загружается. Если это затянулось, используйте кнопку ниже.";
+              }
+            }, 15000);
+            inlinePayment.scrollIntoView({ behavior: "smooth", block: "start" });
+            return;
+          }
+          if (xhr.status >= 200 && xhr.status < 300 && result && result.ok && result.redirect) {
+            showUploadStatus(uploadStatus.dataset.processingText || "Файл передан. Проверяем заявку…");
+            uploadProgress.value = 100;
+            if (submissionProgress) { submissionProgress.hidden = true; }
+            window.location.assign(result.redirect);
+            return;
+          }
+          var message = result && result.errors
+            ? (uploadStatus.dataset.formErrorsText || "Исправьте ошибки и отправьте форму ещё раз")
+            : (uploadStatus.dataset.failedText || "Не удалось отправить файл. Проверьте соединение и попробуйте ещё раз");
+          finishWithError(message, result && result.errors);
+        };
+        xhr.onerror = function () {
+          finishWithError(uploadStatus.dataset.failedText || "Не удалось отправить файл. Проверьте соединение и попробуйте ещё раз");
+        };
+        xhr.ontimeout = xhr.onerror;
+        xhr.onabort = xhr.onerror;
+        xhr.timeout = 15 * 60 * 1000;
+        xhr.open("POST", form.action, true);
+        xhr.setRequestHeader("X-Requested-With", "XMLHttpRequest");
+        xhr.send(body);
+      });
     }
 
     function formatRuPhone(raw) {

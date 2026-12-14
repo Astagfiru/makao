@@ -27,9 +27,9 @@
         <p class="kicker">{% t "contests.online" %}</p>
         <h3>{% by_lang contest.title_ru contest.title_sah %}</h3>
         <p>{% by_lang contest.summary_ru contest.summary_sah %}</p>
+        <p class="contest-block__hint">Место определяется случайно: 1-е — 90%, 2-е — 8%, 3-е — 2%. После успешной оплаты результат и сертификат, диплом и благодарственное письмо отправляются на e-mail заявителя. Публичный список результатов не публикуется.</p>
         <dl class="contest-facts contest-facts--compact">
           <div><dt>{% t "contests.dates" %}</dt><dd>{% ui_date contest.starts_on %} — {% ui_date contest.ends_on %}</dd></div>
-          {% if contest.results_on %}<div><dt>{% t "contests.results" %}</dt><dd>{% ui_date contest.results_on %}</dd></div>{% endif %}
           <div><dt>{% t "contests.fee" %}</dt><dd>{{ contest.fee|floatformat:0 }} ₽</dd></div>
         </dl>
         {% if contest.nominations.all %}
@@ -76,7 +76,10 @@
   </div>
   {% endif %}
 
-  <form class="contest-form" method="post" enctype="multipart/form-data" action="{% url 'contests:list' %}#zayavka" data-contest-form>
+  <form class="contest-form" method="post" enctype="multipart/form-data" action="{% url 'contests:list' %}#zayavka" data-contest-form
+    data-sending-text="{% if ui_lang == 'sah' %}Сурук ыытыллыбытын көҥүллээҥ{% else %}Отправляем заявку…{% endif %}"
+    data-sending-detail="{% if ui_lang == 'sah' %}Сурук уонна файл ыытыллыахтара. Сайты хаайбакка туруҥ — төлөбүр манна аһыллыа.{% else %}Заявка и файл загружаются. Не закрывайте страницу: оплата откроется здесь автоматически.{% endif %}"
+    data-payment-loading-text="{% if ui_lang == 'sah' %}ЮKassa аһылларын күүтэбит. Ааҕыстаах буоллаҕына манна кнопка баар.{% else %}Оплата загружается. Если за 15 секунд не откроется, нажмите кнопку «Открыть оплату отдельно».{% endif %}">
     {% csrf_token %}
     <div class="visually-hidden" aria-hidden="true">{{ form.website }}</div>
 
@@ -182,13 +185,24 @@
           <span>{% t "contests.field_work_file" %} *</span>
           {{ form.work_file }}
           <small>{% t "contests.hint_work_file_upload" %}</small>
+          <span class="contest-upload-status" data-upload-status role="status" aria-live="polite" hidden
+            data-selected-text="{% if ui_lang == 'sah' %}Талбыт файл{% else %}Файл выбран{% endif %}"
+            data-uploading-text="{% if ui_lang == 'sah' %}Файлы ыытыллыбытын{% else %}Загрузка файла{% endif %}"
+            data-processing-text="{% if ui_lang == 'sah' %}Файл ыытылынна. Сайт ылыммытын көрөр{% else %}Файл передан. Проверяем и сохраняем заявку{% endif %}"
+            data-failed-text="{% if ui_lang == 'sah' %}Файл ыытыллыбата. Интернет ситимин көрөн, өссө холоноҕут{% else %}Не удалось отправить файл. Проверьте соединение и попробуйте ещё раз{% endif %}"
+            data-form-errors-text="{% if ui_lang == 'sah' %}Көрдөбүлү тургутуу кыайбата. Алҕастары көннөрөн, өссө ыытыҥ{% else %}Не удалось принять заявку. Исправьте ошибки и отправьте форму ещё раз{% endif %}"></span>
+          <progress class="contest-upload-progress" data-upload-progress max="100" value="0" aria-label="{% if ui_lang == 'sah' %}Файлы ыытыытын быһаарыыта{% else %}Прогресс загрузки файла{% endif %}" hidden></progress>
           {% if form.work_file.errors %}<span class="field-error">{{ form.work_file.errors.0 }}</span>{% endif %}
         </label>
       </div>
 
       <div class="contest-payment">
         <p class="contest-payment__label">{% t "contests.field_payment_method" %}</p>
-        <p class="contest-block__hint">{% t "contests.pay_online_payanyway_note" %}</p>
+        {% if payment_provider == "yookassa" %}
+          <p class="contest-block__hint">После отправки заявки вы перейдёте на защищённую страницу YooKassa. Доступные способы оплаты, включая карту и СБП, зависят от настроек магазина.</p>
+        {% else %}
+          <p class="contest-block__hint">{% t "contests.pay_online_yookassa_note" %}</p>
+        {% endif %}
       </div>
     </fieldset>
 
@@ -211,7 +225,7 @@
           {% if ui_lang == "sah" %}
             Куонкурус түмүгүн таһаарыыга айар үлэни, ону тэҥэ кыттааччы аатын-суолун, сааһын, олорор сирин уонна үөрэнэр сирин аатын talban.ru сайтка уонна @sakhasuola Telegram-ханаалга бэчээттииргэ (тарҕатарга) туспа <a href="{% url 'contests:document' 'soglasie-rasprostranenie' %}" target="_blank" rel="noopener">сөбүлэһии</a> биэрэбин.
           {% else %}
-            Я даю отдельное <a href="{% url 'contests:document' 'soglasie-rasprostranenie' %}" target="_blank" rel="noopener">согласие</a> на распространение (публикацию) конкурсной работы, а также ФИО, возраста, населенного пункта и наименования учебного заведения участника на сайте talban.ru и в Telegram-канале @sakhasuola при подведении итогов конкурса.
+            Я даю отдельное <a href="{% url 'contests:document' 'soglasie-rasprostranenie' %}" target="_blank" rel="noopener">согласие</a> на публикацию конкурсной работы и указанных в согласии данных на talban.ru и в Telegram-канале @sakhasuola. Результат конкурса направляется участнику по электронной почте.
           {% endif %}
         </span>
       </label>
@@ -231,7 +245,24 @@
     <div class="contest-submit-row">
       <button class="button contest-submit" type="submit" disabled data-contest-submit>{% t "contests.submit_pay" %}</button>
     </div>
+    <div class="contest-submit-progress" data-submit-progress hidden role="status" aria-live="polite">
+      <strong data-submit-progress-title></strong>
+      <progress data-submit-progress-bar max="100" value="0" hidden></progress>
+      <span data-submit-progress-detail></span>
+    </div>
+    <div class="form-alert contest-submit-errors" data-submit-errors role="alert" aria-live="assertive" tabindex="-1" hidden></div>
   </form>
+  <section class="contest-inline-payment" data-inline-payment hidden aria-live="polite" aria-labelledby="inline-payment-title">
+    <h2 class="section-title" id="inline-payment-title">Заявка отправлена</h2>
+    <p data-inline-payment-summary></p>
+    <p class="contest-block__hint">Оплатите картой или через СБП в защищённом окне ЮKassa. Страница откроется здесь, без перехода и повторной загрузки сайта.</p>
+    <p class="contest-inline-payment__status" data-payment-widget-status role="status">Загружаем форму оплаты…</p>
+    <iframe class="contest-payment-frame" data-payment-widget title="Безопасная оплата через ЮKassa" loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <form class="contest-payment-fallback" data-payment-fallback method="post" target="_self" hidden>
+      <button class="button contest-submit" type="submit">Открыть оплату отдельно</button>
+    </form>
+    <p class="contest-block__hint">Если окно не загрузилось, используйте кнопку «Открыть оплату отдельно». Заявку повторно отправлять не нужно.</p>
+  </section>
 </section>
 {% endif %}
 {% endblock %}

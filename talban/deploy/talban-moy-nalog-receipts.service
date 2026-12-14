@@ -1,0 +1,16 @@
+[Unit]
+Description=Retry pending My Tax receipts for Talban contest payments
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=talban
+Group=talban
+WorkingDirectory=/srv/talban
+ExecStart=/srv/talban/.venv/bin/python /srv/talban/manage.py process_moy_nalog_receipts --limit 25
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/talban

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Результат оплаты | {{ seo_title_suffix }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block content %}
+<header class="page-head">
+  <nav class="crumbs" aria-label="Главная"><a href="{% url 'articles:home' %}">Главная</a> › <a href="{% url 'contests:list' %}">{% t "contests.title" %}</a> ›</nav>
+  <h1 class="page-title">{% if application.payment_status == "paid" or application.payment_status == "reviewed" %}Оплата принята{% else %}Проверяем оплату{% endif %}</h1>
+</header>
+<section class="contest-success" lang="ru">
+  <p class="contest-success__number">Номер заявки: <strong>{{ application.public_number }}</strong></p>
+  {% if application.payment_status == "paid" or application.payment_status == "reviewed" %}
+    <div class="contest-success__pay">
+      <h2>Спасибо за участие!</h2>
+      <p>Платёж подтверждён YooKassa. Повторно заполнять заявку не нужно.</p>
+      <p>Результат и сертификат, диплом и благодарственное письмо направляются на указанную в заявке электронную почту.</p>
+      {% if application.moy_nalog_receipt_url %}
+        <p><a href="{{ application.moy_nalog_receipt_url }}" target="_blank" rel="noopener">Открыть чек «Мой налог»</a></p>
+      {% elif application.moy_nalog_receipt_requested %}
+        <p>Чек регистрируется в «Моём налоге». Ссылка будет отправлена на указанную почту.</p>
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="contest-success__pay">
+      <h2>Платёж ещё не подтверждён</h2>
+      <p>{% if verification_pending %}Получаем подтверждение от YooKassa. Обычно это занимает немного времени.{% else %}Если вы не завершили оплату, заявку можно оплатить повторно.{% endif %}</p>
+      <p>Если деньги списаны, не платите повторно: обновите эту страницу через минуту.</p>
+      <a class="button contest-submit" href="{% url 'contests:payment_redirect' %}">Открыть оплату снова</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

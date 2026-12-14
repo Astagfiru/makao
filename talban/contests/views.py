@@ -7,7 +7,7 @@ from pathlib import Path
 from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
-from django.http import Http404, HttpRequest, HttpResponse, HttpResponseBadRequest, HttpResponseRedirect
+from django.http import Http404, HttpRequest, HttpResponse, HttpResponseBadRequest, HttpResponseRedirect, JsonResponse
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
@@ -19,9 +19,13 @@ from core.throttle import client_ip, client_network
 
 from .forms import ContestApplicationForm
 from .models import ConsentLog, Contest, ContestApplication
+from .mailers import send_application_confirmation
+from .payment_processing import queue_award_package_for_paid_application, verify_and_mark_yookassa_payment
+from .yookassa import YooKassaError, create_or_reuse_payment
 from .payanyway import (
     PAYANYWAY_PAY_URL,
     build_payment_fields as build_payanyway_fields,
+    build_payment_widget_url,
     build_xml_response,
     match_pay_signature,
 )
@@ -60,6 +64,27 @@ def _take_submission_slot(request: HttpRequest) -> bool:
     return True
 
 
+def _active_payment_provider() -> str:
+    provider = settings.PAYMENT_PROVIDER
+    if provider == "yookassa" and settings.YOOKASSA_ENABLED:
+        return provider
+    if provider == "payanyway" and settings.PAYANYWAY_ENABLED:
+        return provider
+    if provider == "robokassa" and settings.ROBOKASSA_ENABLED:
+        return provider
+    return ""
+
+
+def _application_payment_provider(application: ContestApplication) -> str:
+    if application.payment_method == ContestApplication.PAYMENT_YOOKASSA and settings.YOOKASSA_ENABLED:
+        return "yookassa"
+    if application.payment_method == ContestApplication.PAYMENT_PAYANYWAY and settings.PAYANYWAY_ENABLED:
+        return "payanyway"
+    if application.payment_method == ContestApplication.PAYMENT_ROBOKASSA and settings.ROBOKASSA_ENABLED:
+        return "robokassa"
+    return _active_payment_provider()
+
+
 def _payment_context(application: ContestApplication | None) -> dict[str, object]:
     if (
         application is None
@@ -67,14 +92,17 @@ def _payment_context(application: ContestApplication | None) -> dict[str, object
         or application.fee_amount <= 0
     ):
         return {}
-    if settings.PAYANYWAY_ENABLED:
+    provider = _application_payment_provider(application)
+    if provider == "yookassa":
+        return {"pay_provider": "YooKassa", "pay_is_test": False}
+    if provider == "payanyway":
         return {
             "pay_url": PAYANYWAY_PAY_URL,
             "pay_fields": build_payanyway_fields(application, site_url=settings.SITE_URL),
             "pay_is_test": settings.PAYANYWAY_TEST_MODE,
             "pay_provider": "PayAnyWay",
         }
-    if settings.ROBOKASSA_ENABLED:
+    if provider == "robokassa":
         return {
             "pay_url": ROBOKASSA_PAY_URL,
             "pay_fields": build_robokassa_fields(application),
@@ -90,6 +118,7 @@ def contest_list(request: HttpRequest) -> HttpResponse:
     contests = Contest.objects.published().prefetch_related("nominations")
     lang = request.ui_lang
     rate_limited = False
+    ajax_upload = request.headers.get("X-Requested-With") == "XMLHttpRequest"
 
     if request.method == "POST":
         form = ContestApplicationForm(request.POST, request.FILES, lang=lang)
@@ -102,6 +131,7 @@ def contest_list(request: HttpRequest) -> HttpResponse:
             nomination = data["nomination"]
             uploaded = data["work_file"]
             original_name = Path(uploaded.name or "").name[:255]
+            payment_provider = _active_payment_provider()
 
             with transaction.atomic():
                 application = ContestApplication.objects.create(
@@ -119,11 +149,11 @@ def contest_list(request: HttpRequest) -> HttpResponse:
                     work_title=data["work_title"].strip(),
                     work_file=uploaded,
                     original_filename=original_name,
-                    payment_method=(
-                        ContestApplication.PAYMENT_PAYANYWAY
-                        if settings.PAYANYWAY_ENABLED
-                        else ContestApplication.PAYMENT_ROBOKASSA
-                    ),
+                    payment_method={
+                        "yookassa": ContestApplication.PAYMENT_YOOKASSA,
+                        "payanyway": ContestApplication.PAYMENT_PAYANYWAY,
+                        "robokassa": ContestApplication.PAYMENT_ROBOKASSA,
+                    }.get(payment_provider, ""),
                     fee_amount=contest.fee,
                 )
                 ConsentLog.objects.create(
@@ -140,6 +170,13 @@ def contest_list(request: HttpRequest) -> HttpResponse:
             # Логируем только обезличенный номер заявки (без ФИО, телефонов и e-mail).
             logger.info("Принята конкурсная заявка %s", application.public_number)
 
+            if settings.EMAIL_ENABLED and application.applicant_email:
+                try:
+                    send_application_confirmation(application)
+                    logger.info("Application confirmation email sent for %s", application.public_number)
+                except Exception:
+                    logger.exception("Application confirmation email failed for %s", application.public_number)
+
             request.session[SESSION_SUCCESS_KEY] = {
                 "application_id": application.pk,
                 "public_number": application.public_number,
@@ -148,11 +185,40 @@ def contest_list(request: HttpRequest) -> HttpResponse:
                 "payment_method": application.payment_method,
                 "fee_display": f"{contest.fee:.0f}",
             }
-            if (settings.PAYANYWAY_ENABLED or settings.ROBOKASSA_ENABLED) and contest.fee > 0:
-                return HttpResponseRedirect(reverse("contests:payment_redirect"))
-            return HttpResponseRedirect(reverse("contests:success"))
+            if payment_provider and contest.fee > 0:
+                next_url = reverse("contests:payment_redirect")
+            else:
+                next_url = reverse("contests:success")
+            if ajax_upload:
+                if payment_provider == "yookassa" and application.fee_amount > 0:
+                    try:
+                        _, confirmation_url = create_or_reuse_payment(application.pk)
+                    except YooKassaError:
+                        logger.warning("YooKassa checkout creation deferred for application %s", application.public_number)
+                        # The application is already saved. Continue to the
+                        # same-site retry page; never invite a duplicate form POST.
+                        return JsonResponse({"ok": True, "redirect": next_url})
+                    return JsonResponse({"ok": True, "redirect": confirmation_url})
+                if payment_provider == "payanyway" and application.fee_amount > 0:
+                    payment = _payment_context(application)
+                    return JsonResponse({
+                        "ok": True,
+                        "payment_widget_url": build_payment_widget_url(application, site_url=settings.SITE_URL),
+                        "payment_action": payment["pay_url"],
+                        "payment_fields": payment["pay_fields"],
+                        "summary": request.session[SESSION_SUCCESS_KEY],
+                    })
+                return JsonResponse({"ok": True, "redirect": next_url})
+            return HttpResponseRedirect(next_url)
     else:
         form = ContestApplicationForm(lang=lang)
+
+    if ajax_upload:
+        errors = {
+            field: [item["message"] for item in entries]
+            for field, entries in form.errors.get_json_data().items()
+        }
+        return JsonResponse({"ok": False, "errors": errors}, status=429 if rate_limited else 400)
 
     return render(
         request,
@@ -161,6 +227,7 @@ def contest_list(request: HttpRequest) -> HttpResponse:
             "contests": contests,
             "form": form,
             "rate_limited": rate_limited,
+            "payment_provider": _active_payment_provider(),
         },
     )
 
@@ -183,9 +250,16 @@ def payment_redirect(request: HttpRequest) -> HttpResponse:
     if (
         application.payment_status != ContestApplication.STATUS_PENDING
         or application.fee_amount <= 0
-        or not (settings.PAYANYWAY_ENABLED or settings.ROBOKASSA_ENABLED)
+        or not _application_payment_provider(application)
     ):
         return HttpResponseRedirect(reverse("contests:success"))
+    if _application_payment_provider(application) == "yookassa":
+        try:
+            _, confirmation_url = create_or_reuse_payment(application.pk)
+        except YooKassaError:
+            logger.warning("YooKassa checkout creation deferred for application %s", application.public_number)
+            return render(request, "contests/yookassa_checkout_error.html", {"application": application}, status=503)
+        return HttpResponseRedirect(confirmation_url)
     context: dict[str, object] = {
         "summary": summary,
         "application": application,
@@ -207,7 +281,7 @@ def application_success(request: HttpRequest) -> HttpResponse:
     context: dict[str, object] = {
         "summary": summary,
         "application": application,
-        "payment_enabled": settings.PAYANYWAY_ENABLED or settings.ROBOKASSA_ENABLED,
+        "payment_enabled": bool(_active_payment_provider()),
     }
     context.update(_payment_context(application))
     return render(request, "contests/success.html", context)
@@ -299,6 +373,7 @@ def payanyway_pay(request: HttpRequest) -> HttpResponse:
             content_type="application/xml; charset=utf-8",
         )
 
+    newly_paid = False
     with transaction.atomic():
         application = ContestApplication.objects.select_for_update().select_related("contest").filter(
             public_number=tx_id
@@ -326,6 +401,7 @@ def payanyway_pay(request: HttpRequest) -> HttpResponse:
             application.moy_nalog_receipt_issued = True
             application.paid_at = timezone.now()
             application.robokassa_payment_method = "PayAnyWay"
+            newly_paid = True
             application.save(update_fields=[
                 "payment_status",
                 "moy_nalog_receipt_issued",
@@ -345,6 +421,9 @@ def payanyway_pay(request: HttpRequest) -> HttpResponse:
                 op_id,
                 sig_variant,
             )
+
+    if newly_paid:
+        queue_award_package_for_paid_application(application.pk)
 
     return HttpResponse(
         build_xml_response("200", mnt_id, tx_id, application=application),
@@ -367,14 +446,22 @@ def payanyway_success(request: HttpRequest) -> HttpResponse:
         app_id = summary.get("application_id")
         if app_id:
             application = ContestApplication.objects.select_related("contest", "nomination").filter(pk=app_id).first()
-    return render(
+    embedded = request.GET.get("embedded") == "1"
+    response = render(
         request,
-        "contests/payment_success.html",
+        "contests/payment_result_embedded.html" if embedded else "contests/payment_success.html",
         {
             "application": application,
             "pay_provider": "PayAnyWay",
+            "embedded": embedded,
+            "paid": True,
         },
     )
+    if embedded:
+        # XFrameOptionsMiddleware normally applies DENY site-wide. Only this
+        # payment return page may be framed, and CSP still limits it to self.
+        response.xframe_options_exempt = True
+    return response
 
 
 @never_cache
@@ -384,7 +471,7 @@ def payanyway_fail(request: HttpRequest) -> HttpResponse:
     summary = request.session.get(SESSION_SUCCESS_KEY) or {}
     tx_id = (request.GET.get("MNT_TRANSACTION_ID") or "").strip()
     application = None
-    if tx_id and summary.get("public_number") == tx_id:
+    if tx_id:
         application = ContestApplication.objects.select_related("contest", "nomination").filter(
             public_number=tx_id
         ).first()
@@ -394,10 +481,78 @@ def payanyway_fail(request: HttpRequest) -> HttpResponse:
         ).first()
     context: dict[str, object] = {
         "application": application,
-        "payment_enabled": settings.PAYANYWAY_ENABLED or settings.ROBOKASSA_ENABLED,
+        "payment_enabled": bool(_active_payment_provider()),
     }
     context.update(_payment_context(application))
+    embedded = request.GET.get("embedded") == "1"
+    if embedded:
+        response = render(
+            request,
+            "contests/payment_result_embedded.html",
+            {**context, "embedded": True, "paid": False},
+        )
+        response.xframe_options_exempt = True
+        return response
     return render(request, "contests/payment_fail.html", context)
+
+
+@csrf_exempt
+@require_POST
+def yookassa_webhook(request: HttpRequest) -> HttpResponse:
+    """Verify provider events by fetching the authoritative payment object."""
+    if not settings.YOOKASSA_ENABLED:
+        return HttpResponse(status=503)
+    try:
+        payload = json.loads(request.body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return HttpResponseBadRequest("invalid payload")
+    if not isinstance(payload, dict):
+        return HttpResponseBadRequest("invalid payload")
+    event = payload.get("event")
+    if event not in {"payment.succeeded", "payment.waiting_for_capture", "payment.canceled", "refund.succeeded"}:
+        return HttpResponse(status=200)
+    payment = payload.get("object") or {}
+    payment_id = payment.get("id") if isinstance(payment, dict) else None
+    if not isinstance(payment_id, str) or not payment_id:
+        return HttpResponseBadRequest("missing payment id")
+    try:
+        if event == "payment.succeeded":
+            verify_and_mark_yookassa_payment(payment_id)
+        else:
+            from .payment_processing import record_yookassa_non_success_event
+            record_yookassa_non_success_event(event, payment)
+    except YooKassaError as exc:
+        logger.warning("YooKassa webhook verification deferred (status=%s)", exc.status_code)
+        # 5xx means YooKassa should retry; an invalid/mismatched payment should
+        # be rejected without exposing the provider response or customer data.
+        if exc.status_code is None or exc.status_code >= 500:
+            return HttpResponse(status=503)
+        return HttpResponseBadRequest("payment verification failed")
+    return HttpResponse(status=200)
+
+
+@never_cache
+@require_safe
+def yookassa_return(request: HttpRequest) -> HttpResponse:
+    public_number = (request.GET.get("application") or "").strip()
+    application = ContestApplication.objects.select_related("contest", "nomination").filter(
+        public_number=public_number,
+        payment_method=ContestApplication.PAYMENT_YOOKASSA,
+    ).first()
+    if application is None:
+        raise Http404
+    verification_pending = False
+    if application.yookassa_payment_id and application.payment_status == ContestApplication.STATUS_PENDING:
+        try:
+            application = verify_and_mark_yookassa_payment(application.yookassa_payment_id)
+        except YooKassaError:
+            verification_pending = True
+            application.refresh_from_db()
+    return render(
+        request,
+        "contests/yookassa_return.html",
+        {"application": application, "verification_pending": verification_pending},
+    )
 
 
 @csrf_exempt
@@ -423,6 +578,7 @@ def robokassa_result(request: HttpRequest) -> HttpResponse:
     except InvalidOperation:
         return HttpResponseBadRequest("bad sum")
 
+    newly_paid = False
     with transaction.atomic():
         application = ContestApplication.objects.select_for_update().filter(pk=int(inv_id)).first()
         if application is None:
@@ -440,6 +596,7 @@ def robokassa_result(request: HttpRequest) -> HttpResponse:
             application.payment_status = ContestApplication.STATUS_PAID
             application.moy_nalog_receipt_issued = True
             application.paid_at = timezone.now()
+            newly_paid = True
             fee_raw = (request.POST.get("Fee") or "").strip()
             if fee_raw:
                 try:
@@ -457,6 +614,9 @@ def robokassa_result(request: HttpRequest) -> HttpResponse:
                 "robokassa_payment_method",
             ])
             logger.info("Оплачена конкурсная заявка %s (InvId=%s)", application.public_number, inv_id)
+
+    if newly_paid:
+        queue_award_package_for_paid_application(application.pk)
 
     return HttpResponse(f"OK{inv_id}", content_type="text/plain")
 
@@ -506,7 +666,7 @@ def robokassa_fail(request: HttpRequest) -> HttpResponse:
 
     context: dict[str, object] = {
         "application": application,
-        "payment_enabled": settings.PAYANYWAY_ENABLED or settings.ROBOKASSA_ENABLED,
+        "payment_enabled": bool(_active_payment_provider()),
     }
     context.update(_payment_context(application))
     return render(request, "contests/payment_fail.html", context)

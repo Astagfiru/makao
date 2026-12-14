@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
+load_dotenv(BASE_DIR / ".env.yookassa.local", override=True)
 
 DEFAULT_ADMIN_PASSWORD = "admin"
 DEV_SECRET_KEY = "dev-only-insecure-key-change-me"
@@ -182,6 +183,36 @@ PAYANYWAY_MNT_ID = os.getenv("PAYANYWAY_MNT_ID", "").strip()
 PAYANYWAY_INTEGRITY_CODE = os.getenv("PAYANYWAY_INTEGRITY_CODE", "").strip()
 PAYANYWAY_TEST_MODE = env_bool("PAYANYWAY_TEST_MODE", False)
 PAYANYWAY_ENABLED = bool(PAYANYWAY_MNT_ID and PAYANYWAY_INTEGRITY_CODE)
+
+# Explicit provider selection keeps the existing payment route live until the
+# YooKassa account has passed a sandbox payment and webhook check.
+PAYMENT_PROVIDER = os.getenv("PAYMENT_PROVIDER", "payanyway").strip().lower()
+YOOKASSA_MODE = os.getenv("YOOKASSA_MODE", "test").strip().lower()
+if YOOKASSA_MODE not in {"test", "live"}:
+    raise ImproperlyConfigured("YOOKASSA_MODE must be test or live.")
+YOOKASSA_SHOP_ID = os.getenv(
+    f"YOOKASSA_{YOOKASSA_MODE.upper()}_SHOP_ID",
+    os.getenv("YOOKASSA_SHOP_ID", ""),
+).strip()
+YOOKASSA_SECRET_KEY = os.getenv(
+    f"YOOKASSA_{YOOKASSA_MODE.upper()}_SECRET_KEY",
+    os.getenv("YOOKASSA_SECRET_KEY", ""),
+).strip()
+YOOKASSA_RETURN_URL = os.getenv(
+    "YOOKASSA_RETURN_URL", f"{SITE_URL}/konkursy/yookassa/return/"
+).strip()
+YOOKASSA_API_URL = "https://api.yookassa.ru/v3"
+YOOKASSA_ENABLED = bool(YOOKASSA_SHOP_ID and YOOKASSA_SECRET_KEY)
+if PAYMENT_PROVIDER not in {"payanyway", "yookassa", "robokassa"}:
+    raise ImproperlyConfigured("PAYMENT_PROVIDER must be payanyway, yookassa, or robokassa.")
+if PAYMENT_PROVIDER == "yookassa" and not YOOKASSA_ENABLED:
+    raise ImproperlyConfigured("PAYMENT_PROVIDER=yookassa requires YOOKASSA_SHOP_ID and YOOKASSA_SECRET_KEY.")
+
+NALOG_INN = os.getenv("NALOG_INN", "").strip()
+NALOG_PASSWORD = os.getenv("NALOG_PASSWORD", "").strip()
+NALOG_ENABLED = bool(NALOG_INN and NALOG_PASSWORD)
+NALOG_API_URL = "https://lknpd.nalog.ru/api/v1"
+NALOG_RECEIPTS_ENABLED = env_bool("NALOG_RECEIPTS_ENABLED", False) and NALOG_ENABLED
 
 ROBOKASSA_LOGIN = os.getenv("ROBOKASSA_LOGIN", "").strip()
 ROBOKASSA_PASSWORD_1 = os.getenv("ROBOKASSA_PASSWORD_1", "").strip()

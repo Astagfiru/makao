@@ -1,31 +1,40 @@
-{% extends "base.html" %}
-{% load ui %}
-{% block title %}Переход на страницу оплаты | {{ seo_title_suffix }}{% endblock %}
-{% block robots %}<meta name="robots" content="noindex,nofollow">{% endblock %}
-{% block content %}
-<header class="page-head">
-  <nav class="crumbs" aria-label="{% t 'nav.home' %}"><a href="{% url 'articles:home' %}">{% t "nav.home" %}</a> › <a href="{% url 'contests:list' %}">{% t "contests.title" %}</a> ›</nav>
-  <h1 class="page-title">Переход к оплате</h1>
-</header>
+{% load static %}<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Оплата заявки {{ summary.public_number }} — talban.ru</title>
+  <link rel="stylesheet" href="{% static 'css/payment.css' %}">
+</head>
+<body>
+  <main class="payment-page">
+    <a class="payment-brand" href="{% url 'contests:list' %}">talban.ru <span>· Конкурсы</span></a>
+    <h1>Заявка отправлена</h1>
 
-<section class="contest-success" lang="ru">
-  <p class="contest-success__number">{% t "contests.success_number" %}: <strong>{{ summary.public_number }}</strong></p>
-  <p><strong>Конкурс:</strong> {{ summary.contest_title }}{% if summary.nomination_name %} · {{ summary.nomination_name }}{% endif %}</p>
-  <p><strong>Сумма к оплате:</strong> {{ summary.fee_display }} ₽ (НДС не облагается, НПД)</p>
+    <section class="payment-card" aria-labelledby="payment-title">
+      <p class="payment-number">Номер заявки <strong>{{ summary.public_number }}</strong></p>
+      <h2 id="payment-title">Остался один шаг — оплата</h2>
+      <p class="payment-detail"><strong>Конкурс:</strong> {{ summary.contest_title }}{% if summary.nomination_name %} · {{ summary.nomination_name }}{% endif %}</p>
+      <p class="payment-amount"><strong>К оплате:</strong> {{ summary.fee_display }} ₽</p>
 
-  <div class="contest-success__pay">
-    <h2>Переходим на страницу оплаты {{ pay_provider|default:"PayAnyWay" }}…</h2>
-    <p>Если автоматический переход не сработал через пару секунд, нажмите кнопку ниже.</p>
-    {% if pay_is_test %}
-    <p><strong>Режим тестирования:</strong> включён тестовый режим оплаты, реальные деньги не списываются.</p>
-    {% endif %}
-    <form id="payment-auto-form" method="post" action="{{ pay_url }}">
-      {% for name, value in pay_fields.items %}
-      <input type="hidden" name="{{ name }}" value="{{ value }}">
-      {% endfor %}
-      <button class="button contest-submit" type="submit">Перейти к оплате — {{ summary.fee_display }} ₽</button>
-    </form>
-  </div>
-</section>
-<script nonce="{{ csp_nonce }}">document.getElementById("payment-auto-form").submit();</script>
-{% endblock %}
+      <div class="payment-methods">
+        <p>Нажмите кнопку ниже. В этой же вкладке откроется защищённая страница ЮKassa. На ней выберите оплату <strong>банковской картой</strong> или через <strong>СБП</strong>.</p>
+        {% if pay_is_test %}<p class="payment-test"><strong>Тестовый режим:</strong> реальные деньги не списываются.</p>{% endif %}
+      </div>
+
+      <form method="post" action="{{ pay_url }}" target="_self">
+        {% for name, value in pay_fields.items %}
+        <input type="hidden" name="{{ name }}" value="{{ value }}">
+        {% endfor %}
+        <button class="payment-button" type="submit">Перейти к оплате — {{ summary.fee_display }} ₽</button>
+      </form>
+
+      <p class="payment-help">Не отправляйте заявку повторно. Если страница оплаты не откроется, проверьте соединение и нажмите кнопку ещё раз. Номер заявки сохраните: <strong>{{ summary.public_number }}</strong>.</p>
+      {% if operator.email %}<p class="payment-contact">Если повторный переход не сработал, напишите нам: <a href="mailto:{{ operator.email }}">{{ operator.email }}</a>.</p>{% endif %}
+      <a class="payment-back" href="{% url 'contests:list' %}">Вернуться к конкурсам</a>
+    </section>
+    <p class="payment-secure">Данные карты вводятся только на странице ЮKassa. Сайт talban.ru не получает и не хранит данные карты.</p>
+  </main>
+</body>
+</html>

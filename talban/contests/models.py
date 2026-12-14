@@ -79,11 +79,13 @@ class ContestApplication(models.Model):
     )
 
     PAYMENT_PAYANYWAY = "payanyway"
+    PAYMENT_YOOKASSA = "yookassa"
     PAYMENT_ROBOKASSA = "robokassa"
     PAYMENT_TRANSFER = "transfer"
     PAYMENT_CASH_YAKUTSK = "cash_yakutsk"
     PAYMENT_METHOD_CHOICES = (
         (PAYMENT_PAYANYWAY, "Онлайн-оплата через PayAnyWay с чеком «Мой налог»"),
+        (PAYMENT_YOOKASSA, "Онлайн-оплата через YooKassa"),
         (PAYMENT_ROBOKASSA, "Онлайн-оплата через Robokassa (архивный способ)"),
         (PAYMENT_TRANSFER, "Перевод / безналичная оплата (архивный способ)"),
         (PAYMENT_CASH_YAKUTSK, "Оплата лично в г. Якутске (архивный способ)"),
@@ -137,6 +139,9 @@ class ContestApplication(models.Model):
     payment_status = models.CharField(
         "Статус оплаты", max_length=20, choices=PAYMENT_STATUS_CHOICES, default=STATUS_PENDING)
     paid_at = models.DateTimeField("Дата и время оплаты", null=True, blank=True)
+    yookassa_payment_id = models.CharField("ID платежа YooKassa", max_length=64, blank=True)
+    yookassa_idempotence_key = models.CharField("Ключ идемпотентности YooKassa", max_length=64, blank=True)
+    yookassa_payment_status = models.CharField("Статус платежа YooKassa", max_length=32, blank=True)
     robokassa_fee = models.DecimalField(
         "Комиссия Robokassa, руб.", max_digits=8, decimal_places=2, null=True, blank=True)
     robokassa_payment_method = models.CharField(
@@ -144,6 +149,14 @@ class ContestApplication(models.Model):
     moy_nalog_receipt_requested = models.BooleanField(
         "Запрошен чек «Мой налог»", default=False)
     moy_nalog_receipt_issued = models.BooleanField("Чек «Мой налог» выдан", default=False)
+    moy_nalog_receipt_uuid = models.CharField("UUID чека «Мой налог»", max_length=64, blank=True)
+    moy_nalog_receipt_url = models.URLField("Ссылка на чек «Мой налог»", max_length=500, blank=True)
+    moy_nalog_receipt_status = models.CharField("Статус регистрации чека", max_length=20, blank=True)
+    moy_nalog_receipt_attempts = models.PositiveSmallIntegerField("Попыток регистрации чека", default=0)
+    moy_nalog_receipt_retry_at = models.DateTimeField("Повтор регистрации чека после", null=True, blank=True)
+    moy_nalog_receipt_last_attempt_at = models.DateTimeField("Последняя попытка регистрации чека", null=True, blank=True)
+    moy_nalog_receipt_last_error = models.CharField("Последняя ошибка регистрации чека", max_length=500, blank=True)
+    moy_nalog_receipt_uncertain_at = models.DateTimeField("Неопределённый ответ ФНС с", null=True, blank=True)
     evaluation_status = models.CharField(
         "Статус оценивания",
         max_length=16,
@@ -156,6 +169,24 @@ class ContestApplication(models.Model):
     evaluation_result = models.CharField("Место или результат", max_length=80, blank=True)
     evaluation_comment = models.TextField("Комментарий оценивания", blank=True)
     award_sent_at = models.DateTimeField("Грамота отправлена на e-mail", null=True, blank=True)
+    award_package_status = models.CharField(
+        "Статус отправки комплекта наград",
+        max_length=16,
+        choices=[
+            ("", "Не отправлялся"),
+            ("queued", "Ожидает отправки"),
+            ("sending", "Отправляется"),
+            ("sent", "Отправлен"),
+            ("review", "Нужна проверка"),
+        ],
+        blank=True,
+        default="",
+    )
+    award_package_attempts = models.PositiveSmallIntegerField("Попыток отправки комплекта наград", default=0)
+    award_package_retry_at = models.DateTimeField("Повтор отправки комплекта после", null=True, blank=True)
+    award_package_last_attempt_at = models.DateTimeField("Последняя попытка отправки комплекта", null=True, blank=True)
+    award_package_last_error = models.CharField("Последняя ошибка отправки комплекта", max_length=500, blank=True)
+    award_package_sent_at = models.DateTimeField("Комплект наград отправлен", null=True, blank=True)
     created_at = models.DateTimeField("Дата и время подачи", auto_now_add=True)
 
     class Meta:

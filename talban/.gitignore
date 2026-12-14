@@ -1,6 +1,7 @@
 media/
 staticfiles/
 .env
+.env.yookassa*
 .coverage
 htmlcov/
 .taste-skill/
