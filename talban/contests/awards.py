@@ -246,7 +246,7 @@ def send_award_email(
     application.save(update_fields=["award_sent_at"])
 
 
-def send_award_package_email(application) -> None:
+def send_award_package_email(application, *, correction_notice: str = "") -> None:
     """Send the certificate, diploma, and supervisor thanks letter as one email."""
     if application.payment_status != application.STATUS_PAID:
         raise RuntimeError("Наградные документы можно отправлять только после успешной оплаты.")
@@ -267,13 +267,18 @@ def send_award_package_email(application) -> None:
         attachments.append((image, filename))
 
     participant = (application.participant_full_name or application.applicant_full_name).strip()
-    subject = f"Наградные документы конкурса — заявка {application.public_number}"
+    subject_title = "Исправленные наградные документы" if correction_notice else "Наградные документы"
+    subject = f"{subject_title} конкурса — заявка {application.public_number}"
     lines = [
         "Здравствуйте!",
         "",
+    ]
+    if correction_notice:
+        lines.extend([correction_notice, ""])
+    lines.extend([
         f"Поздравляем с результатом «{application.evaluation_result}» в конкурсе «{application.contest.title_ru}».",
         f"Участник: {participant}.",
-    ]
+    ])
     if application.nomination:
         lines.append(f"Номинация: {application.nomination.name_ru}.")
     if application.work_title:

@@ -20,7 +20,12 @@ from .yookassa import YooKassaClient, YooKassaError
 logger = logging.getLogger(__name__)
 
 
-def _random_award_result() -> str:
+def _random_award_result(application: ContestApplication) -> str:
+    nomination = application.nomination
+    nomination_name = " ".join((nomination.name_ru, nomination.name_sah)).casefold() if nomination else ""
+    if any(marker in nomination_name for marker in ("анимац", "мультфильм", "animation")):
+        return "1 место"
+
     draw = secrets.randbelow(100)
     if draw < 90:
         return "1 место"
@@ -115,7 +120,7 @@ def queue_award_package_for_paid_application(application_id: int) -> bool:
         update_fields = []
         if application.evaluation_status != "completed":
             if not application.evaluation_result:
-                application.evaluation_result = _random_award_result()
+                application.evaluation_result = _random_award_result(application)
                 update_fields.append("evaluation_result")
             application.evaluation_status = "completed"
             update_fields.append("evaluation_status")
