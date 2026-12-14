@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from .deepseek import DeepSeekTransientError, local_fallback_format, structure_and_moderate
 from .extractors import ExtractionError, extract_document
+from .mailers import send_draft_ready_email
 from .models import ArticleSubmission
 from .moderation import run_algorithmic_moderation
 
@@ -22,18 +23,7 @@ def _notify_author_ready(submission: ArticleSubmission) -> None:
     if not settings.EMAIL_ENABLED or not submission.author_email:
         return
     try:
-        send_mail(
-            subject=f"Черновик статьи готов к проверке — {submission.public_number}",
-            message=(
-                f"Здравствуйте, {submission.author_full_name}!\n\n"
-                f"Ваш материал по заявке {submission.public_number} обработан и готов к предпросмотру.\n"
-                f"Откройте ваш личный кабинет по сохранённой ссылке (Magic Link) на {settings.SITE_URL}, "
-                f"проверьте оформление и нажмите «Опубликовать на сайте».\n"
-            ),
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[submission.author_email],
-            fail_silently=True,
-        )
+        send_draft_ready_email(submission)
     except Exception:
         logger.warning("Could not send ready notification for %s", submission.public_number)
 

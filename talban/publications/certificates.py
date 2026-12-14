@@ -16,7 +16,8 @@ from contests.documents import (
     _scaled_box,
 )
 
-BASE_IMAGE = Path(settings.BASE_DIR) / "contests" / "static" / "contests" / "award_base.jpg"
+BASE_IMAGE = Path(settings.BASE_DIR) / "publications" / "static" / "publications" / "publication_cert_base.jpg"
+FALLBACK_BASE_IMAGE = Path(settings.BASE_DIR) / "contests" / "static" / "contests" / "award_base.jpg"
 
 # Safe boxes inside award_base.jpg (EMU coordinates on 6_858_000 x 9_906_000 slide):
 # Top logos end around Y=3_050_000; bottom round stamp & signature start around Y=7_500_000.
@@ -42,9 +43,10 @@ class CertificateData:
 
 
 def _open_base_canvas() -> Image.Image:
-    if BASE_IMAGE.is_file():
-        with Image.open(BASE_IMAGE) as background:
-            return background.convert("RGB")
+    for candidate in (BASE_IMAGE, FALLBACK_BASE_IMAGE):
+        if candidate.is_file():
+            with Image.open(candidate) as background:
+                return background.convert("RGB")
     img = Image.new("RGB", (1800, 2600), (252, 249, 242))
     draw = ImageDraw.Draw(img)
     draw.rectangle((60, 60, 1740, 2540), outline=(176, 138, 66), width=8)

@@ -1,0 +1,13 @@
+Здравствуйте, {{ submission.author_full_name }}!
+
+Поздравляем! Ваша статья «{{ submission.draft_title }}» опубликована на образовательном портале «{{ brand_name }}».
+
+Ссылка на статью: {{ certificate.article_url }}
+Рубрика: {{ submission.rubric.name }}
+Регистрационный номер сертификата: {{ certificate.registration_number }}
+
+Именной сертификат о публикации с печатью и подписью редакции прикреплён к этому письму в формате JPG.
+
+С уважением,
+Редакция портала «{{ brand_name }}»
+{{ site_url }}/

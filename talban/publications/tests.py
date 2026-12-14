@@ -303,3 +303,92 @@ class PublicationFlowTests(TestCase):
             html = home_resp.content.decode("utf-8")
             self.assertIn("paid-priority", html)
             self.assertEqual(html.count("Приоритетная авторская статья"), 1)
+            self.assertNotIn("promo-card--publish", html)
+            self.assertNotIn("side-box--publish", html)
+
+    @override_settings(
+        YOOKASSA_ENABLED=True,
+        YOOKASSA_SHOP_ID="12345",
+        YOOKASSA_SECRET_KEY="secret",
+        NALOG_RECEIPTS_ENABLED=True,
+    )
+    def test_152fz_consents_and_moy_nalog_queueing(self) -> None:
+        # Missing 152-FZ consent checkboxes must reject the form
+        bad_resp = self.client.post(
+            reverse("publications:start"),
+            {
+                "author_full_name": "Тестов Иван",
+                "author_email": "ivan@example.ru",
+                "rubric": self.rubric.pk,
+                "offer_accepted": "on",
+            },
+        )
+        self.assertEqual(bad_resp.status_code, 200)
+        self.assertEqual(ArticleSubmission.objects.count(), 0)
+
+        # With all 3 checkboxes -> creates submission with consent audit fields
+        with patch("publications.views.create_or_reuse_submission_payment") as mock_pay:
+            mock_pay.return_value = (None, "https://yookassa.ru/checkout/test")
+            ok_resp = self.client.post(
+                reverse("publications:start"),
+                {
+                    "author_full_name": "Тестов Иван",
+                    "author_email": "ivan@example.ru",
+                    "rubric": self.rubric.pk,
+                    "offer_accepted": "on",
+                    "consent_personal_data": "on",
+                    "consent_dissemination": "on",
+                },
+            )
+        self.assertEqual(ok_resp.status_code, 302)
+        sub = ArticleSubmission.objects.get()
+        self.assertTrue(sub.consent_personal_data)
+        self.assertTrue(sub.consent_dissemination)
+        self.assertTrue(bool(sub.consent_policy_version))
+
+        # Payment verification queues Moy Nalog receipt when enabled
+        sub.yookassa_payment_id = "pay_nalog_01"
+        sub.save(update_fields=["yookassa_payment_id"])
+        fake_payment = {
+            "id": "pay_nalog_01",
+            "status": "succeeded",
+            "paid": True,
+            "amount": {"value": "800.00", "currency": "RUB"},
+            "recipient": {"account_id": "12345"},
+            "metadata": {
+                "kind": "article_publication",
+                "submission_id": str(sub.pk),
+                "public_number": sub.public_number,
+            },
+        }
+        with patch("core.yookassa.YooKassaClient.get_payment", return_value=fake_payment):
+            from .payments import verify_and_mark_submission_payment
+            verify_and_mark_submission_payment("pay_nalog_01")
+        sub.refresh_from_db()
+        self.assertTrue(sub.moy_nalog_receipt_requested)
+        self.assertEqual(sub.moy_nalog_receipt_status, "queued")
+
+    def test_sidebar_contest_banner_russian_and_sakha(self) -> None:
+        from datetime import date
+        from contests.models import Contest
+
+        Contest.objects.create(
+            title_ru="Творчество без границ",
+            title_sah="Кыраныыссата суох айар үлэ",
+            slug="tvorchestvo-test",
+            summary_ru="Описание конкурса",
+            summary_sah="Куонкурус туһунан",
+            starts_on=date(2026, 12, 7),
+            ends_on=date(2027, 1, 15),
+            fee=250,
+            is_published=True,
+        )
+        ru_resp = self.client.get(reverse("articles:home"))
+        self.assertContains(ru_resp, "side-box--contest")
+        self.assertContains(ru_resp, "Творчество без границ")
+
+        self.client.cookies["talban_lang"] = "sah"
+        sah_resp = self.client.get(reverse("articles:home"))
+        self.assertContains(sah_resp, "Кыраныыссата суох айар үлэ")
+        self.assertContains(sah_resp, "Куонкуруска кытын")
+

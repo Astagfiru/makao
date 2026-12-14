@@ -92,6 +92,12 @@ class ArticleSubmission(models.Model):
     offer_accepted_at = models.DateTimeField("Время согласия с офертой", null=True, blank=True)
     offer_version = models.CharField("Версия оферты", max_length=16, default="1.0")
 
+    consent_personal_data = models.BooleanField("Согласие на обработку ПДн (152-ФЗ)", default=False)
+    consent_dissemination = models.BooleanField("Согласие на распространение ПДн (ст. 10.1 152-ФЗ)", default=False)
+    consent_policy_version = models.CharField("Версия политики ПДн", max_length=20, blank=True)
+    consent_ip = models.GenericIPAddressField("IP согласия", null=True, blank=True)
+    consent_given_at = models.DateTimeField("Время согласия ПДн", null=True, blank=True)
+
     fee_amount = models.PositiveIntegerField("Стоимость (₽)", default=800)
     payment_status = models.CharField(
         "Статус оплаты", max_length=16, choices=PAYMENT_STATUS_CHOICES, default=PAYMENT_PENDING, db_index=True
@@ -100,6 +106,17 @@ class ArticleSubmission(models.Model):
     yookassa_idempotence_key = models.CharField("Ключ идемпотентности YooKassa", max_length=64, blank=True)
     yookassa_payment_status = models.CharField("Статус YooKassa", max_length=32, blank=True)
     paid_at = models.DateTimeField("Время оплаты", null=True, blank=True)
+
+    moy_nalog_receipt_requested = models.BooleanField("Чек «Мой налог» запрошен", default=False)
+    moy_nalog_receipt_issued = models.BooleanField("Чек «Мой налог» сформирован", default=False)
+    moy_nalog_receipt_status = models.CharField("Статус чека «Мой налог»", max_length=24, blank=True)
+    moy_nalog_receipt_uuid = models.CharField("UUID чека «Мой налог»", max_length=64, blank=True)
+    moy_nalog_receipt_url = models.URLField("Ссылка на чек «Мой налог»", max_length=500, blank=True)
+    moy_nalog_receipt_attempts = models.PositiveSmallIntegerField("Попыток чека «Мой налог»", default=0)
+    moy_nalog_receipt_last_attempt_at = models.DateTimeField("Последняя попытка чека", null=True, blank=True)
+    moy_nalog_receipt_retry_at = models.DateTimeField("Повтор чека после", null=True, blank=True)
+    moy_nalog_receipt_uncertain_at = models.DateTimeField("Неопределённый ответ ФНС", null=True, blank=True)
+    moy_nalog_receipt_last_error = models.TextField("Ошибка чека «Мой налог»", blank=True)
 
     status = models.CharField(
         "Статус заявки", max_length=24, choices=STATUS_CHOICES, default=STATUS_AWAITING_PAYMENT, db_index=True

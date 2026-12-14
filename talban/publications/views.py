@@ -15,9 +15,11 @@ from django.views.decorators.http import require_POST, require_safe
 
 from core.html import clean_html
 from core.text import plain_text
+from core.throttle import client_ip
 from core.yookassa import YooKassaError
 
 from .forms import DraftEditForm, StartPublicationForm, UploadDocumentForm
+from .mailers import send_magic_link_email
 from .models import ArticleSubmission
 from .moderation import run_algorithmic_moderation
 from .payments import create_or_reuse_submission_payment, verify_and_mark_submission_payment
@@ -66,19 +68,7 @@ def _send_magic_link_email(request: HttpRequest, submission: ArticleSubmission, 
         return
     magic_url = request.build_absolute_uri(reverse("publications:magic_link", args=[raw_token]))
     try:
-        send_mail(
-            subject=f"Доступ к публикации на «Талбан» — заявка {submission.public_number}",
-            message=(
-                f"Здравствуйте, {submission.author_full_name}!\n\n"
-                f"Вы оформили заявку {submission.public_number} на публикацию статьи на портале «Талбан».\n"
-                f"Ваша персональная ссылка для входа в кабинет автора (сохраните это письмо):\n{magic_url}\n\n"
-                f"После оплаты по этой ссылке можно загрузить файл статьи (.docx или .pdf), проверить оформление "
-                f"и скачать именной сертификат.\n"
-            ),
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[submission.author_email],
-            fail_silently=True,
-        )
+        send_magic_link_email(submission, magic_url, payment_confirmed=submission.is_paid)
         submission.magic_link_sent_at = timezone.now()
         submission.save(update_fields=["magic_link_sent_at"])
     except Exception:
@@ -102,9 +92,15 @@ def start(request: HttpRequest) -> HttpResponse:
                 offer_accepted=True,
                 offer_accepted_at=now,
                 offer_version=settings.PUBLICATION_OFFER_VERSION,
+                consent_personal_data=True,
+                consent_dissemination=True,
+                consent_policy_version=settings.CONTEST_POLICY_VERSION,
+                consent_ip=client_ip(request),
+                consent_given_at=now,
                 fee_amount=settings.PUBLICATION_FEE_RUB,
                 status=ArticleSubmission.STATUS_AWAITING_PAYMENT,
             )
+            request.session["pub_submission_id"] = submission.pk
             _send_magic_link_email(request, submission, raw_token)
 
             if settings.YOOKASSA_ENABLED:
@@ -173,7 +169,8 @@ def yookassa_return(request: HttpRequest) -> HttpResponse:
         "publications/yookassa_return.html",
         {"submission": submission, "verification_pending": verification_pending},
     )
-    _set_draft_cookie(response, submission)
+    if request.session.get("pub_submission_id") == submission.pk:
+        _set_draft_cookie(response, submission)
     return _no_index(response)
 
 

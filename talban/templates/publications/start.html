@@ -5,29 +5,25 @@
 
 {% block content %}
 <section class="pub-page">
-  <h1 class="page-title">Опубликовать статью и получить сертификат</h1>
-  <p class="pub-lead">
-    Разместите методическую разработку, конспект урока, исследование или статью на портале «Талбан».
-    Сразу после публикации ваш материал появится <strong>в самом верхнем блоке главной страницы</strong>,
-    а вы получите именной сертификат в формате JPG с регистрационным номером.
-  </p>
+  <h1 class="page-title">{% t "pub.page_title" %}</h1>
+  <p class="pub-lead">{% t "pub.lead" %}</p>
 
   <ol class="pub-stepper" aria-label="Этапы публикации">
     <li class="pub-step pub-step--active">
       <span class="pub-step__num">1</span>
-      <span class="pub-step__text"><strong>Анкета и оплата</strong><small>{{ fee_rub }} ₽ через ЮKassa</small></span>
+      <span class="pub-step__text"><strong>{% t "pub.step1_title" %}</strong><small>{{ fee_rub }} ₽ через ЮKassa</small></span>
     </li>
     <li class="pub-step">
       <span class="pub-step__num">2</span>
-      <span class="pub-step__text"><strong>Загрузка файла</strong><small>Word (.docx), PDF или текст</small></span>
+      <span class="pub-step__text"><strong>{% t "pub.step2_title" %}</strong><small>Word (.docx), PDF или текст</small></span>
     </li>
     <li class="pub-step">
       <span class="pub-step__num">3</span>
-      <span class="pub-step__text"><strong>Проверка и предпросмотр</strong><small>Автоформатирование</small></span>
+      <span class="pub-step__text"><strong>{% t "pub.step3_title" %}</strong><small>Автоформатирование</small></span>
     </li>
     <li class="pub-step">
       <span class="pub-step__num">4</span>
-      <span class="pub-step__text"><strong>Публикация и сертификат</strong><small>Ссылка и JPG сразу на почту</small></span>
+      <span class="pub-step__text"><strong>{% t "pub.step4_title" %}</strong><small>Ссылка и JPG сразу на почту</small></span>
     </li>
   </ol>
 
@@ -100,8 +96,22 @@
         </span>
       </label>
 
+      <label class="consent-check">
+        {{ form.consent_personal_data }}
+        <span>
+          Я даю <a href="{% url 'contests:document' 'soglasie-pdn' %}" target="_blank" rel="noopener">согласие на обработку персональных данных</a> (ст. 9 № 152-ФЗ) и ознакомлен(а) с <a href="{% url 'contests:document' 'politika-pdn' %}" target="_blank" rel="noopener">Политикой обработки ПДн</a>.
+        </span>
+      </label>
+
+      <label class="consent-check">
+        {{ form.consent_dissemination }}
+        <span>
+          Я даю отдельное <a href="{% url 'contests:document' 'soglasie-rasprostranenie' %}" target="_blank" rel="noopener">согласие на распространение (публикацию) персональных данных</a> (ст. 10.1 № 152-ФЗ): указание ФИО, должности и учреждения автора в статье и сертификате на сайте talban.ru.
+        </span>
+      </label>
+
       <div class="pub-actions">
-        <button type="submit" class="button">Перейти к оплате ({{ fee_rub }} ₽)</button>
+        <button type="submit" class="button">{% t "pub.pay_button" %} ({{ fee_rub }} ₽)</button>
       </div>
     </form>
   </div>

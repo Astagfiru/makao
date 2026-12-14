@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static ui seo_tags column_tags %}
+{% load ui seo_tags column_tags %}
 {% block title %}{{ seo_home_title }}{% endblock %}
 {% block description %}{{ seo_home_description }}{% endblock %}
 {% block og_title %}{{ seo_home_title }}{% endblock %}
@@ -8,44 +8,6 @@
 
 {% block content %}
 <h1 class="visually-hidden">{{ site.site_name }} — якутский язык, литература и культура Якутии</h1>
-
-<section class="home-promo{% if not active_contest %} home-promo--single{% endif %}" aria-label="Конкурс и публикация статей">
-  {% if active_contest %}
-  <article class="promo-card promo-card--contest">
-    <div class="promo-card__head">
-      <img class="promo-card__emblem" src="{% static 'img/god_sin_ru_2000x.png' %}" width="72" height="72" alt="" loading="eager" decoding="async">
-      <div>
-        <span class="promo-card__badge">Открыт приём заявок</span>
-        <h2 class="promo-card__title">{% by_lang active_contest.title_ru active_contest.title_sah %}</h2>
-      </div>
-    </div>
-    <p class="promo-card__text">{% by_lang active_contest.summary_ru active_contest.summary_sah %}</p>
-    <p class="promo-card__meta">
-      Приём работ: <strong>{% ui_date active_contest.starts_on %} — {% ui_date active_contest.ends_on %}</strong>
-      {% if active_contest.fee %} • Оргвзнос: <strong>{{ active_contest.fee|floatformat:0 }} ₽</strong>{% endif %}
-    </p>
-    <div class="promo-card__actions">
-      <a class="button" href="{% url 'contests:list' %}#zayavka">Принять участие в конкурсе →</a>
-    </div>
-  </article>
-  {% endif %}
-
-  <article class="promo-card promo-card--publish">
-    <div class="promo-card__head">
-      <div>
-        <span class="promo-card__badge promo-card__badge--accent">Авторам и педагогам • {{ publication_fee_rub }} ₽</span>
-        <h2 class="promo-card__title">Опубликуйте свою статью на «Талбане»</h2>
-      </div>
-    </div>
-    <p class="promo-card__text">
-      Приоритетное размещение в самом верху главной страницы, бережное автооформление из Word (.docx) или PDF
-      и именной сертификат (JPG) с печатью и подписью редакции сразу после публикации.
-    </p>
-    <div class="promo-card__actions">
-      <a class="button" href="{% url 'publications:start' %}">Опубликовать статью →</a>
-    </div>
-  </article>
-</section>
 
 {% if paid_priority %}
 <section class="paid-priority" aria-labelledby="paid-priority-title">

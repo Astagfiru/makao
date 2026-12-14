@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 from urllib.parse import quote
 
@@ -11,8 +12,10 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
+from contests.moy_nalog import MyTaxClient, MyTaxError
 from core.yookassa import YooKassaClient, YooKassaError, extract_confirmation_url
 
+from .mailers import send_submission_receipt_email
 from .models import ArticleSubmission
 
 logger = logging.getLogger(__name__)
@@ -135,9 +138,148 @@ def verify_and_mark_submission_payment(payment_id: str) -> ArticleSubmission:
             if saved.status == ArticleSubmission.STATUS_AWAITING_PAYMENT:
                 saved.status = ArticleSubmission.STATUS_READY_FOR_UPLOAD
         saved.yookassa_payment_status = "succeeded"
-        saved.save(update_fields=["payment_status", "paid_at", "status", "yookassa_payment_status"])
+        if settings.NALOG_RECEIPTS_ENABLED and not saved.moy_nalog_receipt_issued:
+            saved.moy_nalog_receipt_requested = True
+            if not saved.moy_nalog_receipt_status:
+                saved.moy_nalog_receipt_status = "queued"
+            saved.moy_nalog_receipt_retry_at = saved.moy_nalog_receipt_retry_at or timezone.now()
+        saved.save(
+            update_fields=[
+                "payment_status",
+                "paid_at",
+                "status",
+                "yookassa_payment_status",
+                "moy_nalog_receipt_requested",
+                "moy_nalog_receipt_status",
+                "moy_nalog_receipt_retry_at",
+            ]
+        )
     logger.info("YooKassa payment verified for publication submission %s", submission.public_number)
     return saved
+
+
+def _submission_receipt_service_name(submission: ArticleSubmission) -> str:
+    return f"Публикация статьи на портале Талбан, заявка {submission.public_number}"[:120]
+
+
+def process_submission_moy_nalog_receipt(submission_id: int) -> bool:
+    """Register a My Tax (НПД) receipt for a paid ArticleSubmission with reconciliation."""
+    if not settings.NALOG_RECEIPTS_ENABLED:
+        return False
+    with transaction.atomic():
+        submission = ArticleSubmission.objects.select_for_update().get(pk=submission_id)
+        if (
+            submission.payment_status != ArticleSubmission.PAYMENT_PAID
+            or not submission.moy_nalog_receipt_requested
+            or submission.moy_nalog_receipt_issued
+        ):
+            return False
+        now = timezone.now()
+        if submission.moy_nalog_receipt_retry_at and submission.moy_nalog_receipt_retry_at > now:
+            return False
+        if (
+            submission.moy_nalog_receipt_status == "processing"
+            and submission.moy_nalog_receipt_last_attempt_at
+            and submission.moy_nalog_receipt_last_attempt_at > now - timedelta(minutes=3)
+        ):
+            return False
+        if (
+            submission.moy_nalog_receipt_uncertain_at
+            and now < submission.moy_nalog_receipt_uncertain_at + timedelta(minutes=3)
+        ):
+            submission.moy_nalog_receipt_retry_at = submission.moy_nalog_receipt_uncertain_at + timedelta(minutes=3)
+            submission.save(update_fields=["moy_nalog_receipt_retry_at"])
+            return False
+        submission.moy_nalog_receipt_status = "processing"
+        submission.moy_nalog_receipt_last_attempt_at = now
+        submission.moy_nalog_receipt_attempts += 1
+        submission.save(
+            update_fields=[
+                "moy_nalog_receipt_status",
+                "moy_nalog_receipt_last_attempt_at",
+                "moy_nalog_receipt_attempts",
+            ]
+        )
+        snapshot = submission
+
+    client = MyTaxClient()
+    service_name = _submission_receipt_service_name(snapshot)
+    amount = Decimal(f"{snapshot.fee_amount:.2f}")
+    operation_time = snapshot.paid_at or timezone.now()
+    try:
+        receipt = None
+        if snapshot.moy_nalog_receipt_uncertain_at:
+            existing = client.find_income(service_name=service_name, amount=amount, operation_time=operation_time)
+            if existing:
+                receipt_uuid = str(
+                    existing.get("approvedReceiptUuid") or existing.get("id") or existing.get("receiptUuid") or ""
+                )
+                if not receipt_uuid:
+                    raise MyTaxError("Matching My Tax income has no receipt UUID.")
+                receipt = {
+                    "uuid": receipt_uuid,
+                    "url": f"{settings.NALOG_API_URL.rstrip('/')}/receipt/{settings.NALOG_INN}/{receipt_uuid}/print",
+                }
+        if receipt is None:
+            with transaction.atomic():
+                posting = ArticleSubmission.objects.select_for_update().get(pk=submission_id)
+                posting.moy_nalog_receipt_status = "posting"
+                posting.moy_nalog_receipt_uncertain_at = timezone.now()
+                posting.save(update_fields=["moy_nalog_receipt_status", "moy_nalog_receipt_uncertain_at"])
+            receipt = client.create_income(service_name=service_name, amount=amount, operation_time=operation_time)
+    except MyTaxError as exc:
+        with transaction.atomic():
+            saved = ArticleSubmission.objects.select_for_update().get(pk=submission_id)
+            now = timezone.now()
+            saved.moy_nalog_receipt_status = "uncertain" if exc.uncertain else "queued"
+            saved.moy_nalog_receipt_uncertain_at = (
+                (saved.moy_nalog_receipt_uncertain_at or now) if exc.uncertain else None
+            )
+            delay_minutes = 3 if exc.uncertain else min(60, 2 ** min(saved.moy_nalog_receipt_attempts, 6))
+            if saved.moy_nalog_receipt_attempts >= 8:
+                saved.moy_nalog_receipt_status = "review"
+                saved.moy_nalog_receipt_retry_at = None
+            else:
+                saved.moy_nalog_receipt_retry_at = now + timedelta(minutes=delay_minutes)
+            saved.moy_nalog_receipt_last_error = str(exc)[:500]
+            saved.save(
+                update_fields=[
+                    "moy_nalog_receipt_status",
+                    "moy_nalog_receipt_uncertain_at",
+                    "moy_nalog_receipt_retry_at",
+                    "moy_nalog_receipt_last_error",
+                ]
+            )
+        logger.warning("My Tax receipt deferred for publication %s", snapshot.public_number)
+        return False
+
+    with transaction.atomic():
+        saved = ArticleSubmission.objects.select_for_update().get(pk=submission_id)
+        saved.moy_nalog_receipt_issued = True
+        saved.moy_nalog_receipt_status = "issued"
+        saved.moy_nalog_receipt_uuid = receipt["uuid"][:64]
+        saved.moy_nalog_receipt_url = receipt["url"][:500]
+        saved.moy_nalog_receipt_retry_at = None
+        saved.moy_nalog_receipt_uncertain_at = None
+        saved.moy_nalog_receipt_last_error = ""
+        saved.save(
+            update_fields=[
+                "moy_nalog_receipt_issued",
+                "moy_nalog_receipt_status",
+                "moy_nalog_receipt_uuid",
+                "moy_nalog_receipt_url",
+                "moy_nalog_receipt_retry_at",
+                "moy_nalog_receipt_uncertain_at",
+                "moy_nalog_receipt_last_error",
+            ]
+        )
+    if settings.EMAIL_ENABLED and saved.author_email:
+        try:
+            send_submission_receipt_email(saved)
+        except Exception:
+            logger.exception("Failed to send My Tax receipt email for publication %s", saved.public_number)
+    logger.info("My Tax receipt registered for publication %s uuid=%s", saved.public_number, saved.moy_nalog_receipt_uuid)
+    return True
 
 
 def record_submission_non_success_event(event: str, obj: dict) -> None:

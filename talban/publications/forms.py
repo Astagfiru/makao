@@ -42,6 +42,17 @@ class StartPublicationForm(forms.Form):
     offer_accepted = forms.BooleanField(
         label="Я принимаю условия публичной оферты, автоматической модерации и правила возврата средств",
         required=True,
+        initial=False,
+    )
+    consent_personal_data = forms.BooleanField(
+        label="Я даю согласие на обработку моих персональных данных в соответствии со ст. 9 № 152-ФЗ",
+        required=True,
+        initial=False,
+    )
+    consent_dissemination = forms.BooleanField(
+        label="Я даю отдельное согласие на публикацию (распространение) моих ФИО, должности и учреждения в статье и сертификате на сайте talban.ru (ст. 10.1 № 152-ФЗ)",
+        required=True,
+        initial=False,
     )
 
 

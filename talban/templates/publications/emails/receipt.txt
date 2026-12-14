@@ -1,0 +1,10 @@
+Здравствуйте, {{ submission.author_full_name }}!
+
+По вашей заявке на публикацию {{ submission.public_number }} ({{ submission.fee_amount }} ₽) сформирован электронный чек «Мой налог».
+
+Ссылка на чек ФНС:
+{{ receipt_url }}
+
+С уважением,
+Редакция портала «{{ brand_name }}»
+{{ site_url }}/

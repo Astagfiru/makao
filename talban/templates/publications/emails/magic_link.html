@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body style="margin:0;padding:0;background:#f2f6f7;font-family:Arial,Helvetica,sans-serif;color:#172321;">
+  <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;background:#f2f6f7;">
+    <tr><td align="center" style="padding:16px 0;">
+      <table role="presentation" width="640" border="0" cellpadding="0" cellspacing="0" style="width:100%;max-width:640px;border:1px solid #dfe7e5;background:#ffffff;border-collapse:separate;border-spacing:0;">
+        <tr><td style="padding:22px 24px 20px;background:#15221d;color:#ffffff;border-bottom:5px solid #7cc7f2;">
+          <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
+            <tr>
+              <td width="52" valign="middle" style="width:52px;padding:0 12px 0 0;">
+                <a href="{{ site_url }}/" style="text-decoration:none;"><img src="{{ logo_url }}" width="44" height="44" alt="{{ brand_name }}" style="display:block;width:44px;height:44px;border:0;"></a>
+              </td>
+              <td valign="middle">
+                <div style="font-size:20px;line-height:1.2;font-weight:bold;color:#ffffff;">{{ brand_name }}</div>
+                <div style="margin-top:4px;font-size:13px;line-height:1.4;color:#c9e6f4;">{{ brand_tagline }}</div>
+              </td>
+            </tr>
+          </table>
+          <h1 style="margin:20px 0 0;font-size:24px;line-height:1.25;color:#ffffff;">{% if payment_confirmed %}Оплата получена — откройте кабинет автора{% else %}Доступ к публикации статьи{% endif %}</h1>
+        </td></tr>
+        <tr><td style="padding:24px;">
+          <p style="margin:0 0 16px;font-size:16px;line-height:1.6;">Здравствуйте, <strong>{{ submission.author_full_name }}</strong>!</p>
+          <p style="margin:0 0 18px;font-size:15px;line-height:1.6;">
+            {% if payment_confirmed %}
+              Оплата публикации (<strong>{{ submission.fee_amount }} ₽</strong>) успешно подтверждена. Теперь вы можете загрузить файл статьи (<code>.docx</code> или <code>.pdf</code>) или вставить текст вручную.
+            {% else %}
+              Вы оформили заявку на публикацию авторской статьи в рубрике <strong>«{{ submission.rubric.name }}»</strong>. Сохраните это письмо: ссылка ниже ведёт в ваш персональный кабинет автора.
+            {% endif %}
+          </p>
+          <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:0 0 22px;background:#eaf6fb;border-left:4px solid #3184a0;">
+            <tr><td style="padding:14px 16px;">
+              <div style="font-size:12px;color:#526460;">Номер заявки</div>
+              <div style="margin-top:3px;font-size:20px;font-weight:bold;">{{ submission.public_number }}</div>
+              <div style="margin-top:8px;font-size:14px;"><strong>Рубрика:</strong> {{ submission.rubric.name }} · <strong>Стоимость:</strong> {{ submission.fee_amount }} ₽</div>
+            </td></tr>
+          </table>
+          <p style="margin:0 0 22px;">
+            <a href="{{ magic_url }}" style="display:inline-block;padding:12px 22px;background:#b92b27;color:#ffffff;text-decoration:none;border-radius:6px;font-size:15px;font-weight:bold;">Открыть кабинет автора →</a>
+          </p>
+          <p style="margin:0 0 16px;font-size:13px;line-height:1.5;color:#526460;">Если кнопка не нажимается, скопируйте ссылку в браузер:<br><a href="{{ magic_url }}" style="color:#176b83;word-break:break-all;">{{ magic_url }}</a></p>
+          <p style="margin:0 0 18px;font-size:13px;line-height:1.5;color:#526460;">После подтверждения оплаты чек «Мой налог» будет направлен отдельным письмом.</p>
+          <p style="margin:20px 0 0;font-size:14px;line-height:1.6;">С уважением,<br><strong>Редакция портала «{{ brand_name }}»</strong></p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

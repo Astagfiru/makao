@@ -2,12 +2,14 @@ from __future__ import annotations
 
 from django.conf import settings
 from django.core.files.base import ContentFile
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandParser
 from django.db import transaction
+from django.urls import reverse
 from django.utils import timezone
 
 from articles.models import Article, Rubric
 from publications.certificates import CertificateData, render_publication_certificate_jpg
+from publications.mailers import send_magic_link_email, send_published_email
 from publications.models import ArticleSubmission, PublicationCertificate
 
 DEMO_PUBLIC_NUMBER = "PUB-DEMO-0001"
@@ -16,6 +18,14 @@ DEMO_REG_NUMBER = "TLB-2026-DEMO01"
 
 class Command(BaseCommand):
     help = "Создаёт или обновляет невидимую для посетителей (is_published=False) оплаченную демо-публикацию и её JPG-сертификат."
+
+    def add_arguments(self, parser: CommandParser) -> None:
+        parser.add_argument("--email", default="", help="Указать e-mail автора для демо-заявки.")
+        parser.add_argument(
+            "--send-test-emails",
+            action="store_true",
+            help="Отправить примеры брендированных писем (доступ в кабинет и публикация с сертификатом JPG) на e-mail заявки.",
+        )
 
     def handle(self, *args, **options) -> None:
         rubric = Rubric.objects.order_by("order", "id").first()
@@ -27,29 +37,37 @@ class Command(BaseCommand):
         author_name = "Семёнова Айталина Николаевна"
         position = "учитель родного языка и литературы"
         institution = "МБОУ «СОШ № 2», г. Якутск"
+        email = (options.get("email") or "").strip()
         body_html = (
             "<p>Демонстрационная оплаченная статья (скрыта от посетителей сайта для проверки в админке).</p>"
             "<p>В материале рассматриваются приёмы включения олонхо, пословиц и загадок в учебные задания "
             "по развитию связной речи учащихся на родном языке.</p>"
         )
 
+        raw_token, token_hash = ArticleSubmission.generate_token()
+
         with transaction.atomic():
             sub = ArticleSubmission.objects.filter(public_number=DEMO_PUBLIC_NUMBER).first()
             if sub is None:
-                _, token_hash = ArticleSubmission.generate_token()
                 sub = ArticleSubmission(
                     public_number=DEMO_PUBLIC_NUMBER,
                     access_token_hash=token_hash,
                 )
+            elif options.get("send_test_emails"):
+                sub.access_token_hash = token_hash
 
             sub.author_full_name = author_name
-            sub.author_email = "demo@talban.ru"
+            sub.author_email = email or sub.author_email or "demo@talban.ru"
             sub.author_position = position
             sub.author_institution = institution
             sub.rubric = rubric
             sub.offer_accepted = True
             sub.offer_accepted_at = sub.offer_accepted_at or now
             sub.offer_version = settings.PUBLICATION_OFFER_VERSION
+            sub.consent_personal_data = True
+            sub.consent_dissemination = True
+            sub.consent_policy_version = settings.CONTEST_POLICY_VERSION
+            sub.consent_given_at = sub.consent_given_at or now
             sub.fee_amount = settings.PUBLICATION_FEE_RUB
             sub.payment_status = ArticleSubmission.PAYMENT_PAID
             sub.yookassa_payment_status = "succeeded"
@@ -124,3 +142,13 @@ class Command(BaseCommand):
                 f"  Файл JPG: {cert.certificate_file.path}"
             )
         )
+
+        if options.get("send_test_emails"):
+            magic_url = f"{settings.SITE_URL.rstrip('/')}{reverse('publications:magic_link', args=[raw_token])}"
+            sent1 = send_magic_link_email(sub, magic_url, payment_confirmed=True)
+            sent2 = send_published_email(sub, cert, jpg_bytes)
+            self.stdout.write(
+                self.style.SUCCESS(
+                    f"Тестовые письма отправлены на {sub.author_email}: magic_link={sent1}, published+JPG={sent2}"
+                )
+            )

@@ -1,10 +1,22 @@
-{% load ui %}
+{% load static ui %}
 <aside class="side" aria-label="{% t 'side.label' %}">
-  <section class="side-box side-box--publish" aria-labelledby="side-publish-title">
-    <h2 class="side-box__title" id="side-publish-title">Публикация статьи</h2>
-    <p class="side-box__desc">Разместите материал на главной странице и получите именной сертификат (JPG) с печатью редакции.</p>
-    <a class="button side-box__btn" href="{% url 'publications:start' %}">Опубликовать статью →</a>
+  {% if active_contest %}
+  <section class="side-box side-box--contest" aria-labelledby="side-contest-title">
+    <div class="side-contest__head">
+      <img class="side-contest__emblem" src="{% static 'img/god_sin_ru_2000x.png' %}" width="56" height="56" alt="" loading="eager" decoding="async">
+      <div>
+        <span class="side-contest__badge">{% t "side.contest_badge" %}</span>
+        <h2 class="side-box__title side-contest__title" id="side-contest-title">{% by_lang active_contest.title_ru active_contest.title_sah %}</h2>
+      </div>
+    </div>
+    <p class="side-box__desc">{% by_lang active_contest.summary_ru active_contest.summary_sah %}</p>
+    <p class="side-contest__meta">
+      {% t "side.contest_dates" %}: <strong>{% ui_date active_contest.starts_on %} — {% ui_date active_contest.ends_on %}</strong>
+      {% if active_contest.fee %}<br>{% t "side.contest_fee" %}: <strong>{{ active_contest.fee|floatformat:0 }} ₽</strong>{% endif %}
+    </p>
+    <a class="button side-box__btn" href="{% url 'contests:list' %}#zayavka">{% t "side.contest_cta" %} →</a>
   </section>
+  {% endif %}
 
   {% for channel in channels %}
   <section class="side-box" aria-labelledby="yt-{{ channel.handle }}">

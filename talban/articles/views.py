@@ -5,8 +5,6 @@ from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_safe
 
-from contests.models import Contest
-
 from .models import Article, Rubric, menu_rubrics
 
 HOME_FRESH = 4
@@ -51,10 +49,7 @@ def home(request: HttpRequest) -> HttpResponse:
         articles = list(_published().filter(rubrics=rubric).exclude(pk__in=shown)[:RUBRIC_CARDS])
         if articles:
             sections.append({"rubric": rubric, "articles": articles})
-    active_contest = Contest.objects.published().prefetch_related("nominations").first()
     return render(request, "articles/home.html", {
-        "active_contest": active_contest,
-        "publication_fee_rub": settings.PUBLICATION_FEE_RUB,
         "paid_priority": paid_priority,
         "lead": latest[0] if latest else None,
         "fresh": latest[1:],

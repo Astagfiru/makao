@@ -15,6 +15,7 @@ from articles.models import Article
 from core.html import clean_html
 
 from .certificates import CertificateData, render_publication_certificate_jpg
+from .mailers import send_published_email
 from .models import ArticleSubmission, PublicationCertificate
 
 logger = logging.getLogger(__name__)
@@ -135,7 +136,7 @@ def publish_submission(submission_id: int, *, force_by_staff: bool = False) -> A
         submission.save(update_fields=["article", "status", "published_at"])
 
     try:
-        _send_published_email(submission, certificate, jpg_bytes)
+        send_published_email(submission, certificate, jpg_bytes)
     except Exception:
         logger.exception("Failed to send publication email for %s", submission.public_number)
 
