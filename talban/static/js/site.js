@@ -461,4 +461,37 @@
   if (current && current.scrollIntoView) {
     current.scrollIntoView({ block: "nearest", inline: "center" });
   }
+
+  /* Платные публикации: отображение выбранного файла и автообновление статуса обработки. */
+  var pubFileInput = document.querySelector("[data-pub-file-input]");
+  var pubFileMeta = document.querySelector("[data-pub-file-meta]");
+  if (pubFileInput && pubFileMeta) {
+    pubFileInput.addEventListener("change", function () {
+      var file = pubFileInput.files && pubFileInput.files[0];
+      if (!file) {
+        pubFileMeta.hidden = true;
+        pubFileMeta.textContent = "";
+        return;
+      }
+      var mb = (file.size / (1024 * 1024)).toFixed(2);
+      pubFileMeta.textContent = "Выбран файл: " + file.name + " (" + mb + " МБ)";
+      pubFileMeta.hidden = false;
+    });
+  }
+
+  var pollBox = document.querySelector("[data-pub-poll-url]");
+  if (pollBox) {
+    var pollUrl = pollBox.getAttribute("data-pub-poll-url");
+    var pollTimer = window.setInterval(function () {
+      fetch(pollUrl, { credentials: "same-origin" })
+        .then(function (resp) { return resp.ok ? resp.json() : null; })
+        .then(function (data) {
+          if (data && data.ok && data.ready) {
+            window.clearInterval(pollTimer);
+            window.location.reload();
+          }
+        })
+        .catch(function () {});
+    }, 4000);
+  }
 })();

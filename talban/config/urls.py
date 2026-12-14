@@ -13,6 +13,7 @@ urlpatterns = [
     path("", include("core.urls")),
     path("", include("column.urls")),
     path("", include("contests.urls")),
+    path("", include("publications.urls")),
     path("", include("articles.urls")),
 ]
 

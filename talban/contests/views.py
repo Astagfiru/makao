@@ -496,6 +496,23 @@ def payanyway_fail(request: HttpRequest) -> HttpResponse:
     return render(request, "contests/payment_fail.html", context)
 
 
+def _is_publication_yookassa_event(event: str, obj: dict) -> bool:
+    """Determine whether a YooKassa webhook object belongs to a paid article publication."""
+    from publications.models import ArticleSubmission
+
+    metadata = obj.get("metadata") if isinstance(obj, dict) else None
+    if isinstance(metadata, dict) and metadata.get("kind") == "article_publication":
+        return True
+    obj_id = str(obj.get("id") or "")
+    if event == "refund.succeeded":
+        payment_id = str(obj.get("payment_id") or "")
+        if payment_id and ArticleSubmission.objects.filter(yookassa_payment_id=payment_id).exists():
+            return True
+    elif obj_id and ArticleSubmission.objects.filter(yookassa_payment_id=obj_id).exists():
+        return True
+    return False
+
+
 @csrf_exempt
 @require_POST
 def yookassa_webhook(request: HttpRequest) -> HttpResponse:
@@ -516,7 +533,17 @@ def yookassa_webhook(request: HttpRequest) -> HttpResponse:
     if not isinstance(payment_id, str) or not payment_id:
         return HttpResponseBadRequest("missing payment id")
     try:
-        if event == "payment.succeeded":
+        if _is_publication_yookassa_event(event, payment):
+            from publications.payments import (
+                record_submission_non_success_event,
+                verify_and_mark_submission_payment,
+            )
+
+            if event == "payment.succeeded":
+                verify_and_mark_submission_payment(payment_id)
+            else:
+                record_submission_non_success_event(event, payment)
+        elif event == "payment.succeeded":
             verify_and_mark_yookassa_payment(payment_id)
         else:
             from .payment_processing import record_yookassa_non_success_event

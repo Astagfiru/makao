@@ -1,5 +1,11 @@
 {% load ui %}
 <aside class="side" aria-label="{% t 'side.label' %}">
+  <section class="side-box side-box--publish" aria-labelledby="side-publish-title">
+    <h2 class="side-box__title" id="side-publish-title">Публикация статьи</h2>
+    <p class="side-box__desc">Разместите материал на главной странице и получите именной сертификат (JPG) с печатью редакции.</p>
+    <a class="button side-box__btn" href="{% url 'publications:start' %}">Опубликовать статью →</a>
+  </section>
+
   {% for channel in channels %}
   <section class="side-box" aria-labelledby="yt-{{ channel.handle }}">
     <h2 class="side-box__title" id="yt-{{ channel.handle }}">

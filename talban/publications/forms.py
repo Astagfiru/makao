@@ -1,0 +1,107 @@
+"""Forms for pay-first article publication flow."""
+from __future__ import annotations
+
+from pathlib import Path
+
+from django import forms
+from django.conf import settings
+
+from articles.models import Rubric
+
+
+class StartPublicationForm(forms.Form):
+    author_full_name = forms.CharField(
+        label="ФИО автора полностью",
+        max_length=150,
+        widget=forms.TextInput(attrs={"placeholder": "Например: Иванова Мария Петровна"}),
+        help_text="Именно это имя будет указано под статьёй и в именном сертификате.",
+    )
+    author_email = forms.EmailField(
+        label="Электронная почта (e-mail)",
+        widget=forms.EmailInput(attrs={"placeholder": "author@example.ru"}),
+        help_text="Сюда придёт персональная ссылка на личный кабинет, а после публикации — сертификат.",
+    )
+    author_position = forms.CharField(
+        label="Должность (по желанию)",
+        max_length=160,
+        required=False,
+        widget=forms.TextInput(attrs={"placeholder": "Например: учитель родного языка и литературы"}),
+    )
+    author_institution = forms.CharField(
+        label="Образовательное учреждение / город (по желанию)",
+        max_length=220,
+        required=False,
+        widget=forms.TextInput(attrs={"placeholder": "Например: МБОУ «СОШ № 2», г. Якутск"}),
+    )
+    rubric = forms.ModelChoiceField(
+        label="Рубрика сайта",
+        queryset=Rubric.objects.all(),
+        empty_label="Выберите подходящую рубрику",
+        help_text="В этом разделе появится ваша статья после публикации.",
+    )
+    offer_accepted = forms.BooleanField(
+        label="Я принимаю условия публичной оферты, автоматической модерации и правила возврата средств",
+        required=True,
+    )
+
+
+class UploadDocumentForm(forms.Form):
+    source_file = forms.FileField(
+        label="Файл статьи (.docx или .pdf)",
+        required=False,
+        widget=forms.ClearableFileInput(attrs={"accept": ".docx,.pdf", "data-pub-file-input": "1"}),
+        help_text="Word (.docx) — лучший вариант, картинки перенесутся автоматически. Для PDF нужен текстовый слой (не скан).",
+    )
+    manual_title = forms.CharField(
+        label="Заголовок статьи (если вставляете текст вручную)",
+        max_length=280,
+        required=False,
+        widget=forms.TextInput(attrs={"placeholder": "Название вашей статьи"}),
+    )
+    manual_text = forms.CharField(
+        label="Или вставьте текст статьи вручную",
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 10, "placeholder": "Вставьте или напишите текст статьи (от 300 знаков)..."}),
+    )
+
+    def clean_source_file(self):
+        uploaded = self.cleaned_data.get("source_file")
+        if not uploaded:
+            return None
+        ext = Path(uploaded.name).suffix.lower()
+        if ext not in {".docx", ".pdf"}:
+            raise forms.ValidationError("Пожалуйста, выберите файл с расширением .docx или .pdf.")
+        if uploaded.size > settings.PUBLICATION_MAX_UPLOAD:
+            limit_mb = settings.PUBLICATION_MAX_UPLOAD // (1024 * 1024)
+            raise forms.ValidationError(f"Файл больше {limit_mb} МБ. Уменьшите размер изображений и загрузите снова.")
+        return uploaded
+
+    def clean(self):
+        cleaned = super().clean()
+        source_file = cleaned.get("source_file")
+        manual_text = (cleaned.get("manual_text") or "").strip()
+        if not source_file and not manual_text:
+            raise forms.ValidationError("Загрузите файл (.docx / .pdf) или вставьте текст статьи в поле ниже.")
+        return cleaned
+
+
+class DraftEditForm(forms.Form):
+    draft_title = forms.CharField(
+        label="Заголовок статьи",
+        max_length=280,
+    )
+    draft_lead = forms.CharField(
+        label="Краткое описание (1–2 предложения для карточки)",
+        max_length=380,
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+    rubric = forms.ModelChoiceField(
+        label="Рубрика",
+        queryset=Rubric.objects.all(),
+        empty_label=None,
+    )
+    draft_html = forms.CharField(
+        label="Текст статьи (HTML)",
+        widget=forms.Textarea(attrs={"rows": 16}),
+    )

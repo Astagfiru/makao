@@ -5,6 +5,8 @@ from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_safe
 
+from contests.models import Contest
+
 from .models import Article, Rubric, menu_rubrics
 
 HOME_FRESH = 4
@@ -27,14 +29,21 @@ def _page(request: HttpRequest, queryset: QuerySet[Article]) -> Page:
 
 @require_safe
 def home(request: HttpRequest) -> HttpResponse:
-    """Свежие материалы, карусель одной рубрики (по умолчанию «Хаппар»), ниже — блоки остальных рубрик."""
-    latest = list(_published()[:1 + HOME_FRESH])
-    shown = [article.pk for article in latest]
+    """Платные приоритетные публикации, затем карусель, свежие материалы и блоки рубрик."""
+    paid_priority = list(_published().filter(is_paid_priority=True).order_by("-published_at", "-id")[:6])
+    paid_ids = {article.pk for article in paid_priority}
+    latest = list(_published().exclude(pk__in=paid_ids)[:1 + HOME_FRESH])
+    shown = paid_ids | {article.pk for article in latest}
     rubrics = menu_rubrics()
     carousel_rubric = next((item for item in rubrics if item.slug == settings.HOME_CAROUSEL_RUBRIC), None)
     carousel = []
     if carousel_rubric:  # в карусель — только материалы с фото: без картинки слайд выглядит пустым
-        carousel = list(_published().filter(rubrics=carousel_rubric).exclude(cover="")[:settings.HOME_CAROUSEL_SIZE])
+        carousel = list(
+            _published()
+            .filter(rubrics=carousel_rubric)
+            .exclude(cover="")
+            .exclude(pk__in=paid_ids)[:settings.HOME_CAROUSEL_SIZE]
+        )
     sections = []
     for rubric in rubrics:
         if not rubric.article_count or (carousel and rubric == carousel_rubric):
@@ -42,7 +51,11 @@ def home(request: HttpRequest) -> HttpResponse:
         articles = list(_published().filter(rubrics=rubric).exclude(pk__in=shown)[:RUBRIC_CARDS])
         if articles:
             sections.append({"rubric": rubric, "articles": articles})
+    active_contest = Contest.objects.published().prefetch_related("nominations").first()
     return render(request, "articles/home.html", {
+        "active_contest": active_contest,
+        "publication_fee_rub": settings.PUBLICATION_FEE_RUB,
+        "paid_priority": paid_priority,
         "lead": latest[0] if latest else None,
         "fresh": latest[1:],
         "carousel_rubric": carousel_rubric,

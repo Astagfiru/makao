@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Ссылка недействительна — {{ site.site_name }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+<section class="pub-page">
+  <h1 class="page-title">Доступ к черновику не найден</h1>
+  <div class="pub-card">
+    <p>Персональная ссылка устарела, неполная или сессия браузера была очищена.</p>
+    <p>Проверьте письмо от портала «Талбан» с темой «Доступ к публикации на «Талбан»» и перейдите по полной ссылке из письма, либо оформите новую публикацию.</p>
+    <p><a class="button" href="{% url 'publications:start' %}">Оформить публикацию</a></p>
+  </div>
+</section>
+{% endblock %}

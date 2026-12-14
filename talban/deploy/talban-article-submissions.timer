@@ -1,0 +1,11 @@
+[Unit]
+Description=Process queued Talban paid article submissions periodically
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=30s
+Persistent=true
+Unit=talban-article-submissions.service
+
+[Install]
+WantedBy=timers.target

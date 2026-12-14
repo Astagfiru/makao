@@ -38,7 +38,7 @@ class RubricAdmin(admin.ModelAdmin):
 @admin.register(Article)
 class ArticleAdmin(admin.ModelAdmin):
     list_display = ("title", "rubric_names", "kind", "published_at", "is_published")
-    list_filter = ("is_published", "editor_column", "rubrics", "kind")
+    list_filter = ("is_published", "is_paid_priority", "editor_column", "rubrics", "kind")
     list_per_page = 50
     date_hierarchy = "published_at"
     search_fields = ("title",)
@@ -50,7 +50,7 @@ class ArticleAdmin(admin.ModelAdmin):
         (None, {"fields": ("title", "rubrics", "body")}),
         ("Обложка, видео и аудио", {"fields": ("cover", "cover_alt", "video_url", "audio")}),
         ("Подпись и карточка", {"fields": ("author_name", "lead")}),
-        ("Публикация", {"fields": ("is_published", "editor_column", "published_at", "slug")}),
+        ("Публикация", {"fields": ("is_published", "is_paid_priority", "editor_column", "published_at", "slug")}),
     )
 
     def get_queryset(self, request: HttpRequest) -> QuerySet[Article]:

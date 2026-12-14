@@ -142,6 +142,9 @@ class Article(models.Model):
     editor_column = models.BooleanField(
         "Колонка редактора", default=False, db_index=True,
         help_text="Отметьте, если это заметка редактора: она появится в разделе «Колонка редактора».")
+    is_paid_priority = models.BooleanField(
+        "Платная приоритетная публикация", default=False, db_index=True,
+        help_text="Показывается в самом верху главной страницы над каруселью.")
 
     kind = models.CharField("Вид", max_length=5, choices=Kind.choices, default=Kind.TEXT, editable=False)
     excerpt = models.CharField(max_length=400, blank=True, editable=False)

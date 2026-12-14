@@ -41,7 +41,7 @@ sudo -u talban .venv/bin/python manage.py warm_thumbs
 sudo -u talban .venv/bin/python manage.py check --deploy --fail-level ERROR
 
 echo "4/5 Служба сайта"
-cp deploy/talban.service deploy/talban-channels.service deploy/talban-channels.timer deploy/talban-cleanup.service deploy/talban-cleanup.timer deploy/talban-moy-nalog-receipts.service deploy/talban-moy-nalog-receipts.timer deploy/talban-award-packages.service deploy/talban-award-packages.timer /etc/systemd/system/
+cp deploy/talban.service deploy/talban-channels.service deploy/talban-channels.timer deploy/talban-cleanup.service deploy/talban-cleanup.timer deploy/talban-moy-nalog-receipts.service deploy/talban-moy-nalog-receipts.timer deploy/talban-award-packages.service deploy/talban-award-packages.timer deploy/talban-article-submissions.service deploy/talban-article-submissions.timer /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable talban >/dev/null 2>&1
 systemctl restart talban
@@ -52,6 +52,7 @@ systemctl start talban-channels.service || echo "   Видео каналов п
 systemctl enable --now talban-cleanup.timer >/dev/null 2>&1
 systemctl enable --now talban-moy-nalog-receipts.timer >/dev/null 2>&1
 systemctl enable --now talban-award-packages.timer >/dev/null 2>&1
+systemctl enable --now talban-article-submissions.timer >/dev/null 2>&1
 
 echo "5/5 Caddy"
 if ! cmp -s deploy/Caddyfile /etc/caddy/Caddyfile; then

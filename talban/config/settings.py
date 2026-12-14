@@ -62,6 +62,7 @@ INSTALLED_APPS = [
     "articles",
     "column",
     "contests",
+    "publications",
 ]
 
 MIDDLEWARE = [
@@ -201,6 +202,9 @@ YOOKASSA_SECRET_KEY = os.getenv(
 YOOKASSA_RETURN_URL = os.getenv(
     "YOOKASSA_RETURN_URL", f"{SITE_URL}/konkursy/yookassa/return/"
 ).strip()
+YOOKASSA_PUBLICATION_RETURN_URL = os.getenv(
+    "YOOKASSA_PUBLICATION_RETURN_URL", f"{SITE_URL}/publikaciya/yookassa/return/"
+).strip()
 YOOKASSA_API_URL = "https://api.yookassa.ru/v3"
 YOOKASSA_ENABLED = bool(YOOKASSA_SHOP_ID and YOOKASSA_SECRET_KEY)
 if PAYMENT_PROVIDER not in {"payanyway", "yookassa", "robokassa"}:
@@ -321,6 +325,19 @@ AI_USER_WINDOW = 600
 AI_USER_DAILY = int(os.getenv("AI_USER_DAILY", "20"))     # запросов с одного адреса в сутки
 AI_DAILY_LIMIT = int(os.getenv("AI_DAILY_LIMIT", "250"))  # запросов на весь сайт в сутки (по всем сервисам цепочки)
 
+# --- Платные публикации авторов и DeepSeek API ------------------------------------------------
+PUBLICATION_FEE_RUB = int(os.getenv("PUBLICATION_FEE_RUB", "800"))
+PUBLICATION_OFFER_VERSION = "1.0"
+PUBLICATION_MAX_UPLOAD = 15 * 1024 * 1024
+PUBLICATION_MAX_AI_CALLS = 3
+
+DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY", "").strip()
+DEEPSEEK_API_URL = os.getenv("DEEPSEEK_API_URL", "https://api.deepseek.com/chat/completions").strip()
+DEEPSEEK_MODEL = os.getenv("DEEPSEEK_MODEL", "deepseek-chat").strip()
+DEEPSEEK_TIMEOUT = int(os.getenv("DEEPSEEK_TIMEOUT", "60"))
+DEEPSEEK_MAX_INPUT_CHARS = int(os.getenv("DEEPSEEK_MAX_INPUT_CHARS", "24000"))
+DEEPSEEK_ENABLED = bool(DEEPSEEK_API_KEY)
+
 # --- Визуальный редактор статей в админке (CKEditor 5) ----------------------------------------
 
 CKEDITOR_5_FILE_UPLOAD_PERMISSION = "staff"
@@ -365,5 +382,6 @@ LOGGING = {
         "articles": {"handlers": ["console"], "level": "INFO"},
         "core": {"handlers": ["console"], "level": "INFO"},
         "contests": {"handlers": ["console"], "level": "INFO"},
+        "publications": {"handlers": ["console"], "level": "INFO"},
     },
 }

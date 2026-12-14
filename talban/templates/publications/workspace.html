@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}Кабинет автора {{ submission.public_number }} — {{ site.site_name }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+<section class="pub-page">
+  <div class="pub-head-row">
+    <div>
+      <h1 class="page-title">Кабинет публикации {{ submission.public_number }}</h1>
+      <p class="pub-muted">Автор: <strong>{{ submission.author_full_name }}</strong> • Рубрика: <strong>{{ submission.rubric.name }}</strong></p>
+    </div>
+    <span class="pub-badge pub-badge--{{ submission.status }}">{{ submission.get_status_display }}</span>
+  </div>
+
+  <ol class="pub-stepper" aria-label="Этапы публикации">
+    <li class="pub-step {% if submission.is_paid %}pub-step--done{% else %}pub-step--active{% endif %}">
+      <span class="pub-step__num">1</span>
+      <span class="pub-step__text"><strong>Оплата {{ fee_rub }} ₽</strong><small>{% if submission.is_paid %}Оплачено{% else %}Ожидает оплаты{% endif %}</small></span>
+    </li>
+    <li class="pub-step {% if submission.status == 'ready_for_upload' %}pub-step--active{% elif submission.is_paid and submission.status != 'awaiting_payment' %}pub-step--done{% endif %}">
+      <span class="pub-step__num">2</span>
+      <span class="pub-step__text"><strong>Загрузка файла</strong><small>DOCX / PDF / текст</small></span>
+    </li>
+    <li class="pub-step {% if submission.status in 'queued processing needs_edit rejected_auto manual_review' %}pub-step--active{% elif submission.status == 'published' %}pub-step--done{% endif %}">
+      <span class="pub-step__num">3</span>
+      <span class="pub-step__text"><strong>Проверка и правка</strong><small>Предпросмотр статьи</small></span>
+    </li>
+    <li class="pub-step {% if submission.status == 'published' %}pub-step--done{% endif %}">
+      <span class="pub-step__num">4</span>
+      <span class="pub-step__text"><strong>Опубликовано</strong><small>Статья и сертификат JPG</small></span>
+    </li>
+  </ol>
+
+  {% if submission.status == "awaiting_payment" %}
+  <div class="pub-card pub-card--warn">
+    <h2>Оплата ещё не подтверждена</h2>
+    <p>Загрузка документа и автоматическая обработка откроются сразу после оплаты {{ fee_rub }} ₽.</p>
+    {% if yookassa_enabled %}
+      <form method="post" action="{% url 'publications:start_payment' %}">
+        {% csrf_token %}
+        <button type="submit" class="button">Оплатить {{ fee_rub }} ₽ через ЮKassa</button>
+      </form>
+    {% else %}
+      <p class="pub-muted">Платёжный шлюз ЮKassa сейчас не настроен на сервере.</p>
+    {% endif %}
+  </div>
+
+  {% elif submission.status == "ready_for_upload" or submission.status == "rejected_auto" %}
+    {% if submission.status == "rejected_auto" %}
+    <div class="form-alert" role="alert">
+      <strong>Материал не прошёл автопроверку — можно сразу исправить:</strong>
+      <p>{{ submission.moderation_summary|default:submission.processing_error }}</p>
+    </div>
+    {% endif %}
+
+    <div class="pub-card">
+      <h2>Загрузите файл статьи или вставьте текст</h2>
+      <div class="pub-tips">
+        <strong>Памятка, чтобы всё получилось с первого раза:</strong>
+        <ul>
+          <li><strong>Word (.docx)</strong> — рекомендуемый формат: текст и картинки перенесутся автоматически.</li>
+          <li><strong>PDF (.pdf)</strong> — должен содержать выделяемый текст (до 30 страниц). Сканы и фотографии страниц не подойдут.</li>
+          <li>Минимальный объём статьи — <strong>300 знаков</strong>.</li>
+        </ul>
+      </div>
+
+      {% if upload_form.errors %}
+      <div class="form-alert" role="alert">
+        <strong>Не удалось принять файл:</strong>
+        <ul>
+          {% for field in upload_form %}
+            {% for err in field.errors %}<li>{{ err }}</li>{% endfor %}
+          {% endfor %}
+          {% for err in upload_form.non_field_errors %}<li>{{ err }}</li>{% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'publications:upload' %}" enctype="multipart/form-data" class="pub-form">
+        {% csrf_token %}
+        <div class="pub-dropzone">
+          <label for="{{ upload_form.source_file.id_for_label }}">{{ upload_form.source_file.label }}</label>
+          {{ upload_form.source_file }}
+          <span class="pub-file-meta" data-pub-file-meta hidden></span>
+          <small class="pub-field__help">{{ upload_form.source_file.help_text }}</small>
+        </div>
+
+        <div class="pub-field">
+          <label for="{{ upload_form.manual_title.id_for_label }}">{{ upload_form.manual_title.label }}</label>
+          {{ upload_form.manual_title }}
+        </div>
+
+        <div class="pub-field">
+          <label for="{{ upload_form.manual_text.id_for_label }}">{{ upload_form.manual_text.label }}</label>
+          {{ upload_form.manual_text }}
+        </div>
+
+        <div class="pub-actions">
+          <button type="submit" class="button">Отправить на обработку</button>
+        </div>
+      </form>
+    </div>
+
+  {% elif submission.status == "queued" or submission.status == "processing" %}
+  <div class="pub-card pub-card--info" data-pub-poll-url="{% url 'publications:status' %}">
+    <h2>Обрабатываем ваш материал…</h2>
+    <p>Извлекаем текст и иллюстрации, проверяем оформление. Обычно это занимает от 10 до 40 секунд. Страница обновится автоматически.</p>
+    <p class="pub-muted">Текущий статус: <strong>{{ submission.get_status_display }}</strong></p>
+  </div>
+
+  {% elif submission.status == "manual_review" %}
+  <div class="pub-card pub-card--info">
+    <h2>Материал передан редактору на проверку</h2>
+    <p>{{ submission.moderation_summary|default:"Наш редактор просмотрит материал в ближайшее время и опубликует его или свяжется с вами по почте." }}</p>
+  </div>
+
+  {% elif submission.status == "rejected_final" %}
+  <div class="form-alert" role="alert">
+    <strong>Публикация отклонена редакцией</strong>
+    <p>{{ submission.moderation_summary|default:"Материал не соответствует правилам портала." }}</p>
+  </div>
+
+  {% elif submission.status == "needs_edit" %}
+  <div class="pub-card">
+    <h2>Шаг 3. Проверьте статью перед публикацией</h2>
+    <p class="pub-hint">Ниже показано, как статья будет выглядеть на сайте. Вы можете поправить заголовок, описание или текст, а затем нажать «Опубликовать на сайте».</p>
+
+    <div class="pub-preview">
+      <div class="pub-preview__label">Предпросмотр на сайте</div>
+      <h3>{{ submission.draft_title }}</h3>
+      {% if submission.draft_lead %}<p class="pub-preview__lead">{{ submission.draft_lead }}</p>{% endif %}
+      <div class="article__body">{{ preview_html|safe }}</div>
+    </div>
+
+    <form method="post" action="{% url 'publications:save' %}" class="pub-form">
+      {% csrf_token %}
+      <div class="pub-field">
+        <label for="{{ edit_form.draft_title.id_for_label }}">{{ edit_form.draft_title.label }}</label>
+        {{ edit_form.draft_title }}
+      </div>
+      <div class="pub-field">
+        <label for="{{ edit_form.draft_lead.id_for_label }}">{{ edit_form.draft_lead.label }}</label>
+        {{ edit_form.draft_lead }}
+      </div>
+      <div class="pub-field">
+        <label for="{{ edit_form.rubric.id_for_label }}">{{ edit_form.rubric.label }}</label>
+        {{ edit_form.rubric }}
+      </div>
+      <div class="pub-field">
+        <label for="{{ edit_form.draft_html.id_for_label }}">{{ edit_form.draft_html.label }}</label>
+        {{ edit_form.draft_html }}
+      </div>
+      <div class="pub-actions pub-actions--split">
+        <button type="submit" class="button button--quiet">Сохранить правки</button>
+      </div>
+    </form>
+
+    <form method="post" action="{% url 'publications:publish' %}" class="pub-publish-form">
+      {% csrf_token %}
+      <button type="submit" class="button">Опубликовать на сайте и получить сертификат</button>
+    </form>
+  </div>
+
+  {% elif submission.status == "published" %}
+  <div class="pub-card pub-card--success">
+    <h2>Статья опубликована!</h2>
+    <p>Ваш материал размещён в верхнем блоке главной страницы и в рубрике «{{ submission.rubric.name }}».</p>
+    {% if submission.article %}
+    <p><a class="button" href="{{ submission.article.get_absolute_url }}">Открыть статью на сайте →</a></p>
+    {% endif %}
+    {% if certificate %}
+    <div class="pub-cert-box">
+      <p><strong>Регистрационный номер сертификата:</strong> {{ certificate.registration_number }}</p>
+      <p><a class="button" href="{% url 'publications:certificate' %}">Скачать именной сертификат (JPG)</a></p>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

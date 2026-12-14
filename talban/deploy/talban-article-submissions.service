@@ -1,0 +1,17 @@
+[Unit]
+Description=Process one queued Talban paid article submission
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=talban
+Group=talban
+WorkingDirectory=/srv/talban
+ExecStart=/srv/talban/.venv/bin/python /srv/talban/manage.py process_article_submissions --limit 1
+MemoryMax=300M
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/talban

@@ -46,6 +46,8 @@ def robots_txt(request: HttpRequest) -> HttpResponse:
         "Disallow: /konkursy/oplata/",
         "Disallow: /konkursy/zayavka-prinyata/",
         "Disallow: /konkursy/payanyway/",
+        "Disallow: /draft/",
+        "Disallow: /publikaciya/yookassa/",
         f"Sitemap: {settings.SITE_URL}/sitemap.xml",
         "",
     ]

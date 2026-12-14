@@ -23,6 +23,7 @@ EDITOR_PERMISSIONS = (
     "add_nomination", "change_nomination", "delete_nomination", "view_nomination",
     "change_contestapplication", "delete_contestapplication", "view_contestapplication",
     "view_consentlog",
+    "view_articlesubmission", "change_articlesubmission", "view_publicationcertificate",
 )
 
 

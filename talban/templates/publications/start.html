@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Опубликовать статью на сайте — {{ site.site_name }}{% endblock %}
+{% block description %}Платная публикация авторской статьи на портале «Талбан» с размещением вверху главной страницы и именным сертификатом в формате JPG.{% endblock %}
+
+{% block content %}
+<section class="pub-page">
+  <h1 class="page-title">Опубликовать статью и получить сертификат</h1>
+  <p class="pub-lead">
+    Разместите методическую разработку, конспект урока, исследование или статью на портале «Талбан».
+    Сразу после публикации ваш материал появится <strong>в самом верхнем блоке главной страницы</strong>,
+    а вы получите именной сертификат в формате JPG с регистрационным номером.
+  </p>
+
+  <ol class="pub-stepper" aria-label="Этапы публикации">
+    <li class="pub-step pub-step--active">
+      <span class="pub-step__num">1</span>
+      <span class="pub-step__text"><strong>Анкета и оплата</strong><small>{{ fee_rub }} ₽ через ЮKassa</small></span>
+    </li>
+    <li class="pub-step">
+      <span class="pub-step__num">2</span>
+      <span class="pub-step__text"><strong>Загрузка файла</strong><small>Word (.docx), PDF или текст</small></span>
+    </li>
+    <li class="pub-step">
+      <span class="pub-step__num">3</span>
+      <span class="pub-step__text"><strong>Проверка и предпросмотр</strong><small>Автоформатирование</small></span>
+    </li>
+    <li class="pub-step">
+      <span class="pub-step__num">4</span>
+      <span class="pub-step__text"><strong>Публикация и сертификат</strong><small>Ссылка и JPG сразу на почту</small></span>
+    </li>
+  </ol>
+
+  <div class="pub-value-card">
+    <div>
+      <h2>Что входит в публикацию за {{ fee_rub }} ₽</h2>
+      <ul>
+        <li>Приоритетное размещение в верхнем блоке главной страницы сайта (над каруселью) и в выбранной рубрике.</li>
+        <li>Автоматическое бережное оформление текста и иллюстраций (из Word или PDF).</li>
+        <li>Именной сертификат о публикации (JPG) с уникальным номером для портфолио и аттестации.</li>
+        <li>Персональная ссылка (Magic Link) на ваш кабинет автора — можно вернуться и поправить статью в любой момент.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="pub-card">
+    <h2>Шаг 1. Данные автора для публикации и сертификата</h2>
+    <p class="pub-hint">
+      Загрузка файла откроется сразу после оплаты — это защищает сайт от спама.
+      После оплаты вы попадёте в личный кабинет, а на указанную почту придёт резервная ссылка.
+    </p>
+
+    {% if form.errors %}
+    <div class="form-alert" role="alert">
+      <strong>Проверьте поля формы:</strong>
+      <ul>
+        {% for field in form %}
+          {% for err in field.errors %}<li>{{ field.label }}: {{ err }}</li>{% endfor %}
+        {% endfor %}
+        {% for err in form.non_field_errors %}<li>{{ err }}</li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    <form method="post" class="pub-form">
+      {% csrf_token %}
+      <div class="pub-field">
+        <label for="{{ form.author_full_name.id_for_label }}">{{ form.author_full_name.label }} *</label>
+        {{ form.author_full_name }}
+        {% if form.author_full_name.help_text %}<small class="pub-field__help">{{ form.author_full_name.help_text }}</small>{% endif %}
+      </div>
+
+      <div class="pub-field">
+        <label for="{{ form.author_email.id_for_label }}">{{ form.author_email.label }} *</label>
+        {{ form.author_email }}
+        {% if form.author_email.help_text %}<small class="pub-field__help">{{ form.author_email.help_text }}</small>{% endif %}
+      </div>
+
+      <div class="pub-field-row">
+        <div class="pub-field">
+          <label for="{{ form.author_position.id_for_label }}">{{ form.author_position.label }}</label>
+          {{ form.author_position }}
+        </div>
+        <div class="pub-field">
+          <label for="{{ form.author_institution.id_for_label }}">{{ form.author_institution.label }}</label>
+          {{ form.author_institution }}
+        </div>
+      </div>
+
+      <div class="pub-field">
+        <label for="{{ form.rubric.id_for_label }}">{{ form.rubric.label }} *</label>
+        {{ form.rubric }}
+        {% if form.rubric.help_text %}<small class="pub-field__help">{{ form.rubric.help_text }}</small>{% endif %}
+      </div>
+
+      <label class="consent-check">
+        {{ form.offer_accepted }}
+        <span>
+          Я принимаю условия <a href="{% url 'publications:offer' %}" target="_blank" rel="noopener">публичной оферты на публикацию материала, правила модерации и возврата средств</a>.
+        </span>
+      </label>
+
+      <div class="pub-actions">
+        <button type="submit" class="button">Перейти к оплате ({{ fee_rub }} ₽)</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="pub-faq">
+    <h2>Частые вопросы</h2>
+    <p><strong>Какие файлы подойдут?</strong> Лучше всего Word (<code>.docx</code>) — все картинки автоматически сожмутся и вставятся в статью. Подойдёт и <code>.pdf</code> с текстовым слоем (до 30 страниц), а отсканированные картинки без текста система попросит заменить на <code>.docx</code>. Также текст можно просто вставить вручную.</p>
+    <p><strong>Что если статья не пройдёт автопроверку?</strong> Если в тексте найдутся стоп-слова, нехватка объёма (менее 300 знаков) или ошибка файла, вы сразу увидите понятную подсказку и сможете исправить текст или загрузить другой файл без повторной оплаты.</p>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Статус оплаты публикации — {{ site.site_name }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+<section class="pub-page">
+  <h1 class="page-title">Оплата публикации {{ submission.public_number }}</h1>
+  <div class="pub-card {% if submission.is_paid %}pub-card--success{% else %}pub-card--info{% endif %}">
+    {% if submission.is_paid %}
+      <h2>Оплата подтверждена!</h2>
+      <p>Теперь вы можете загрузить файл статьи (.docx или .pdf) или вставить текст в личном кабинете.</p>
+      <p><a class="button" href="{% url 'publications:workspace' %}">Перейти к загрузке статьи →</a></p>
+    {% elif verification_pending %}
+      <h2>Платёж проверяется…</h2>
+      <p>ЮKassa ещё не прислала финальное подтверждение. Подождите 10–20 секунд и откройте кабинет автора.</p>
+      <p><a class="button" href="{% url 'publications:workspace' %}">Открыть кабинет автора</a></p>
+    {% else %}
+      <h2>Оплата не завершена</h2>
+      <p>Если вы отменили платёж или хотите попробовать снова, перейдите в кабинет автора.</p>
+      <p><a class="button" href="{% url 'publications:workspace' %}">Перейти в кабинет автора</a></p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
