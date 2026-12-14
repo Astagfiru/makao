@@ -28,6 +28,18 @@
 <body>
   <a class="skip" href="#main">{% t "nav.skip" %}</a>
   {% include "partials/header.html" %}
+  {% if active_contest and request.resolver_match.app_name != "contests" %}
+  <div class="wrap mobile-contest-wrap">
+    <a class="mobile-contest-bar" href="{% url 'contests:list' %}#zayavka">
+      <img class="mobile-contest-bar__emblem" src="{% static 'img/god_sin_ru_2000x.png' %}" width="36" height="36" alt="" decoding="async">
+      <span class="mobile-contest-bar__body">
+        <span class="mobile-contest-bar__badge">{% t "side.contest_badge" %}</span>
+        <strong class="mobile-contest-bar__title">{% by_lang active_contest.title_ru active_contest.title_sah %}</strong>
+      </span>
+      <span class="mobile-contest-bar__cta">{% t "side.contest_cta_short" %} →</span>
+    </a>
+  </div>
+  {% endif %}
   <div class="wrap layout">
     <main id="main" class="layout__main">
       {% block content %}{% endblock %}

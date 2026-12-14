@@ -831,6 +831,27 @@ a { color: inherit; }
 .side-contest__title { margin: 0; font: 700 1.02rem/1.25 var(--font-ui); }
 .side-contest__meta { margin: 0 0 12px; font: 400 .84rem/1.45 var(--font-ui); color: var(--muted); }
 
+/* Компактный верхний баннер конкурса только для мобильной версии (<= 900px) */
+.mobile-contest-wrap { display: none; }
+@media (max-width: 900px) {
+  .side-box--contest { display: none; }
+  .mobile-contest-wrap { display: block; margin-top: 12px; }
+  .mobile-contest-bar {
+    display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+    border: 1px solid var(--line); border-left: 4px solid var(--green); border-radius: var(--radius);
+    background: linear-gradient(135deg, #f3faf5 0%, var(--paper) 100%);
+    text-decoration: none; color: var(--ink);
+  }
+  .mobile-contest-bar__emblem { width: 34px; height: 34px; flex: none; object-fit: contain; }
+  .mobile-contest-bar__body { display: grid; gap: 2px; min-width: 0; flex: 1; }
+  .mobile-contest-bar__badge { font: 700 .66rem/1.1 var(--font-ui); text-transform: uppercase; letter-spacing: .04em; color: #137333; }
+  .mobile-contest-bar__title { font: 700 .88rem/1.2 var(--font-ui); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mobile-contest-bar__cta {
+    flex: none; padding: 6px 10px; border-radius: var(--radius); background: var(--accent); color: #fff;
+    font: 600 .78rem/1 var(--font-ui); white-space: nowrap;
+  }
+}
+
 .head__nav-publish a { color: var(--accent); font-weight: 700; }
 .side-box__desc { margin: 0 0 10px; font: 400 .88rem/1.45 var(--font-ui); color: var(--ink); }
 .side-box__btn { display: inline-block; width: 100%; text-align: center; }
