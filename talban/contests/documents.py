@@ -308,7 +308,10 @@ def render_award_jpeg(values):
         detail_rows.append([(values["work_label"], True), (values["work"], False)])
 
     for box, runs in zip(detail_boxes, detail_rows):
-        _draw_rich_block(draw, image, box, runs, 20, min_size_pt=12, max_lines=2)
+        # Organization names and locality can form a long detail line. Give
+        # that row room to wrap instead of leaving a paid participant without
+        # documents when the text exceeds the original two-line layout.
+        _draw_rich_block(draw, image, box, runs, 20, min_size_pt=8, max_lines=3)
 
     _draw_contest_lines(draw, image, (
         values["contest_line_1"],
