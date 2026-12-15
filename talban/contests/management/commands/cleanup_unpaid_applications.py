@@ -5,6 +5,7 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from contests.models import ContestApplication
+from publications.models import ArticleSubmission
 
 logger = logging.getLogger(__name__)
 
@@ -37,9 +38,18 @@ class Command(BaseCommand):
             created_at__lt=cutoff,
         )
 
+        sub_queryset = ArticleSubmission.objects.filter(
+            payment_status=ArticleSubmission.PAYMENT_PENDING,
+            status=ArticleSubmission.STATUS_AWAITING_PAYMENT,
+            created_at__lt=cutoff,
+        )
+
         if dry_run:
             count = queryset.count()
-            self.stdout.write(f"Найдено неоплаченных черновиков старше {hours} ч: {count}")
+            sub_count = sub_queryset.count()
+            self.stdout.write(
+                f"Найдено неоплаченных черновиков старше {hours} ч: конкурсы={count}, публикации={sub_count}"
+            )
             return
 
         deleted_count = 0
@@ -52,6 +62,21 @@ class Command(BaseCommand):
             application.delete()
             deleted_count += 1
 
-        if deleted_count:
-            logger.info("Удалено неоплаченных черновиков заявок: %s", deleted_count)
-        self.stdout.write(f"Удалено неоплаченных черновиков: {deleted_count}")
+        deleted_subs = 0
+        for sub in sub_queryset.iterator():
+            if sub.source_file:
+                try:
+                    sub.source_file.delete(save=False)
+                except Exception as exc:
+                    logger.warning("Не удалось удалить файл черновика публикации %s: %s", sub.public_number, exc)
+            sub.delete()
+            deleted_subs += 1
+
+        if deleted_count or deleted_subs:
+            logger.info(
+                "Удалено неоплаченных черновиков старше %s ч: конкурсы=%s, публикации=%s",
+                hours,
+                deleted_count,
+                deleted_subs,
+            )
+        self.stdout.write(f"Удалено неоплаченных черновиков: конкурсы={deleted_count}, публикации={deleted_subs}")

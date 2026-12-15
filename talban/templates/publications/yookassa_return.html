@@ -16,8 +16,9 @@
       <p><a class="button" href="{% url 'publications:workspace' %}">Открыть кабинет автора</a></p>
     {% else %}
       <h2>Оплата не завершена</h2>
-      <p>Если вы отменили платёж или хотите попробовать снова, перейдите в кабинет автора.</p>
-      <p><a class="button" href="{% url 'publications:workspace' %}">Перейти в кабинет автора</a></p>
+      <p>Если оплата через SberPay не прошла или вы закрыли окно банка, вы можете сразу попробовать ещё раз и выбрать СБП или оплату банковской картой.</p>
+      <p><a class="button" href="{% url 'publications:workspace' %}">Вернуться к оплате в кабинете автора</a></p>
+      <p class="pub-support-bar">Нужна помощь? <a href="https://wa.me/79148275467" target="_blank" rel="noopener">Написать в WhatsApp</a> · <a href="tel:+79148275467">+7 914 827-54-67</a></p>
     {% endif %}
   </div>
 </section>

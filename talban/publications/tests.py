@@ -140,7 +140,7 @@ class PublicationFlowTests(TestCase):
             "id": "pay_pub_001",
             "status": "succeeded",
             "paid": True,
-            "amount": {"value": "800.00", "currency": "RUB"},
+            "amount": {"value": f"{sub.fee_amount:.2f}", "currency": "RUB"},
             "recipient": {"account_id": "12345"},
             "metadata": {
                 "kind": "article_publication",
@@ -354,7 +354,7 @@ class PublicationFlowTests(TestCase):
             "id": "pay_nalog_01",
             "status": "succeeded",
             "paid": True,
-            "amount": {"value": "800.00", "currency": "RUB"},
+            "amount": {"value": f"{sub.fee_amount:.2f}", "currency": "RUB"},
             "recipient": {"account_id": "12345"},
             "metadata": {
                 "kind": "article_publication",
