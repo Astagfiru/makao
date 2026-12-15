@@ -288,6 +288,12 @@ class PublicationFlowTests(TestCase):
             self.assertEqual(dl.status_code, 200)
             self.assertEqual(dl["Content-Type"], "image/jpeg")
 
+            # Public verification endpoint /c/<reg_number>/ works for published articles
+            verify_resp = self.client.get(reverse("publications:verify_certificate", args=[cert.registration_number]))
+            self.assertEqual(verify_resp.status_code, 200)
+            self.assertContains(verify_resp, cert.registration_number)
+            self.assertContains(verify_resp, "Сертификат действителен")
+
             # Homepage shows paid_priority above carousel without duplicates
             khappar = Rubric.objects.create(name="Хаппар", slug="khappar", show_in_menu=True)
             regular = Article.objects.create(

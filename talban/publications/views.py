@@ -21,7 +21,7 @@ from core.yookassa import YooKassaError
 
 from .forms import DraftEditForm, StartPublicationForm, UploadDocumentForm
 from .mailers import send_magic_link_email
-from .models import ArticleSubmission
+from .models import ArticleSubmission, PublicationCertificate
 from .moderation import run_algorithmic_moderation
 from .payments import create_or_reuse_submission_payment, verify_and_mark_submission_payment
 from .publisher import publish_submission
@@ -414,6 +414,27 @@ def publish_draft(request: HttpRequest) -> HttpResponse:
 
     publish_submission(submission.pk)
     return _no_index(HttpResponseRedirect(reverse("publications:workspace")))
+
+
+@require_safe
+def verify_certificate(request: HttpRequest, reg_number: str) -> HttpResponse:
+    """Public verification page for attestation commissions and portfolio checks."""
+    cert = (
+        PublicationCertificate.objects.select_related("submission", "submission__rubric", "article")
+        .filter(registration_number__iexact=reg_number.strip())
+        .first()
+    )
+    if cert is None or (not cert.article.is_published and not request.user.is_staff):
+        raise Http404("Сертификат с таким регистрационным номером не найден.")
+    return render(
+        request,
+        "publications/verify_certificate.html",
+        {
+            "certificate": cert,
+            "submission": cert.submission,
+            "article": cert.article,
+        },
+    )
 
 
 @never_cache

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Проверка сертификата {{ certificate.registration_number }} — {{ site.site_name }}{% endblock %}
+{% block description %}Официальная проверка подлинности сертификата о публикации {{ certificate.registration_number }} на портале «{{ site.site_name }}».{% endblock %}
+
+{% block content %}
+<section class="pub-page">
+  <header class="page-head">
+    <nav class="crumbs" aria-label="{% t 'nav.home' %}"><a href="{% url 'articles:home' %}">{% t "nav.home" %}</a> ›</nav>
+    <h1 class="page-title">Проверка подлинности сертификата</h1>
+  </header>
+
+  <div class="pub-card pub-card--success">
+    <span class="pub-badge pub-badge--published">Сертификат действителен</span>
+    <h2>Регистрационный № {{ certificate.registration_number }}</h2>
+    <dl class="contest-facts">
+      <div>
+        <dt>Автор</dt>
+        <dd><strong>{{ submission.author_full_name }}</strong></dd>
+      </div>
+      {% if submission.author_position or submission.author_institution %}
+      <div>
+        <dt>Должность и учреждение</dt>
+        <dd>{% if submission.author_position %}{{ submission.author_position }}{% endif %}{% if submission.author_position and submission.author_institution %}, {% endif %}{% if submission.author_institution %}{{ submission.author_institution }}{% endif %}</dd>
+      </div>
+      {% endif %}
+      <div>
+        <dt>Название материала</dt>
+        <dd>«{{ article.title }}»</dd>
+      </div>
+      <div>
+        <dt>Раздел (рубрика)</dt>
+        <dd>{{ submission.rubric.name }}</dd>
+      </div>
+      <div>
+        <dt>Дата публикации</dt>
+        <dd>{% ui_date certificate.issued_at %}</dd>
+      </div>
+      <div>
+        <dt>Издатель</dt>
+        <dd>{{ operator.name }}{% if operator.inn %}, ИНН {{ operator.inn }}{% endif %}{% if operator.ogrnip %}, ОГРНИП {{ operator.ogrnip }}{% endif %}</dd>
+      </div>
+    </dl>
+    <div class="pub-actions">
+      <a class="button" href="{{ article.get_absolute_url }}">Читать опубликованную статью →</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

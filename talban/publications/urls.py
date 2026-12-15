@@ -8,6 +8,7 @@ urlpatterns = [
     path("publikaciya/", views.start, name="start"),
     path("publikaciya/oferta/", views.offer, name="offer"),
     path("publikaciya/yookassa/return/", views.yookassa_return, name="yookassa_return"),
+    path("c/<str:reg_number>/", views.verify_certificate, name="verify_certificate"),
     path("draft/workspace/", views.workspace, name="workspace"),
     path("draft/pay/", views.start_payment, name="start_payment"),
     path("draft/upload/", views.upload_document, name="upload"),

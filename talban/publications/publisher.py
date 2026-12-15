@@ -9,10 +9,12 @@ from django.conf import settings
 from django.core.files.base import ContentFile
 from django.core.mail import EmailMessage
 from django.db import transaction
+from django.urls import reverse
 from django.utils import timezone
 
 from articles.models import Article
 from core.html import clean_html
+from core.models import SiteSettings
 
 from .certificates import CertificateData, render_publication_certificate_jpg
 from .mailers import send_published_email
@@ -107,9 +109,17 @@ def publish_submission(submission_id: int, *, force_by_staff: bool = False) -> A
 
         article_url = f"{settings.SITE_URL.rstrip('/')}{article.get_absolute_url()}"
         reg_number = _generate_registration_number()
+        verify_url = f"{settings.SITE_URL.rstrip('/')}{reverse('publications:verify_certificate', args=[reg_number])}"
         details = ", ".join(
             p.strip() for p in (submission.author_position, submission.author_institution) if p and p.strip()
         )
+        op = SiteSettings.load().operator_info()
+        op_parts = [op.get("name") or "ИП Кузьмина А.А."]
+        if op.get("inn"):
+            op_parts.append(f"ИНН {op['inn']}")
+        if op.get("ogrnip"):
+            op_parts.append(f"ОГРНИП {op['ogrnip']}")
+        op_parts.append("talban.ru")
         cert_data = CertificateData(
             registration_number=reg_number,
             author_name=submission.author_full_name.strip(),
@@ -118,7 +128,9 @@ def publish_submission(submission_id: int, *, force_by_staff: bool = False) -> A
             rubric_name=submission.rubric.name,
             published_date=timezone.localdate(now).strftime("%d.%m.%Y"),
             article_url=article_url,
-            location_year=f"Якутск, {timezone.localdate(now).year} г.",
+            verify_url=verify_url,
+            location_year=f"г. Якутск, {timezone.localdate(now).year} г.",
+            operator_footer="  •  ".join(op_parts),
         )
         jpg_bytes = render_publication_certificate_jpg(cert_data)
         certificate = PublicationCertificate(
