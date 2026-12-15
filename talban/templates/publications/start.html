@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load static ui %}
-{% block title %}Опубликовать статью на сайте — {{ site.site_name }}{% endblock %}
+{% block title %}{% t "pub.page_title" %} — {{ site.site_name }}{% endblock %}
 {% block description %}Платная публикация авторской статьи на портале «Талбан» с размещением вверху главной страницы и именным сертификатом в формате JPG.{% endblock %}
 
 {% block content %}
@@ -8,58 +8,88 @@
   <h1 class="page-title">{% t "pub.page_title" %}</h1>
   <p class="pub-lead">{% t "pub.lead" %}</p>
 
-  <ol class="pub-stepper" aria-label="Этапы публикации">
+  <ol class="pub-stepper" aria-label="{% if ui_lang == 'sah' %}Бэчээттээһин хардыылара{% else %}Этапы публикации{% endif %}">
     <li class="pub-step pub-step--active">
       <span class="pub-step__num">1</span>
-      <span class="pub-step__text"><strong>{% t "pub.step1_title" %}</strong><small>{{ fee_rub }} ₽ через ЮKassa</small></span>
+      <span class="pub-step__text">
+        <strong>{% t "pub.step1_title" %}</strong>
+        <small>{% if ui_lang == 'sah' %}{{ fee_rub }} ₽ ЮKassa нөҥүө{% else %}{{ fee_rub }} ₽ через ЮKassa{% endif %}</small>
+      </span>
     </li>
     <li class="pub-step">
       <span class="pub-step__num">2</span>
-      <span class="pub-step__text"><strong>{% t "pub.step2_title" %}</strong><small>Word (.docx), PDF или текст</small></span>
+      <span class="pub-step__text">
+        <strong>{% t "pub.step2_title" %}</strong>
+        <small>{% if ui_lang == 'sah' %}Word (.docx), PDF эбэтэр тиэкис{% else %}Word (.docx), PDF или текст{% endif %}</small>
+      </span>
     </li>
     <li class="pub-step">
       <span class="pub-step__num">3</span>
-      <span class="pub-step__text"><strong>{% t "pub.step3_title" %}</strong><small>Автоформатирование</small></span>
+      <span class="pub-step__text">
+        <strong>{% t "pub.step3_title" %}</strong>
+        <small>{% if ui_lang == 'sah' %}Көннөрүү уонна көрүү{% else %}Оформление и проверка{% endif %}</small>
+      </span>
     </li>
     <li class="pub-step">
       <span class="pub-step__num">4</span>
-      <span class="pub-step__text"><strong>{% t "pub.step4_title" %}</strong><small>Ссылка и JPG сразу на почту</small></span>
+      <span class="pub-step__text">
+        <strong>{% t "pub.step4_title" %}</strong>
+        <small>{% if ui_lang == 'sah' %}Ссылка уонна JPG почтаҕар{% else %}Ссылка и JPG сразу на почту{% endif %}</small>
+      </span>
     </li>
   </ol>
 
   <div class="pub-value-card">
     <div class="pub-value-grid">
       <div>
+        {% if ui_lang == 'sah' %}
+        <h2>{{ fee_rub }} ₽ иһигэр туох киирэрий</h2>
+        <ul>
+          <li><strong>Анал сэртипикээт (JPG)</strong> — төгүрүк бэчээттээх, сүрүн редактор илии баттааһыннаах уонна туспа регистрационнай нүөмэрдээх (портфолиоҕа уонна аттестацияҕа сөп түбэһэр).</li>
+          <li><strong>Сүрүн сирэй үөһээ блогар тахсыы</strong> уонна талбыт рубрикаҕар куруук аһаҕас ссылка.</li>
+          <li><strong>Халдьаайыта суох киллэрии:</strong> Word (<code>.docx</code>), PDF киллэр эбэтэр тиэкиһи бэйэҥ суруй — ойуулар уонна абзацтар бэйэлэрэ оҥоһуллуохтара, тахсыан иннинэ көрөн көннөрүөххүн сөп.</li>
+          <li><strong>Ааптар кабинетыгар тус ссылка</strong> — электроннай почтаҕар кэлэр, хаһан баҕарар киирэн сэртипикээккин хачайдыаххын сөп.</li>
+        </ul>
+        <p class="pub-support-bar">
+          Боппуруос баар буоллаҕына сибээстэс:
+          {% if site.phone %}<a href="{{ site.phone_href }}">{{ site.phone }}</a>{% endif %}
+          {% if site.email %} · <a href="mailto:{{ site.email }}">{{ site.email }}</a>{% endif %}
+        </p>
+        {% else %}
         <h2>Что вы получаете за {{ fee_rub }} ₽</h2>
         <ul>
           <li><strong>Именной сертификат о публикации (JPG)</strong> с круглой печатью, подписью главного редактора и уникальным регистрационным номером — подходит для портфолио и аттестации.</li>
           <li><strong>Приоритетное размещение</strong> в верхнем блоке главной страницы портала и в выбранной рубрике с постоянной ссылкой на материал.</li>
-          <li><strong>Удобная загрузка без лишней верстки:</strong> загрузите файл Word (<code>.docx</code>), PDF или вставьте текст — картинки и абзацы оформятся сами, а перед публикацией вы сможете всё проверить и поправить.</li>
+          <li><strong>Удобная загрузка без лишней вёрстки:</strong> загрузите файл Word (<code>.docx</code>), PDF или вставьте текст — картинки и абзацы оформятся сами, а перед публикацией вы сможете всё проверить и поправить.</li>
           <li><strong>Персональная ссылка на кабинет автора</strong> — сразу приходит на почту, можно вернуться к статье и скачать сертификат в любой момент.</li>
         </ul>
         <p class="pub-support-bar">
-          Есть вопрос или нужна помощь с публикацией?
-          <a href="https://wa.me/79148275467" target="_blank" rel="noopener">Написать в WhatsApp</a> ·
-          <a href="tel:+79148275467">+7 914 827-54-67</a>
+          Есть вопрос по публикации? Свяжитесь с редакцией:
+          {% if site.phone %}<a href="{{ site.phone_href }}">{{ site.phone }}</a>{% endif %}
+          {% if site.email %} · <a href="mailto:{{ site.email }}">{{ site.email }}</a>{% endif %}
         </p>
+        {% endif %}
       </div>
       <figure class="pub-sample-cert">
-        <img src="{% static 'img/publication-cert-sample.webp' %}" width="540" height="780" alt="Образец именного сертификата о публикации на портале Талбан" loading="eager" decoding="async">
-        <figcaption>Образец сертификата с печатью и подписью</figcaption>
+        <img src="{% static 'img/publication-cert-sample.webp' %}" width="540" height="780" alt="{% if ui_lang == 'sah' %}«Талбан» портал сэртипикээтин холобура{% else %}Образец именного сертификата о публикации на портале Талбан{% endif %}" loading="eager" decoding="async">
+        <figcaption>{% if ui_lang == 'sah' %}Бэчээттээх уонна илии баттааһыннаах холобур{% else %}Образец сертификата с печатью и подписью{% endif %}</figcaption>
       </figure>
     </div>
   </div>
 
   <div class="pub-card">
-    <h2>Шаг 1. Данные автора для публикации и сертификата</h2>
+    <h2>{% if ui_lang == 'sah' %}1-кы хардыы. Ааптар уонна сэртипикээт сибидиэнньэлэрэ{% else %}Шаг 1. Данные автора для публикации и сертификата{% endif %}</h2>
     <p class="pub-hint">
-      Загрузка файла статьи откроется сразу после оплаты.
-      После оплаты вы попадёте в личный кабинет, а на указанную почту придёт персональная ссылка для доступа.
+      {% if ui_lang == 'sah' %}
+        Ыстатыйа файлатын киллэрии төлөбүр кэнниттэн тута арыллыа. Төлөөбүтүҥ кэннэ тус кабинеккар киириэҥ, оттон почтаҕар тус ссылка кэлэр.
+      {% else %}
+        Загрузка файла статьи откроется сразу после оплаты. После оплаты вы попадёте в личный кабинет, а на указанную почту придёт персональная ссылка для доступа.
+      {% endif %}
     </p>
 
     {% if form.errors %}
     <div class="form-alert" role="alert">
-      <strong>Проверьте поля формы:</strong>
+      <strong>{% if ui_lang == 'sah' %}Форма хонууларын бэрэбиэркэлээҥ:{% else %}Проверьте поля формы:{% endif %}</strong>
       <ul>
         {% for field in form %}
           {% for err in field.errors %}<li>{{ field.label }}: {{ err }}</li>{% endfor %}
@@ -110,21 +140,33 @@
       <label class="consent-check">
         {{ form.offer_accepted }}
         <span>
-          Я принимаю условия <a href="{% url 'publications:offer' %}" target="_blank" rel="noopener">публичной оферты на публикацию материала, правила модерации и возврата средств</a>.
+          {% if ui_lang == 'sah' %}
+            <a href="{% url 'publications:offer' %}" target="_blank" rel="noopener">Публичнай оферта, бэрэбиэркэ уонна харчыны төннөрүү усулуобуйаларын</a> ылынабын.
+          {% else %}
+            Я принимаю условия <a href="{% url 'publications:offer' %}" target="_blank" rel="noopener">публичной оферты на публикацию материала, правила модерации и возврата средств</a>.
+          {% endif %}
         </span>
       </label>
 
       <label class="consent-check">
         {{ form.consent_personal_data }}
         <span>
-          Я даю <a href="{% url 'contests:document' 'soglasie-pdn' %}" target="_blank" rel="noopener">согласие на обработку персональных данных</a> (ст. 9 № 152-ФЗ) и ознакомлен(а) с <a href="{% url 'contests:document' 'politika-pdn' %}" target="_blank" rel="noopener">Политикой обработки ПДн</a>.
+          {% if ui_lang == 'sah' %}
+            <a href="{% url 'contests:document' 'soglasie-pdn' %}" target="_blank" rel="noopener">Тус сибидиэнньэлэрбин туһанарга сөбүлэһэбин</a> (152-ФЗ 9-с ыст.) уонна <a href="{% url 'contests:document' 'politika-pdn' %}" target="_blank" rel="noopener">Тус сибидиэнньэ бэлиитикэтин</a> кытта билистим.
+          {% else %}
+            Я даю <a href="{% url 'contests:document' 'soglasie-pdn' %}" target="_blank" rel="noopener">согласие на обработку персональных данных</a> (ст. 9 № 152-ФЗ) и ознакомлен(а) с <a href="{% url 'contests:document' 'politika-pdn' %}" target="_blank" rel="noopener">Политикой обработки ПДн</a>.
+          {% endif %}
         </span>
       </label>
 
       <label class="consent-check">
         {{ form.consent_dissemination }}
         <span>
-          Я даю отдельное <a href="{% url 'contests:document' 'soglasie-rasprostranenie' %}" target="_blank" rel="noopener">согласие на распространение (публикацию) персональных данных</a> (ст. 10.1 № 152-ФЗ): указание ФИО, должности и учреждения автора в статье и сертификате на сайте talban.ru.
+          {% if ui_lang == 'sah' %}
+            <a href="{% url 'contests:document' 'soglasie-rasprostranenie' %}" target="_blank" rel="noopener">Тус сибидиэнньэлэри тарҕатарга туспа сөбүлэһии</a> биэрэбин (152-ФЗ 10.1 ыст.): ааптар аатын, дуоһунаһын уонна тэрилтэтин talban.ru сайтка ыстатыйаҕа уонна сэртипикээккэ ыйарга.
+          {% else %}
+            Я даю отдельное <a href="{% url 'contests:document' 'soglasie-rasprostranenie' %}" target="_blank" rel="noopener">согласие на распространение (публикацию) персональных данных</a> (ст. 10.1 № 152-ФЗ): указание ФИО, должности и учреждения автора в статье и сертификате на сайте talban.ru.
+          {% endif %}
         </span>
       </label>
 
@@ -132,17 +174,25 @@
         <button type="submit" class="button">{% t "pub.pay_button" %} ({{ fee_rub }} ₽)</button>
       </div>
       <p class="pub-trust-note">
-        Безопасная оплата через ЮKassa: банковская карта (Мир, Visa, Mastercard), СБП или SberPay.
-        Если SberPay не откроется на телефоне — на странице ЮKassa можно выбрать оплату через СБП или картой.
-        Электронный чек и персональная ссылка на кабинет придут сразу на почту.
+        {% if ui_lang == 'sah' %}
+          ЮKassa көмүскэллээх сирэйинэн төлөбүр: банк каартатынан (Мир, Visa, Mastercard) эбэтэр СБП нөҥүө. Электроннай чек уонна кабинет тус ссылката почтаҕар тута кэлэллэр.
+        {% else %}
+          Безопасная оплата через ЮKassa: банковская карта (Мир, Visa, Mastercard) или СБП. Электронный чек и персональная ссылка на кабинет придут сразу на почту.
+        {% endif %}
       </p>
     </form>
   </div>
 
   <div class="pub-faq">
+    {% if ui_lang == 'sah' %}
+    <h2>Үгүстүк бэриллэр ыйытыылар</h2>
+    <p><strong>Ханнык файллар сөп түбэһэллэрий?</strong> Ордук Word (<code>.docx</code>) — ойуулар бэйэлэрэ кыччаан ыстатыйаҕа киирэллэр. Тиэкистээх <code>.pdf</code> (30 сирэйгэ диэри) эмиэ барсар, оттон сканердаммыт хаартыска оннугар <code>.docx</code> киллэрэр ордук. Ону тэҥэ тиэкиһи илиинэн киллэриэххэ сөп.</p>
+    <p><strong>Ыстатыйа бэрэбиэркэни ааспатаҕына туох буоларый?</strong> Кээмэйэ тиийбэтэҕинэ (300 бэлиэттэн аҕыйах) эбэтэр файл алҕастаах буоллаҕына, өйдөнүмтүө ыйыыны көрүөҥ уонна иккистээн төлөөбөккө тиэкискин көннөрүөххүн эбэтэр атын файлы киллэриэххин сөп.</p>
+    {% else %}
     <h2>Частые вопросы</h2>
     <p><strong>Какие файлы подойдут?</strong> Лучше всего Word (<code>.docx</code>) — все картинки автоматически сожмутся и вставятся в статью. Подойдёт и <code>.pdf</code> с текстовым слоем (до 30 страниц), а отсканированные картинки без текста система попросит заменить на <code>.docx</code>. Также текст можно просто вставить вручную.</p>
     <p><strong>Что если статья не пройдёт проверку?</strong> Если в тексте обнаружатся нарушения правил портала, нехватка объёма (менее 300 знаков) или ошибка файла, вы сразу увидите понятную подсказку и сможете исправить текст или загрузить другой файл без повторной оплаты.</p>
+    {% endif %}
   </div>
 </section>
 {% endblock %}

@@ -34,7 +34,7 @@
   {% if submission.status == "awaiting_payment" %}
   <div class="pub-card pub-card--warn">
     <h2>Оплата ещё не подтверждена</h2>
-    <p>Загрузка документа и оформление статьи откроются сразу после оплаты {{ fee_rub }} ₽. Если оплата через SberPay не прошла, на странице ЮKassa можно выбрать СБП или оплату банковской картой.</p>
+    <p>Загрузка документа и оформление статьи откроются сразу после оплаты {{ fee_rub }} ₽. На странице ЮKassa можно выбрать оплату через СБП или банковской картой.</p>
     {% if yookassa_enabled %}
       <form method="post" action="{% url 'publications:start_payment' %}">
         {% csrf_token %}
@@ -43,7 +43,7 @@
     {% else %}
       <p class="pub-muted">Платёжный шлюз ЮKassa сейчас не настроен на сервере.</p>
     {% endif %}
-    <p class="pub-support-bar">Если возникла трудность с оплатой — <a href="https://wa.me/79148275467" target="_blank" rel="noopener">напишите в WhatsApp</a> или позвоните: <a href="tel:+79148275467">+7 914 827-54-67</a>.</p>
+    {% if site.phone %}<p class="pub-support-bar">Если возникла трудность с оплатой — позвоните в редакцию: <a href="{{ site.phone_href }}">{{ site.phone }}</a>.</p>{% endif %}
   </div>
 
   {% elif submission.status == "ready_for_upload" or submission.status == "rejected_auto" %}

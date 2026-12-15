@@ -17,7 +17,7 @@ class StartPublicationForm(forms.Form):
         help_text="Именно это имя будет указано под статьёй и в именном сертификате.",
     )
     author_phone = forms.CharField(
-        label="Контактный телефон (для связи / WhatsApp)",
+        label="Контактный телефон",
         max_length=32,
         widget=forms.TextInput(
             attrs={
@@ -28,7 +28,7 @@ class StartPublicationForm(forms.Form):
                 "data-phone-mask": "1",
             }
         ),
-        help_text="Нужен для быстрой связи, если возникнут вопросы по оплате или тексту. На сайте не публикуется.",
+        help_text="Для оперативной связи по вопросам публикации. На сайте не публикуется.",
     )
     author_email = forms.EmailField(
         label="Электронная почта (e-mail)",
@@ -54,7 +54,7 @@ class StartPublicationForm(forms.Form):
         help_text="В этом разделе появится ваша статья после публикации.",
     )
     offer_accepted = forms.BooleanField(
-        label="Я принимаю условия публичной оферты, автоматической модерации и правила возврата средств",
+        label="Я принимаю условия публичной оферты, правила модерации и возврата средств",
         required=True,
         initial=False,
     )
@@ -68,6 +68,23 @@ class StartPublicationForm(forms.Form):
         required=True,
         initial=False,
     )
+
+    def __init__(self, *args, lang: str = "ru", **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        if lang == "sah":
+            self.fields["author_full_name"].label = "Ааптар толору аата (ААА)"
+            self.fields["author_full_name"].help_text = "Бу аат ыстатыйа анныгар уонна сэртипикээккэ суруллар."
+            self.fields["author_phone"].label = "Сибээс төлөпүөнэ"
+            self.fields["author_phone"].help_text = "Ыстатыйа боппуруостарыгар сибээстэһэргэ. Сайтка көстүбэт."
+            self.fields["author_email"].label = "Электроннай почта (e-mail)"
+            self.fields["author_email"].help_text = "Манна тус кабинет ссылката уонна бэлэм сэртипикээт кэлэр."
+            self.fields["author_position"].label = "Дуоһунаһа (баҕа өттүнэн)"
+            self.fields["author_position"].widget.attrs["placeholder"] = "Холобур: төрөөбүт тыл учуутала"
+            self.fields["author_institution"].label = "Үөрэх тэрилтэтэ / куорат (баҕа өттүнэн)"
+            self.fields["author_institution"].widget.attrs["placeholder"] = "Холобур: Дьокуускай к. 2 №-дээх оскуолата"
+            self.fields["rubric"].label = "Сайт рубриката"
+            self.fields["rubric"].empty_label = "Сөптөөх рубриканы тал"
+            self.fields["rubric"].help_text = "Бу салааҕа эһиги ыстатыйаҕыт тахсыаҕа."
 
     def clean_author_phone(self) -> str:
         raw = (self.cleaned_data.get("author_phone") or "").strip()

@@ -79,7 +79,7 @@ def _send_magic_link_email(request: HttpRequest, submission: ArticleSubmission, 
 @never_cache
 def start(request: HttpRequest) -> HttpResponse:
     if request.method == "POST":
-        form = StartPublicationForm(request.POST)
+        form = StartPublicationForm(request.POST, lang=request.ui_lang)
         if form.is_valid():
             now = timezone.now()
             author_email = form.cleaned_data["author_email"].strip()
@@ -157,7 +157,7 @@ def start(request: HttpRequest) -> HttpResponse:
             response = HttpResponseRedirect(reverse("publications:workspace"))
             return _set_draft_cookie(response, submission)
     else:
-        form = StartPublicationForm()
+        form = StartPublicationForm(lang=request.ui_lang)
 
     return render(
         request,
