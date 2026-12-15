@@ -260,7 +260,7 @@ def structure_and_moderate(
             placeholders=placeholders,
             images=images,
             moderation_status="review",
-            moderation_reason="Автоформатирование ИИ недоступно; требуется проверка редактора.",
+            moderation_reason="Материал передан на проверку редактору.",
         )
 
     mod = str(parsed.get("mod", "review")).lower()

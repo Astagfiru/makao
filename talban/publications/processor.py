@@ -123,7 +123,7 @@ def process_one_submission(submission_id: int | None = None) -> bool:
                 placeholders=placeholders,
                 images=images,
                 moderation_status="review",
-                moderation_reason="Превышен лимит ИИ-проверок; заявка передана редактору.",
+                moderation_reason="Материал передан на проверку редактору.",
             )
             used_ai_call = 0
 
@@ -147,7 +147,7 @@ def process_one_submission(submission_id: int | None = None) -> bool:
                     placeholders=placeholders,
                     images=images,
                     moderation_status="review",
-                    moderation_reason="Сервис ИИ временно недоступен; материал передан на проверку редактору.",
+                    moderation_reason="Материал передан на проверку редактору.",
                 )
                 saved.draft_title = fallback.title
                 saved.draft_lead = fallback.lead
