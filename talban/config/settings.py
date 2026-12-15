@@ -326,7 +326,7 @@ AI_USER_DAILY = int(os.getenv("AI_USER_DAILY", "20"))     # запросов с 
 AI_DAILY_LIMIT = int(os.getenv("AI_DAILY_LIMIT", "250"))  # запросов на весь сайт в сутки (по всем сервисам цепочки)
 
 # --- Платные публикации авторов и DeepSeek API ------------------------------------------------
-PUBLICATION_FEE_RUB = int(os.getenv("PUBLICATION_FEE_RUB", "800"))
+PUBLICATION_FEE_RUB = int(os.getenv("PUBLICATION_FEE_RUB", "1000"))
 PUBLICATION_OFFER_VERSION = "1.0"
 PUBLICATION_MAX_UPLOAD = 15 * 1024 * 1024
 PUBLICATION_MAX_AI_CALLS = 3

@@ -98,7 +98,7 @@ class ArticleSubmission(models.Model):
     consent_ip = models.GenericIPAddressField("IP согласия", null=True, blank=True)
     consent_given_at = models.DateTimeField("Время согласия ПДн", null=True, blank=True)
 
-    fee_amount = models.PositiveIntegerField("Стоимость (₽)", default=800)
+    fee_amount = models.PositiveIntegerField("Стоимость (₽)", default=1000)
     payment_status = models.CharField(
         "Статус оплаты", max_length=16, choices=PAYMENT_STATUS_CHOICES, default=PAYMENT_PENDING, db_index=True
     )
