@@ -6,4 +6,5 @@ nh3>=0.3.7
 django-ckeditor-5>=0.2.15
 django-storages[s3]>=1.14.6,<2.0
 pypdf>=5.0,<7.0
+segno>=1.6,<2.0
 gunicorn>=23.0; sys_platform != "win32"

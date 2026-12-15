@@ -7,7 +7,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from django.conf import settings
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
+import segno
 
 from contests.documents import _font
 
@@ -158,9 +159,48 @@ def _draw_divider(draw: ImageDraw.ImageDraw, cx: int, y: int, half_len: int = 38
     draw.polygon([(cx, y - 6), (cx + 6, y), (cx, y + 6), (cx - 6, y)], fill=INK_CRIMSON)
 
 
+def _apply_soft_text_backdrop(image: Image.Image) -> Image.Image:
+    """Apply a soft, halo-free luminous white veil behind the central text block for crisp print contrast."""
+    rgba = image.convert("RGBA")
+    # IMPORTANT: initialize transparent pixels with WHITE RGB (255,255,255,0) so GaussianBlur never creates a grey halo.
+    veil = Image.new("RGBA", rgba.size, (255, 255, 255, 0))
+    vdraw = ImageDraw.Draw(veil)
+    vdraw.rounded_rectangle((190, 815, 1610, 1885), radius=56, fill=(255, 255, 255, 185))
+    veil = veil.filter(ImageFilter.GaussianBlur(radius=42))
+    return Image.alpha_composite(rgba, veil).convert("RGB")
+
+
+def _draw_verification_qr(image: Image.Image, url: str) -> None:
+    """Render a crisp verification QR code in the open bottom-right corner below the signature."""
+    if not url:
+        return
+    qr = segno.make(url, error="m")
+    buf = io.BytesIO()
+    qr.save(buf, kind="png", scale=5, border=2, dark="#161f1d", light="#ffffff")
+    buf.seek(0)
+    with Image.open(buf) as qr_src:
+        qr_img = qr_src.convert("RGB").resize((152, 152), Image.Resampling.NEAREST)
+
+    box_x, box_y = 1456, 2236
+    pad = 6
+    draw = ImageDraw.Draw(image)
+    draw.rounded_rectangle(
+        (box_x - pad, box_y - pad, box_x + 152 + pad, box_y + 152 + pad),
+        radius=8,
+        fill=(255, 255, 255),
+        outline=(205, 210, 208),
+        width=2,
+    )
+    image.paste(qr_img, (box_x, box_y))
+    cap_font = _font(16, bold=False)
+    cap = "Проверка"
+    cap_w = draw.textlength(cap, font=cap_font)
+    draw.text((box_x + (152 - cap_w) / 2, box_y + 152 + pad + 4), cap, font=cap_font, fill=INK_MUTED)
+
+
 def render_publication_certificate_jpg(data: CertificateData) -> bytes:
     """Render an 1800x2600 official JPEG certificate on the pptx-derived Talban blank."""
-    image = _open_base_canvas()
+    image = _apply_soft_text_backdrop(_open_base_canvas())
     draw = ImageDraw.Draw(image)
     w, h = image.size  # 1800 x 2600
     cx = w // 2
@@ -321,13 +361,15 @@ def render_publication_certificate_jpg(data: CertificateData) -> bytes:
     if data.operator_footer.strip():
         _draw_box_runs(
             draw,
-            (mx, 2394, cw, 40),
+            (220, 2394, 1180, 40),
             [(data.operator_footer.strip(), False)],
-            start_px=20,
-            min_px=15,
+            start_px=19,
+            min_px=14,
             max_lines=1,
             color=INK_MUTED,
         )
+
+    _draw_verification_qr(image, display_url)
 
     output = io.BytesIO()
     image.save(output, format="JPEG", quality=92, optimize=True, progressive=True)
