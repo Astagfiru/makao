@@ -17,6 +17,7 @@ class ArticleSubmissionAdmin(admin.ModelAdmin):
     list_display = (
         "public_number",
         "author_full_name",
+        "author_phone",
         "rubric",
         "payment_status",
         "status",
@@ -25,11 +26,12 @@ class ArticleSubmissionAdmin(admin.ModelAdmin):
         "created_at",
     )
     list_filter = ("payment_status", "status", "moderation_status", "rubric")
-    search_fields = ("public_number", "author_full_name", "author_email", "draft_title")
+    search_fields = ("public_number", "author_full_name", "author_phone", "author_email", "draft_title")
     date_hierarchy = "created_at"
     actions = ("publish_selected", "reject_selected", "requeue_selected")
     readonly_fields = (
         "public_number",
+        "phone_contact_links",
         "access_token_hash",
         "token_expires_at",
         "offer_accepted",
@@ -64,6 +66,19 @@ class ArticleSubmissionAdmin(admin.ModelAdmin):
         "created_at",
         "updated_at",
     )
+
+    @admin.display(description="Позвонить / WhatsApp")
+    def phone_contact_links(self, obj: ArticleSubmission) -> str:
+        digits = "".join(ch for ch in (obj.author_phone or "") if ch.isdigit())
+        if not digits:
+            return "Не указан"
+        if digits.startswith("8") and len(digits) == 11:
+            digits = "7" + digits[1:]
+        return format_html(
+            '<a href="tel:+{0}">{1}</a> · <a href="https://wa.me/{0}" target="_blank" rel="noopener">Написать в WhatsApp</a>',
+            digits,
+            obj.author_phone,
+        )
 
     @admin.display(description="Предпросмотр статьи")
     def article_preview_link(self, obj: ArticleSubmission) -> str:

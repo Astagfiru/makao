@@ -13,12 +13,26 @@ class StartPublicationForm(forms.Form):
     author_full_name = forms.CharField(
         label="ФИО автора полностью",
         max_length=150,
-        widget=forms.TextInput(attrs={"placeholder": "Например: Иванова Мария Петровна"}),
+        widget=forms.TextInput(attrs={"placeholder": "Например: Иванова Мария Петровна", "autocomplete": "name"}),
         help_text="Именно это имя будет указано под статьёй и в именном сертификате.",
+    )
+    author_phone = forms.CharField(
+        label="Контактный телефон (для связи / WhatsApp)",
+        max_length=32,
+        widget=forms.TextInput(
+            attrs={
+                "type": "tel",
+                "placeholder": "+7 (___) ___-__-__",
+                "autocomplete": "tel",
+                "inputmode": "tel",
+                "data-phone-mask": "1",
+            }
+        ),
+        help_text="Нужен для быстрой связи, если возникнут вопросы по оплате или тексту. На сайте не публикуется.",
     )
     author_email = forms.EmailField(
         label="Электронная почта (e-mail)",
-        widget=forms.EmailInput(attrs={"placeholder": "author@example.ru"}),
+        widget=forms.EmailInput(attrs={"placeholder": "author@example.ru", "autocomplete": "email"}),
         help_text="Сюда придёт персональная ссылка на личный кабинет, а после публикации — сертификат.",
     )
     author_position = forms.CharField(
@@ -54,6 +68,13 @@ class StartPublicationForm(forms.Form):
         required=True,
         initial=False,
     )
+
+    def clean_author_phone(self) -> str:
+        raw = (self.cleaned_data.get("author_phone") or "").strip()
+        digits = "".join(ch for ch in raw if ch.isdigit())
+        if len(digits) < 10:
+            raise forms.ValidationError("Укажите корректный номер телефона (минимум 10 цифр).")
+        return raw
 
 
 class UploadDocumentForm(forms.Form):

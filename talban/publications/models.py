@@ -78,6 +78,7 @@ class ArticleSubmission(models.Model):
     token_expires_at = models.DateTimeField("Срок действия ссылки", default=default_token_expiry)
 
     author_full_name = models.CharField("ФИО автора", max_length=150)
+    author_phone = models.CharField("Контактный телефон", max_length=32, blank=True)
     author_email = models.EmailField("Электронная почта")
     author_position = models.CharField("Должность", max_length=160, blank=True)
     author_institution = models.CharField("Учреждение / место работы", max_length=220, blank=True)

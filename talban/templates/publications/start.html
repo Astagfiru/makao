@@ -66,10 +66,17 @@
         {% if form.author_full_name.help_text %}<small class="pub-field__help">{{ form.author_full_name.help_text }}</small>{% endif %}
       </div>
 
-      <div class="pub-field">
-        <label for="{{ form.author_email.id_for_label }}">{{ form.author_email.label }} *</label>
-        {{ form.author_email }}
-        {% if form.author_email.help_text %}<small class="pub-field__help">{{ form.author_email.help_text }}</small>{% endif %}
+      <div class="pub-field-row">
+        <div class="pub-field">
+          <label for="{{ form.author_phone.id_for_label }}">{{ form.author_phone.label }} *</label>
+          {{ form.author_phone }}
+          {% if form.author_phone.help_text %}<small class="pub-field__help">{{ form.author_phone.help_text }}</small>{% endif %}
+        </div>
+        <div class="pub-field">
+          <label for="{{ form.author_email.id_for_label }}">{{ form.author_email.label }} *</label>
+          {{ form.author_email }}
+          {% if form.author_email.help_text %}<small class="pub-field__help">{{ form.author_email.help_text }}</small>{% endif %}
+        </div>
       </div>
 
       <div class="pub-field-row">

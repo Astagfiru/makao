@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 
 from django.conf import settings
 from django.core import signing
@@ -80,28 +81,70 @@ def start(request: HttpRequest) -> HttpResponse:
     if request.method == "POST":
         form = StartPublicationForm(request.POST)
         if form.is_valid():
-            raw_token, token_hash = ArticleSubmission.generate_token()
             now = timezone.now()
-            submission = ArticleSubmission.objects.create(
-                access_token_hash=token_hash,
-                author_full_name=form.cleaned_data["author_full_name"].strip(),
-                author_email=form.cleaned_data["author_email"].strip(),
-                author_position=(form.cleaned_data.get("author_position") or "").strip(),
-                author_institution=(form.cleaned_data.get("author_institution") or "").strip(),
-                rubric=form.cleaned_data["rubric"],
-                offer_accepted=True,
-                offer_accepted_at=now,
-                offer_version=settings.PUBLICATION_OFFER_VERSION,
-                consent_personal_data=True,
-                consent_dissemination=True,
-                consent_policy_version=settings.CONTEST_POLICY_VERSION,
-                consent_ip=client_ip(request),
-                consent_given_at=now,
-                fee_amount=settings.PUBLICATION_FEE_RUB,
-                status=ArticleSubmission.STATUS_AWAITING_PAYMENT,
-            )
+            author_email = form.cleaned_data["author_email"].strip()
+            existing = None
+            prev_sid = request.session.get("pub_submission_id")
+            if prev_sid:
+                existing = ArticleSubmission.objects.filter(
+                    pk=prev_sid,
+                    payment_status=ArticleSubmission.PAYMENT_PENDING,
+                    status=ArticleSubmission.STATUS_AWAITING_PAYMENT,
+                    created_at__gte=now - timedelta(hours=1),
+                ).first()
+            if existing is None:
+                existing = (
+                    ArticleSubmission.objects.filter(
+                        author_email__iexact=author_email,
+                        payment_status=ArticleSubmission.PAYMENT_PENDING,
+                        status=ArticleSubmission.STATUS_AWAITING_PAYMENT,
+                        created_at__gte=now - timedelta(hours=1),
+                    )
+                    .order_by("-created_at")
+                    .first()
+                )
+
+            if existing is not None:
+                submission = existing
+                submission.author_full_name = form.cleaned_data["author_full_name"].strip()
+                submission.author_phone = form.cleaned_data["author_phone"].strip()
+                submission.author_email = author_email
+                submission.author_position = (form.cleaned_data.get("author_position") or "").strip()
+                submission.author_institution = (form.cleaned_data.get("author_institution") or "").strip()
+                submission.rubric = form.cleaned_data["rubric"]
+                submission.save(
+                    update_fields=[
+                        "author_full_name",
+                        "author_phone",
+                        "author_email",
+                        "author_position",
+                        "author_institution",
+                        "rubric",
+                    ]
+                )
+            else:
+                raw_token, token_hash = ArticleSubmission.generate_token()
+                submission = ArticleSubmission.objects.create(
+                    access_token_hash=token_hash,
+                    author_full_name=form.cleaned_data["author_full_name"].strip(),
+                    author_phone=form.cleaned_data["author_phone"].strip(),
+                    author_email=author_email,
+                    author_position=(form.cleaned_data.get("author_position") or "").strip(),
+                    author_institution=(form.cleaned_data.get("author_institution") or "").strip(),
+                    rubric=form.cleaned_data["rubric"],
+                    offer_accepted=True,
+                    offer_accepted_at=now,
+                    offer_version=settings.PUBLICATION_OFFER_VERSION,
+                    consent_personal_data=True,
+                    consent_dissemination=True,
+                    consent_policy_version=settings.CONTEST_POLICY_VERSION,
+                    consent_ip=client_ip(request),
+                    consent_given_at=now,
+                    fee_amount=settings.PUBLICATION_FEE_RUB,
+                    status=ArticleSubmission.STATUS_AWAITING_PAYMENT,
+                )
+                _send_magic_link_email(request, submission, raw_token)
             request.session["pub_submission_id"] = submission.pk
-            _send_magic_link_email(request, submission, raw_token)
 
             if settings.YOOKASSA_ENABLED:
                 try:

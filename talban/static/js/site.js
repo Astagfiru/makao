@@ -462,7 +462,27 @@
     current.scrollIntoView({ block: "nearest", inline: "center" });
   }
 
-  /* Платные публикации: отображение выбранного файла и автообновление статуса обработки. */
+  /* Платные публикации: маска телефона, отображение выбранного файла и автообновление статуса обработки. */
+  document.querySelectorAll(".pub-form [data-phone-mask]").forEach(function (input) {
+    function formatRu(raw) {
+      var digits = raw.replace(/\D/g, "");
+      if (!digits) { return ""; }
+      if (digits[0] === "8") { digits = "7" + digits.slice(1); }
+      else if (digits[0] !== "7") { digits = "7" + digits; }
+      digits = digits.slice(0, 11);
+      var out = "+7";
+      if (digits.length > 1) { out += " (" + digits.slice(1, 4); }
+      if (digits.length >= 4) { out += ")"; }
+      if (digits.length > 4) { out += " " + digits.slice(4, 7); }
+      if (digits.length > 7) { out += "-" + digits.slice(7, 9); }
+      if (digits.length > 9) { out += "-" + digits.slice(9, 11); }
+      return out;
+    }
+    input.addEventListener("focus", function () { if (!input.value) { input.value = "+7 ("; } });
+    input.addEventListener("input", function () { input.value = formatRu(input.value); });
+    input.addEventListener("blur", function () { if (input.value === "+7 (" || input.value === "+7") { input.value = ""; } });
+  });
+
   var pubFileInput = document.querySelector("[data-pub-file-input]");
   var pubFileMeta = document.querySelector("[data-pub-file-meta]");
   if (pubFileInput && pubFileMeta) {

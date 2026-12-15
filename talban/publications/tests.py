@@ -333,6 +333,7 @@ class PublicationFlowTests(TestCase):
                 reverse("publications:start"),
                 {
                     "author_full_name": "Тестов Иван",
+                    "author_phone": "+7 (914) 827-54-67",
                     "author_email": "ivan@example.ru",
                     "rubric": self.rubric.pk,
                     "offer_accepted": "on",
