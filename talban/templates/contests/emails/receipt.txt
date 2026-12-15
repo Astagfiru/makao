@@ -2,7 +2,7 @@
 
 Здравствуйте, {{ application.applicant_full_name }}!
 
-Оплата по заявке {{ application.public_number }} на сумму {{ application.fee_amount }} ₽ получена. Чек зарегистрирован в ФНС через «Мой налог».
+Оплата по заявке {{ application.public_number }} на сумму {{ application.fee_amount }} ₽ получена. Электронный чек об оплате сформирован.
 
 Открыть чек: {{ receipt_url }}
 

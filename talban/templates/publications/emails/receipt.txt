@@ -1,8 +1,8 @@
 Здравствуйте, {{ submission.author_full_name }}!
 
-По вашей заявке на публикацию {{ submission.public_number }} ({{ submission.fee_amount }} ₽) сформирован электронный чек «Мой налог».
+По вашей заявке на публикацию {{ submission.public_number }} ({{ submission.fee_amount }} ₽) сформирован электронный чек об оплате.
 
-Ссылка на чек ФНС:
+Ссылка на чек:
 {{ receipt_url }}
 
 С уважением,

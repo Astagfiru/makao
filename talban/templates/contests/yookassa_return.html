@@ -15,9 +15,9 @@
       <p>Платёж подтверждён YooKassa. Повторно заполнять заявку не нужно.</p>
       <p>Результат и сертификат, диплом и благодарственное письмо направляются на указанную в заявке электронную почту.</p>
       {% if application.moy_nalog_receipt_url %}
-        <p><a href="{{ application.moy_nalog_receipt_url }}" target="_blank" rel="noopener">Открыть чек «Мой налог»</a></p>
+        <p><a href="{{ application.moy_nalog_receipt_url }}" target="_blank" rel="noopener">Открыть электронный чек</a></p>
       {% elif application.moy_nalog_receipt_requested %}
-        <p>Чек регистрируется в «Моём налоге». Ссылка будет отправлена на указанную почту.</p>
+        <p>Электронный чек формируется. Ссылка будет отправлена на указанную почту.</p>
       {% endif %}
     </div>
   {% else %}
