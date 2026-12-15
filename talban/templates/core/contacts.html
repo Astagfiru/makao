@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{% t "contacts.title" %} — {{ site.site_name }}{% endblock %}
+{% block description %}Контактная информация образовательного портала «{{ site.site_name }}»: телефон {{ site.phone }}, электронная почта и каналы связи.{% endblock %}
+
+{% block content %}
+<header class="page-head">
+  <nav class="crumbs" aria-label="{% t 'nav.home' %}"><a href="{% url 'articles:home' %}">{% t "nav.home" %}</a> ›</nav>
+  <h1 class="page-title">{% t "contacts.title" %}</h1>
+</header>
+
+<div class="pub-page">
+  <section class="pub-card">
+    <dl class="contest-facts">
+      {% if site.phone %}
+      <div>
+        <dt>{% t "contacts.phone" %}</dt>
+        <dd><a href="{{ site.phone_href }}">{{ site.phone }}</a></dd>
+      </div>
+      {% endif %}
+      {% if site.email or operator.email %}
+      <div>
+        <dt>{% t "contacts.email" %}</dt>
+        <dd><a href="mailto:{{ site.email|default:operator.email }}">{{ site.email|default:operator.email }}</a></dd>
+      </div>
+      {% endif %}
+      {% if operator.address %}
+      <div>
+        <dt>{% t "contacts.address" %}</dt>
+        <dd>{{ operator.address }}</dd>
+      </div>
+      {% endif %}
+    </dl>
+  </section>
+
+  <section class="pub-card">
+    <h2>{% t "contacts.social" %}</h2>
+    <div class="prose">
+      <ul>
+        <li>Telegram: <a href="{{ telegram_url }}" target="_blank" rel="noopener">@{{ telegram_handle }}</a></li>
+        {% for channel in channels %}
+        <li>YouTube: <a href="{{ channel.url }}" target="_blank" rel="noopener">{{ channel.title }}</a></li>
+        {% endfor %}
+        {% if site.vk_url %}
+        <li>ВКонтакте: <a href="{{ site.vk_url }}" target="_blank" rel="noopener">{{ site.vk_url }}</a></li>
+        {% endif %}
+      </ul>
+    </div>
+  </section>
+
+  <section class="pub-card">
+    <h2>{% t "contacts.operator" %}</h2>
+    <p>{{ operator.name }}{% if operator.inn %}, ИНН {{ operator.inn }}{% endif %}{% if operator.ogrnip %}, ОГРНИП {{ operator.ogrnip }}{% endif %}.</p>
+  </section>
+</div>
+{% endblock %}

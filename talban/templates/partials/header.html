@@ -27,6 +27,7 @@
       {% for item in menu_rubrics %}
       <li><a href="{{ item.get_absolute_url }}"{% if rubric.pk == item.pk %} aria-current="page"{% endif %}>{{ item.name }}</a></li>
       {% endfor %}
+      <li><a href="{% url 'core:contacts' %}"{% if request.resolver_match.url_name == "contacts" %} aria-current="page"{% endif %}>{% t "nav.contacts" %}</a></li>
     </ul>
   </nav>
   <div class="ornament" aria-hidden="true"></div>

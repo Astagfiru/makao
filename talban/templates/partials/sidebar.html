@@ -40,10 +40,11 @@
   </section>
   {% endfor %}
 
-  {% if site.email %}
+  {% if site.email or site.phone %}
   <section class="side-box side-box--mail" aria-labelledby="mail-title">
     <h2 class="side-box__title" id="mail-title"><span class="mail-mark" aria-hidden="true"></span>{% t "side.contact" %}</h2>
-    <a class="side-box__mail" href="mailto:{{ site.email }}">{{ site.email }}</a>
+    {% if site.phone %}<a class="side-box__mail" href="{{ site.phone_href }}">{{ site.phone }}</a><br>{% endif %}
+    {% if site.email %}<a class="side-box__mail" href="mailto:{{ site.email }}">{{ site.email }}</a>{% endif %}
   </section>
   {% endif %}
 

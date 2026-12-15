@@ -18,6 +18,7 @@
         <li><a href="{% url 'articles:list' %}">{% t "nav.all" %}</a></li>
         <li><a href="{% url 'articles:search' %}">{% t "nav.search" %}</a></li>
         <li><a href="{% url 'core:about' %}">{% t "nav.about" %}</a></li>
+        <li><a href="{% url 'core:contacts' %}">{% t "nav.contacts" %}</a></li>
         <li><a href="{% url 'articles:feed' %}">{% t "footer.rss" %}</a></li>
         <li><a href="{% url 'core:privacy' %}">{% t "footer.privacy" %}</a></li>
         <li><a href="{% url 'contests:document' 'politika-pdn' %}">{% t "footer.policy_pdn" %}</a></li>
@@ -32,6 +33,7 @@
         {% for channel in channels %}<li><a href="{{ channel.url }}" target="_blank" rel="noopener">YouTube: {{ channel.title }}</a></li>{% endfor %}
         <li><a href="{{ telegram_url }}" target="_blank" rel="noopener">Telegram: @{{ telegram_handle }}</a></li>
         {% if site.vk_url %}<li><a href="{{ site.vk_url }}" target="_blank" rel="noopener">ВКонтакте</a></li>{% endif %}
+        {% if site.phone %}<li><a href="{{ site.phone_href }}">{{ site.phone }}</a></li>{% endif %}
         {% if site.email %}<li><a href="mailto:{{ site.email }}">{{ site.email }}</a></li>{% endif %}
       </ul>
     </div>

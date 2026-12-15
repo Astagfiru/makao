@@ -18,6 +18,11 @@ def about(request: HttpRequest) -> HttpResponse:
 
 
 @require_safe
+def contacts(request: HttpRequest) -> HttpResponse:
+    return render(request, "core/contacts.html")
+
+
+@require_safe
 def privacy(request: HttpRequest) -> HttpResponse:
     return render(request, "core/privacy.html")
 

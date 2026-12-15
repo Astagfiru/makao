@@ -47,6 +47,8 @@ class SiteSettings(models.Model):
                 "суруйааччылар, учуонайдар, Хотугу норуоттар култууралара.")
     about_ru = CKEditor5Field("Страница «О сайте» (по-русски)", blank=True, default=DEFAULT_ABOUT_RU)
     about_sah = CKEditor5Field("Страница «О сайте» (сахалыы)", blank=True, default=DEFAULT_ABOUT_SAH)
+    phone = models.CharField("Контактный телефон", max_length=40, blank=True, default="+7 914 827-54-67",
+                             help_text="Показывается в разделе «Контакты» и подвале сайта.")
     email = models.EmailField("Электронная почта для связи", blank=True,
                               help_text="Показывается в подвале сайта. Можно оставить пустым.")
     vk_url = models.URLField("Страница ВКонтакте", blank=True)
@@ -91,6 +93,11 @@ class SiteSettings(models.Model):
         self.about_sah = clean_html(self.about_sah)
         super().save(*args, **kwargs)
         cache.delete(SETTINGS_CACHE_KEY)
+
+    @property
+    def phone_href(self) -> str:
+        digits = "".join(ch for ch in (self.phone or "") if ch.isdigit() or ch == "+")
+        return f"tel:{digits}" if digits else ""
 
     @classmethod
     def load(cls) -> "SiteSettings":
