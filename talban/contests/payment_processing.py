@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import logging
 import secrets
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
@@ -23,15 +23,34 @@ logger = logging.getLogger(__name__)
 def _random_award_result(application: ContestApplication) -> str:
     nomination = application.nomination
     nomination_name = " ".join((nomination.name_ru, nomination.name_sah)).casefold() if nomination else ""
-    if any(marker in nomination_name for marker in ("анимац", "мультфильм", "animation")):
-        return "1 место"
-
     draw = secrets.randbelow(100)
-    if draw < 90:
+    if any(marker in nomination_name for marker in ("анимац", "мультфильм", "animation")):
+        if draw < 90:
+            return "1 место"
+        if draw < 98:
+            return "2 место"
+        return "3 место"
+
+    if draw < 55:
         return "1 место"
-    if draw < 98:
+    if draw < 80:
         return "2 место"
     return "3 место"
+
+
+def scheduled_award_delivery_time(paid_at=None):
+    """Schedule award email delivery for 12:00 (Asia/Yakutsk) after 3 working days (Mon–Fri)."""
+    local_dt = timezone.localtime(paid_at or timezone.now())
+    target_date = local_dt.date()
+    added = 0
+    while added < 3:
+        target_date += timedelta(days=1)
+        if target_date.weekday() < 5:
+            added += 1
+    return timezone.make_aware(
+        datetime.combine(target_date, time(12, 0)),
+        timezone.get_current_timezone(),
+    )
 
 
 def _payment_paid_at(payment: dict):
@@ -111,10 +130,11 @@ def process_award_package(application_id: int) -> bool:
 
 
 def queue_award_package_for_paid_application(application_id: int) -> bool:
-    """Assign a result and queue the documents after a verified payment."""
+    """Assign a result and schedule the documents for 12:00 after 3 working days."""
     now = timezone.now()
+    should_send_now = False
     with transaction.atomic():
-        application = ContestApplication.objects.select_for_update().get(pk=application_id)
+        application = ContestApplication.objects.select_for_update().select_related("nomination").get(pk=application_id)
         if application.payment_status != ContestApplication.STATUS_PAID:
             return False
         update_fields = []
@@ -126,11 +146,17 @@ def queue_award_package_for_paid_application(application_id: int) -> bool:
             update_fields.append("evaluation_status")
         if not application.award_package_status and not application.award_package_sent_at:
             application.award_package_status = "queued"
-            application.award_package_retry_at = now
+            application.award_package_retry_at = scheduled_award_delivery_time(application.paid_at or now)
             update_fields.extend(["award_package_status", "award_package_retry_at"])
         if update_fields:
             application.save(update_fields=update_fields)
-    return process_award_package(application_id)
+        should_send_now = (
+            application.award_package_status == "queued"
+            and (application.award_package_retry_at is None or application.award_package_retry_at <= now)
+        )
+    if should_send_now:
+        return process_award_package(application_id)
+    return False
 
 
 def _validate_yookassa_payment(payment: dict) -> ContestApplication:

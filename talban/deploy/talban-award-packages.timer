@@ -2,8 +2,8 @@
 Description=Retry pending Talban award emails periodically
 
 [Timer]
-OnBootSec=3min
-OnUnitActiveSec=5min
+OnBootSec=2min
+OnUnitActiveSec=2min
 Persistent=true
 Unit=talban-award-packages.service
 

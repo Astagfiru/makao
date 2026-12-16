@@ -16,7 +16,7 @@
   {% if application and application.payment_status != "pending" %}
   <div class="contest-success__pay">
     <h2>Оргвзнос уже оплачен</h2>
-    <p>Оплата по заявке <strong>{{ summary.public_number }}</strong> подтверждена. Результат и наградные документы направляются на указанный в заявке e-mail. Электронный чек об оплате придёт отдельным письмом.</p>
+    <p>Оплата по заявке <strong>{{ summary.public_number }}</strong> подтверждена. Результат и наградные документы будут направлены на указанный в заявке e-mail в течение 3 рабочих дней. Электронный чек об оплате придёт отдельным письмом.</p>
   </div>
   {% elif pay_fields %}
   <div class="contest-success__pay">

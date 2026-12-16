@@ -27,7 +27,7 @@
         <p class="kicker">{% t "contests.online" %}</p>
         <h3>{% by_lang contest.title_ru contest.title_sah %}</h3>
         <p>{% by_lang contest.summary_ru contest.summary_sah %}</p>
-        <p class="contest-block__hint">После успешной оплаты результат, сертификат, диплом и благодарственное письмо отправляются на e-mail заявителя. Публичный список результатов не публикуется.</p>
+        <p class="contest-block__hint">После успешной оплаты результат, сертификат, диплом и благодарственное письмо отправляются на e-mail заявителя в течение 3 рабочих дней. Публичный список результатов не публикуется.</p>
         <dl class="contest-facts contest-facts--compact">
           <div><dt>{% t "contests.dates" %}</dt><dd>{% ui_date contest.starts_on %} — {% ui_date contest.ends_on %}</dd></div>
           <div><dt>{% t "contests.fee" %}</dt><dd>{{ contest.fee|floatformat:0 }} ₽</dd></div>
