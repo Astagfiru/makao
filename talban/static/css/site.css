@@ -1398,11 +1398,52 @@ a { color: inherit; }
   height: 8px;
   accent-color: var(--green);
 }
+/* Личный кабинет курса (полноширинный режим без боковой колонки сайта) */
+.layout--solo {
+  grid-template-columns: minmax(0, 1fr);
+}
 .course-lk__grid {
   display: grid;
-  grid-template-columns: 1fr 290px;
-  gap: 20px;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 24px;
   align-items: start;
+}
+.course-lk__sidebar {
+  position: sticky;
+  top: 18px;
+}
+.course-video-wrap {
+  background: #15221d;
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 18px;
+  aspect-ratio: 16 / 9;
+}
+.course-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.course-nav-list__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.course-nav-list__dur {
+  font-size: 11px;
+  color: var(--muted);
+}
+.course-nav-list__item.is-active a {
+  background: var(--sky-soft);
+  border-left: 3px solid var(--sky);
+  font-weight: 600;
+}
+.course-nav-list__item--final {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--surface);
 }
 .course-lk__stage {
   display: grid;
@@ -1517,6 +1558,9 @@ a { color: inherit; }
   .course-hero-box,
   .course-lk__grid {
     grid-template-columns: 1fr;
+  }
+  .course-lk__sidebar {
+    position: static;
   }
   .course-facts {
     grid-template-columns: 1fr;

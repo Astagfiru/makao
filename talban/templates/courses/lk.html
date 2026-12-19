@@ -1,22 +1,22 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load static ui %}
 {% block title %}{% t "courses.lk_title" %} — {% by_lang course.title_ru course.title_sah %}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex,nofollow">{% endblock %}
 
 {% block content %}
 <section class="course-lk">
-  <header class="page-head">
+  <header class="page-head course-lk__head">
     <nav class="crumbs" aria-label="{% t 'nav.home' %}">
       <a href="{% url 'articles:home' %}">{% t "nav.home" %}</a> ›
       <a href="{{ course.get_absolute_url }}">{% by_lang course.title_ru course.title_sah %}</a> ›
     </nav>
     <div class="course-lk__top">
       <div>
-        <span class="course-kicker">{% t "courses.lk_title" %} • {{ enrollment.public_number }}</span>
+        <span class="course-kicker">{% t "courses.lk_title" %} · {{ enrollment.student_full_name }} · {{ enrollment.public_number }}</span>
         <h1 class="page-title">{% by_lang course.title_ru course.title_sah %}</h1>
       </div>
       <div class="course-lk__progress">
-        <span class="course-lk__progress-label">{% t "courses.progress_label" %}: {{ completed_count }} / {{ total_lessons }} ({{ progress_pct }}%)</span>
+        <span class="course-lk__progress-label">{% t "courses.progress_label" %}: <strong>{{ completed_count }} / {{ total_lessons }}</strong> ({{ progress_pct }}%)</span>
         <progress class="course-progress-bar" value="{{ completed_count }}" max="{{ total_lessons }}"></progress>
       </div>
     </div>
@@ -25,21 +25,21 @@
   <div class="course-lk__grid">
     <div class="course-lk__stage">
       <div class="course-player-card">
-        <div class="course-player-card__head">
-          <span class="course-kicker">{% t "courses.lesson_word" %} {{ active_lesson.order }} / {{ total_lessons }}</span>
-          {% if active_lesson.duration_label %}<span class="course-syllabus__dur">{{ active_lesson.duration_label }}</span>{% endif %}
-        </div>
-        <h2 class="course-player-card__title">{% by_lang active_lesson.title_ru active_lesson.title_sah %}</h2>
-
         {% if video_url %}
         <div class="course-video-wrap">
-          <video class="course-video" controls controlsList="nodownload" preload="metadata" playsinline>
+          <video class="course-video" controls controlsList="nodownload" preload="none" poster="{% static 'img/alaas-1100.webp' %}" playsinline>
             <source src="{{ video_url }}" type="video/mp4">
           </video>
         </div>
         {% else %}
         <div class="contest-alert">{% t "courses.video_pending" %}</div>
         {% endif %}
+
+        <div class="course-player-card__head">
+          <span class="course-kicker">{% t "courses.lesson_word" %} {{ active_lesson.order }} / {{ total_lessons }}</span>
+          {% if active_lesson.duration_label %}<span class="course-syllabus__dur">{{ active_lesson.duration_label }}</span>{% endif %}
+        </div>
+        <h2 class="course-player-card__title">{% by_lang active_lesson.title_ru active_lesson.title_sah %}</h2>
 
         <div class="course-lesson-notes">
           <h3>{% t "courses.notes_title" %}</h3>
@@ -114,10 +114,21 @@
         <li class="course-nav-list__item{% if les.pk == active_lesson.pk %} is-active{% endif %}{% if les.pk in completed_ids %} is-done{% endif %}">
           <a href="?urok={{ les.pk }}">
             <span class="course-nav-list__num">{% if les.pk in completed_ids %}✓{% else %}{{ les.order }}{% endif %}</span>
-            <span class="course-nav-list__text">{% by_lang les.title_ru les.title_sah %}</span>
+            <span class="course-nav-list__meta">
+              <span class="course-nav-list__text">{% by_lang les.title_ru les.title_sah %}</span>
+              {% if les.duration_label %}<span class="course-nav-list__dur">{{ les.duration_label }}</span>{% endif %}
+            </span>
           </a>
         </li>
         {% endfor %}
+        <li class="course-nav-list__item course-nav-list__item--final{% if certificate %} is-done{% endif %}">
+          <a href="#sertifikat">
+            <span class="course-nav-list__num">{% if certificate %}✓{% else %}★{% endif %}</span>
+            <span class="course-nav-list__meta">
+              <span class="course-nav-list__text">{% t "courses.final_step_kicker" %}</span>
+            </span>
+          </a>
+        </li>
       </ol>
     </aside>
   </div>

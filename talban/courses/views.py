@@ -331,7 +331,7 @@ def stream_lesson_video(request: HttpRequest, lesson_id: int) -> HttpResponse:
                 fh.seek(start)
                 rem = length
                 while rem > 0:
-                    chunk = fh.read(min(65536, rem))
+                    chunk = fh.read(min(262144, rem))
                     if not chunk:
                         break
                     rem -= len(chunk)
