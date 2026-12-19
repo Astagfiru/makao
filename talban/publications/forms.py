@@ -50,7 +50,8 @@ class StartPublicationForm(forms.Form):
     rubric = forms.ModelChoiceField(
         label="Рубрика сайта",
         queryset=Rubric.objects.all(),
-        empty_label="Выберите подходящую рубрику",
+        required=False,
+        empty_label="Статьи наших читателей",
         help_text="В этом разделе появится ваша статья после публикации.",
     )
     offer_accepted = forms.BooleanField(
@@ -71,6 +72,11 @@ class StartPublicationForm(forms.Form):
 
     def __init__(self, *args, lang: str = "ru", **kwargs) -> None:
         super().__init__(*args, **kwargs)
+        default_rubric = Rubric.objects.filter(slug="stati-nashih-chitatelej").first() or Rubric.objects.filter(
+            name="Статьи наших читателей"
+        ).first()
+        if default_rubric and not self.is_bound:
+            self.fields["rubric"].initial = default_rubric.pk
         if lang == "sah":
             self.fields["author_full_name"].label = "Ааптар толору аата (ААА)"
             self.fields["author_full_name"].help_text = "Бу аат ыстатыйа анныгар уонна сэртипикээккэ суруллар."

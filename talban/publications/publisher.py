@@ -61,6 +61,22 @@ def _send_published_email(
     message.send(fail_silently=False)
 
 
+def _get_readers_rubric():
+    from articles.models import Rubric
+
+    rubric, _ = Rubric.objects.get_or_create(
+        slug="stati-nashih-chitatelej",
+        defaults={
+            "name": "Статьи наших читателей",
+            "description_ru": "Авторские материалы, методические разработки и статьи читателей портала «Талбан».",
+            "description_sah": "«Талбан» портал ааҕааччыларын ааптарскай матырыйааллара уонна ыстатыйалара.",
+            "show_in_menu": True,
+            "order": 90,
+        },
+    )
+    return rubric
+
+
 def publish_submission(submission_id: int, *, force_by_staff: bool = False) -> Article:
     """Create Article(is_paid_priority=True) and PublicationCertificate (JPG) atomically."""
     jpg_bytes: bytes = b""
@@ -110,7 +126,13 @@ def publish_submission(submission_id: int, *, force_by_staff: bool = False) -> A
                         article.cover_alt = title[:200]
 
         article.save()
-        article.rubrics.add(submission.rubric)
+        readers_rubric = _get_readers_rubric()
+        if submission.rubric is None:
+            submission.rubric = readers_rubric
+            submission.save(update_fields=["rubric"])
+        if submission.rubric:
+            article.rubrics.add(submission.rubric)
+        article.rubrics.add(readers_rubric)
 
         article_url = f"{settings.SITE_URL.rstrip('/')}{article.get_absolute_url()}"
         reg_number = _generate_registration_number()
