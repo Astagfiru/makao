@@ -552,34 +552,36 @@
   document.querySelectorAll("[data-promo-carousel]").forEach((root) => {
     const slides = Array.from(root.querySelectorAll(".promo-strip__slide, .side-promo__slide"));
     if (slides.length <= 1) return;
-    const dotsWrap = root.querySelector("[data-promo-dots]");
     const prevBtn = root.querySelector("[data-promo-prev]");
     const nextBtn = root.querySelector("[data-promo-next]");
+    const counter = root.querySelector("[data-promo-counter]");
+    const progress = root.querySelector("[data-promo-progress]");
     let idx = Math.max(0, slides.findIndex((s) => s.classList.contains("is-active")));
     let timer = null;
 
-    const dots = slides.map((_, i) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "promo-strip__dot" + (i === idx ? " is-active" : "");
-      b.setAttribute("aria-label", String(i + 1));
-      b.addEventListener("click", () => show(i));
-      if (dotsWrap) dotsWrap.appendChild(b);
-      return b;
-    });
+    function restartProgress() {
+      if (!progress) return;
+      progress.classList.remove("is-running");
+      void progress.offsetWidth;
+      progress.classList.add("is-running");
+    }
 
     function show(next) {
       idx = (next + slides.length) % slides.length;
       slides.forEach((s, i) => s.classList.toggle("is-active", i === idx));
-      dots.forEach((d, i) => d.classList.toggle("is-active", i === idx));
+      if (counter) counter.textContent = `${idx + 1} / ${slides.length}`;
+      restartProgress();
     }
 
     function start() {
       stop();
-      timer = window.setInterval(() => show(idx + 1), 6000);
+      root.classList.remove("is-paused");
+      restartProgress();
+      timer = window.setInterval(() => show(idx + 1), 4000);
     }
 
     function stop() {
+      root.classList.add("is-paused");
       if (timer) {
         window.clearInterval(timer);
         timer = null;
@@ -592,6 +594,7 @@
     root.addEventListener("mouseleave", start);
     root.addEventListener("focusin", stop);
     root.addEventListener("focusout", start);
+    if (counter) counter.textContent = `${idx + 1} / ${slides.length}`;
     start();
   });
 })();

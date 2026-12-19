@@ -1,4 +1,4 @@
-"""Private storages for course videos (S3 or local) and course certificates."""
+"""Private local storages for course videos and course certificates (outside MEDIA_ROOT)."""
 from __future__ import annotations
 
 import datetime as dt
@@ -11,26 +11,13 @@ from django.utils.deconstruct import deconstructible
 
 from core.text import translit_slug
 
-if settings.CONTEST_S3_ENABLED:
-    from storages.backends.s3boto3 import S3Boto3Storage
 
-    @deconstructible
-    class PrivateCourseVideoStorage(S3Boto3Storage):
-        """Stores private course videos in S3 with signed 2-hour URLs."""
+@deconstructible
+class PrivateCourseVideoStorage(FileSystemStorage):
+    """Stores private course videos on local disk outside MEDIA_ROOT."""
 
-        location = "course-videos"
-        default_acl = "private"
-        file_overwrite = False
-        querystring_auth = True
-        querystring_expire = 7200
-else:
-
-    @deconstructible
-    class PrivateCourseVideoStorage(FileSystemStorage):
-        """Local fallback storage outside MEDIA_ROOT for course videos."""
-
-        def __init__(self) -> None:
-            super().__init__(location=str(settings.CONTEST_UPLOADS_ROOT / "course-videos"))
+    def __init__(self) -> None:
+        super().__init__(location=str(settings.CONTEST_UPLOADS_ROOT / "course-videos"))
 
 
 @deconstructible

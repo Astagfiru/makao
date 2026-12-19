@@ -1,6 +1,16 @@
 {% load static ui %}
 <aside class="side" aria-label="{% t 'side.label' %}">
   <section class="side-box side-box--contest side-promo" data-promo-carousel aria-label="{% t 'carousel.slides' %}">
+    <div class="side-promo__bar">
+      <span class="side-promo__label">{{ site.site_name }}</span>
+      <div class="side-promo__nav">
+        <button class="promo-strip__btn" type="button" data-promo-prev aria-label="{% t 'carousel.prev' %}">‹</button>
+        <span class="side-promo__counter" data-promo-counter>1 / 3</span>
+        <button class="promo-strip__btn" type="button" data-promo-next aria-label="{% t 'carousel.next' %}">›</button>
+      </div>
+    </div>
+    <div class="side-promo__progress" aria-hidden="true"><span class="side-promo__progress-fill" data-promo-progress></span></div>
+
     <div class="side-promo__track">
       {% if active_contest %}
       <div class="side-promo__slide is-active">
@@ -48,9 +58,6 @@
         <a class="button side-box__btn" href="{% url 'publications:start' %}">{% t "promo.pub_cta" %} →</a>
       </div>
     </div>
-
-    <button class="side-promo__arrow side-promo__arrow--prev" type="button" data-promo-prev aria-label="{% t 'carousel.prev' %}">‹</button>
-    <button class="side-promo__arrow side-promo__arrow--next" type="button" data-promo-next aria-label="{% t 'carousel.next' %}">›</button>
   </section>
 
   {% for channel in channels %}

@@ -9,9 +9,7 @@
   - `CourseLesson` (inline внутри `CourseAdmin`) — уроки с порядковым номером, длительностью, видеофайлом, кратким конспектом и тезисами.
   - Можно создавать неограниченное количество курсов и уроков без правок кода.
 - **Приватное хранилище видео (`courses/storage.py`)**:
-  - При `CONTEST_S3_ENABLED=True` видео хранятся в приватном S3-бакете (`location="course-videos"`) и отдаются в `<video>` по временной подписанной ссылке (2 часа).
-  - В `core/middleware.py` origin `AWS_S3_ENDPOINT_URL` автоматически добавляется в директиву `media-src` заголовка CSP.
-  - Локально (без S3) видео хранятся в `CONTEST_UPLOADS_ROOT/course-videos` и отдаются с поддержкой HTTP Range через `courses.views.stream_lesson_video`.
+  - Видео хранятся на приватном диске сервера в `CONTEST_UPLOADS_ROOT/course-videos` (`/srv/talban/private_uploads/course-videos/`, вне публичного `/media/`) и отдаются только оплатившим слушателям с поддержкой HTTP Range через `courses.views.stream_lesson_video`.
 - **Оплата и чеки (`courses/payments.py`, `contests/views.py`)**:
   - Используется `core.yookassa.YooKassaClient` (`metadata.kind = "course_enrollment"`).
   - Вебхук `/api/payments/yookassa/webhook` и страница возврата `/kursy/yookassa/return/` проверяют статус платежа через API ЮKassa, активируют доступ и отправляют письмо со ссылкой входа.

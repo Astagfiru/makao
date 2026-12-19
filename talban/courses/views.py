@@ -217,10 +217,7 @@ def lk(request: HttpRequest) -> HttpResponse:
 
     video_url = ""
     if active_lesson.video_file:
-        if settings.CONTEST_S3_ENABLED:
-            video_url = active_lesson.video_file.url
-        else:
-            video_url = reverse("courses:stream_video", kwargs={"lesson_id": active_lesson.pk})
+        video_url = reverse("courses:stream_video", kwargs={"lesson_id": active_lesson.pk})
 
     cert = getattr(enrollment, "certificate", None)
     return render(
@@ -292,15 +289,13 @@ def download_certificate(request: HttpRequest) -> HttpResponse:
 
 @require_GET
 def stream_lesson_video(request: HttpRequest, lesson_id: int) -> HttpResponse:
-    """Local Range-capable video streaming for development when S3 is disabled."""
+    """Range-capable video streaming for paid course enrollees."""
     enrollment = _get_enrollment_from_cookie(request)
     if enrollment is None:
         raise Http404
     lesson = get_object_or_404(CourseLesson, pk=lesson_id, course=enrollment.course)
     if not lesson.video_file:
         raise Http404
-    if settings.CONTEST_S3_ENABLED:
-        return redirect(lesson.video_file.url)
 
     file_path = Path(lesson.video_file.path)
     if not file_path.is_file():
