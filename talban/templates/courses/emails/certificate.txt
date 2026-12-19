@@ -1,0 +1,10 @@
+Здравствуйте, {{ enrollment.student_full_name }}!
+
+Поздравляем с завершением курса «{{ enrollment.course.title_ru }}».
+Регистрационный номер сертификата: {{ certificate.registration_number }}
+Страница проверки подлинности: {{ verify_url }}
+
+Именной сертификат (JPG) прикреплён к этому письму.
+
+С уважением,
+Редакция портала «{{ brand_name }}» ({{ site_url }})

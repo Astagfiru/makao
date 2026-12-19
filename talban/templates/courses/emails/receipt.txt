@@ -1,0 +1,7 @@
+Здравствуйте, {{ enrollment.student_full_name }}!
+
+Сформирован электронный чек по оплате курса «{{ enrollment.course.title_ru }}» ({{ enrollment.fee_amount }} ₽).
+{% if receipt_url %}Ссылка на чек: {{ receipt_url }}{% endif %}
+
+С уважением,
+Редакция портала «{{ brand_name }}» ({{ site_url }})

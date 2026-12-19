@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body style="margin:0;padding:0;background:#f2f6f7;font-family:Arial,Helvetica,sans-serif;color:#172321;">
+  <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;background:#f2f6f7;">
+    <tr><td align="center" style="padding:16px 0;">
+      <table role="presentation" width="640" border="0" cellpadding="0" cellspacing="0" style="width:100%;max-width:640px;border:1px solid #dfe7e5;background:#ffffff;border-collapse:separate;border-spacing:0;">
+        <tr><td style="padding:22px 24px 20px;background:#15221d;color:#ffffff;border-bottom:5px solid #7cc7f2;">
+          <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
+            <tr>
+              <td width="52" valign="middle" style="width:52px;padding:0 12px 0 0;">
+                <a href="{{ site_url }}/" style="text-decoration:none;"><img src="{{ logo_url }}" width="44" height="44" alt="{{ brand_name }}" style="display:block;width:44px;height:44px;border:0;"></a>
+              </td>
+              <td valign="middle">
+                <div style="font-size:20px;line-height:1.2;font-weight:bold;color:#ffffff;">{{ brand_name }}</div>
+                <div style="margin-top:4px;font-size:13px;line-height:1.4;color:#c9e6f4;">{{ brand_tagline }}</div>
+              </td>
+            </tr>
+          </table>
+          <h1 style="margin:20px 0 0;font-size:24px;line-height:1.25;color:#ffffff;">Вход в личный кабинет курсов</h1>
+        </td></tr>
+        <tr><td style="padding:24px;">
+          <p style="margin:0 0 16px;font-size:16px;line-height:1.6;">Здравствуйте!</p>
+          <p style="margin:0 0 18px;font-size:15px;line-height:1.6;">Вы запросили ссылку для входа в личный кабинет ваших курсов на портале «{{ brand_name }}»:</p>
+          {% for title, url in items %}
+          <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:0 0 14px;background:#eaf6fb;border-left:4px solid #3184a0;">
+            <tr><td style="padding:14px 16px;">
+              <div style="font-size:15px;font-weight:bold;margin-bottom:8px;">{{ title }}</div>
+              <a href="{{ url }}" style="display:inline-block;padding:10px 18px;background:#b92b27;color:#ffffff;text-decoration:none;border-radius:6px;font-size:14px;font-weight:bold;">Войти в кабинет →</a>
+            </td></tr>
+          </table>
+          {% endfor %}
+          <p style="margin:20px 0 0;font-size:14px;line-height:1.6;">С уважением,<br><strong>Редакция портала «{{ brand_name }}»</strong></p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

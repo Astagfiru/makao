@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body style="margin:0;padding:0;background:#f2f6f7;font-family:Arial,Helvetica,sans-serif;color:#172321;">
+  <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;background:#f2f6f7;">
+    <tr><td align="center" style="padding:16px 0;">
+      <table role="presentation" width="640" border="0" cellpadding="0" cellspacing="0" style="width:100%;max-width:640px;border:1px solid #dfe7e5;background:#ffffff;border-collapse:separate;border-spacing:0;">
+        <tr><td style="padding:22px 24px 20px;background:#15221d;color:#ffffff;border-bottom:5px solid #7cc7f2;">
+          <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
+            <tr>
+              <td width="52" valign="middle" style="width:52px;padding:0 12px 0 0;">
+                <a href="{{ site_url }}/" style="text-decoration:none;"><img src="{{ logo_url }}" width="44" height="44" alt="{{ brand_name }}" style="display:block;width:44px;height:44px;border:0;"></a>
+              </td>
+              <td valign="middle">
+                <div style="font-size:20px;line-height:1.2;font-weight:bold;color:#ffffff;">{{ brand_name }}</div>
+                <div style="margin-top:4px;font-size:13px;line-height:1.4;color:#c9e6f4;">{{ brand_tagline }}</div>
+              </td>
+            </tr>
+          </table>
+          <h1 style="margin:20px 0 0;font-size:24px;line-height:1.25;color:#ffffff;">Сертификат об окончании курса готов</h1>
+        </td></tr>
+        <tr><td style="padding:24px;">
+          <p style="margin:0 0 16px;font-size:16px;line-height:1.6;">Здравствуйте, <strong>{{ enrollment.student_full_name }}</strong>!</p>
+          <p style="margin:0 0 18px;font-size:15px;line-height:1.6;">Поздравляем с успешным завершением авторского курса <strong>«{{ enrollment.course.title_ru }}»</strong>.</p>
+          <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:0 0 22px;background:#e6f4ea;border-left:4px solid #137333;">
+            <tr><td style="padding:14px 16px;">
+              <div style="font-size:12px;color:#35593f;">Регистрационный номер сертификата</div>
+              <div style="margin-top:3px;font-size:21px;font-weight:bold;color:#137333;">{{ certificate.registration_number }}</div>
+              <div style="margin-top:8px;font-size:14px;">Именной сертификат (JPG) с печатью, подписью и QR-кодом проверки прикреплён к этому письму.</div>
+            </td></tr>
+          </table>
+          <p style="margin:0 0 22px;">
+            <a href="{{ verify_url }}" style="display:inline-block;padding:12px 22px;background:#15221d;color:#ffffff;text-decoration:none;border-radius:6px;font-size:15px;font-weight:bold;">Проверить сертификат в реестре →</a>
+          </p>
+          <p style="margin:0 0 16px;font-size:13px;line-height:1.5;color:#526460;">Постоянная ссылка проверки:<br><a href="{{ verify_url }}" style="color:#176b83;word-break:break-all;">{{ verify_url }}</a></p>
+          <p style="margin:20px 0 0;font-size:14px;line-height:1.6;">С уважением,<br><strong>Редакция портала «{{ brand_name }}»</strong></p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>
