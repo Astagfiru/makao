@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.http import HttpRequest
 
-from .models import SINGLETON_ID, SiteSettings, UiString
+from .models import SINGLETON_ID, PageView, SiteSettings, UiString
 
 admin.site.site_header = "Талбан — управление сайтом"
 admin.site.site_title = "Талбан"
@@ -45,3 +45,10 @@ class UiStringAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request: HttpRequest, obj: UiString | None = None) -> bool:
         return False
+
+
+@admin.register(PageView)
+class PageViewAdmin(admin.ModelAdmin):
+    list_display = ("path", "views", "updated_at")
+    search_fields = ("path",)
+    ordering = ("-views",)

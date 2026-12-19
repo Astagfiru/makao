@@ -23,6 +23,7 @@
     {% for item in article.rubrics.all %} · <a href="{{ item.get_absolute_url }}">{{ item.name }}</a>{% endfor %}
     {% if article.kind == "text" %} · {{ article.reading_minutes }} {% t "article.minutes" %}{% endif %}
     {% if article.author_name %} · {% t "article.author" %}: {{ article.author_name }}{% endif %}
+    · {% t "views.label" %}: {{ page_views }}
   </p>
   {% if article.lead %}<p class="article__lead">{{ article.lead }}</p>{% endif %}
 

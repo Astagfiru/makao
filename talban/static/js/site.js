@@ -548,4 +548,50 @@
         .catch(function () {});
     }, 4000);
   }
+  /* Top editorial promo auto-carousel */
+  document.querySelectorAll("[data-promo-carousel]").forEach((root) => {
+    const slides = Array.from(root.querySelectorAll(".promo-strip__slide"));
+    if (slides.length <= 1) return;
+    const dotsWrap = root.querySelector("[data-promo-dots]");
+    const prevBtn = root.querySelector("[data-promo-prev]");
+    const nextBtn = root.querySelector("[data-promo-next]");
+    let idx = Math.max(0, slides.findIndex((s) => s.classList.contains("is-active")));
+    let timer = null;
+
+    const dots = slides.map((_, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "promo-strip__dot" + (i === idx ? " is-active" : "");
+      b.setAttribute("aria-label", String(i + 1));
+      b.addEventListener("click", () => show(i));
+      if (dotsWrap) dotsWrap.appendChild(b);
+      return b;
+    });
+
+    function show(next) {
+      idx = (next + slides.length) % slides.length;
+      slides.forEach((s, i) => s.classList.toggle("is-active", i === idx));
+      dots.forEach((d, i) => d.classList.toggle("is-active", i === idx));
+    }
+
+    function start() {
+      stop();
+      timer = window.setInterval(() => show(idx + 1), 6000);
+    }
+
+    function stop() {
+      if (timer) {
+        window.clearInterval(timer);
+        timer = null;
+      }
+    }
+
+    if (prevBtn) prevBtn.addEventListener("click", () => { show(idx - 1); start(); });
+    if (nextBtn) nextBtn.addEventListener("click", () => { show(idx + 1); start(); });
+    root.addEventListener("mouseenter", stop);
+    root.addEventListener("mouseleave", start);
+    root.addEventListener("focusin", stop);
+    root.addEventListener("focusout", start);
+    start();
+  });
 })();

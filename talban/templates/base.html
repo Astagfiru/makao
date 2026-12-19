@@ -28,16 +28,45 @@
 <body>
   <a class="skip" href="#main">{% t "nav.skip" %}</a>
   {% include "partials/header.html" %}
-  {% if active_contest and request.resolver_match.app_name != "contests" %}
-  <div class="wrap mobile-contest-wrap">
-    <a class="mobile-contest-bar" href="{% url 'contests:list' %}#zayavka">
-      <img class="mobile-contest-bar__emblem" src="{% static 'img/god_sin_ru_2000x.png' %}" width="36" height="36" alt="" decoding="async">
-      <span class="mobile-contest-bar__body">
-        <span class="mobile-contest-bar__badge">{% t "side.contest_badge" %}</span>
-        <strong class="mobile-contest-bar__title">{% by_lang active_contest.title_ru active_contest.title_sah %}</strong>
-      </span>
-      <span class="mobile-contest-bar__cta">{% t "side.contest_cta_short" %} →</span>
-    </a>
+  {% if request.resolver_match.app_name != "courses" and request.resolver_match.app_name != "contests" %}
+  <div class="wrap promo-strip-wrap">
+    <div class="promo-strip" data-promo-carousel aria-label="{% t 'carousel.slides' %}">
+      <div class="promo-strip__track">
+        {% if active_contest %}
+        <a class="promo-strip__slide is-active" href="{% url 'contests:list' %}#zayavka">
+          <img class="promo-strip__emblem" src="{% static 'img/god_sin_ru_2000x.png' %}" width="40" height="40" alt="" decoding="async">
+          <span class="promo-strip__body">
+            <span class="promo-strip__badge">{% t "promo.contest_badge" %}</span>
+            <strong class="promo-strip__title">{% by_lang active_contest.title_ru active_contest.title_sah %}</strong>
+          </span>
+          <span class="promo-strip__cta">{% t "side.contest_cta_short" %} →</span>
+        </a>
+        {% endif %}
+        {% if featured_course %}
+        <a class="promo-strip__slide{% if not active_contest %} is-active{% endif %}" href="{{ featured_course.get_absolute_url }}">
+          <img class="promo-strip__emblem" src="{% static 'img/favicon.svg' %}" width="40" height="40" alt="" decoding="async">
+          <span class="promo-strip__body">
+            <span class="promo-strip__badge">{% t "promo.course_badge" %} • {{ featured_course.price_rub }} ₽</span>
+            <strong class="promo-strip__title">{% by_lang featured_course.title_ru featured_course.title_sah %}</strong>
+          </span>
+          <span class="promo-strip__cta">{% t "promo.course_cta" %} →</span>
+        </a>
+        {% endif %}
+        <a class="promo-strip__slide{% if not active_contest and not featured_course %} is-active{% endif %}" href="{% url 'publications:start' %}">
+          <img class="promo-strip__emblem" src="{% static 'img/ornament.svg' %}" width="40" height="20" alt="" decoding="async">
+          <span class="promo-strip__body">
+            <span class="promo-strip__badge">{% t "promo.pub_badge" %}</span>
+            <strong class="promo-strip__title">{% t "promo.pub_title" %}</strong>
+          </span>
+          <span class="promo-strip__cta">{% t "promo.pub_cta" %} →</span>
+        </a>
+      </div>
+      <div class="promo-strip__controls">
+        <button class="promo-strip__btn" type="button" data-promo-prev aria-label="{% t 'carousel.prev' %}">‹</button>
+        <div class="promo-strip__dots" data-promo-dots></div>
+        <button class="promo-strip__btn" type="button" data-promo-next aria-label="{% t 'carousel.next' %}">›</button>
+      </div>
+    </div>
   </div>
   {% endif %}
   <div class="wrap layout">

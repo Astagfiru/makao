@@ -5,6 +5,8 @@ from django.utils import timezone
 
 from contests.models import ContestApplication
 from contests.payment_processing import process_moy_nalog_receipt
+from courses.models import CourseEnrollment
+from courses.payments import process_enrollment_moy_nalog_receipt
 from publications.models import ArticleSubmission
 from publications.payments import process_submission_moy_nalog_receipt
 
@@ -50,4 +52,18 @@ class Command(BaseCommand):
                 processed += 1
             except Exception:
                 self.stderr.write(f"Receipt job failed for publication submission id={submission_id}.")
+
+        enrollments = CourseEnrollment.objects.filter(
+            payment_status=CourseEnrollment.PAYMENT_PAID,
+            moy_nalog_receipt_requested=True,
+            moy_nalog_receipt_issued=False,
+        ).exclude(moy_nalog_receipt_status="review").filter(
+            Q(moy_nalog_receipt_retry_at__isnull=True) | Q(moy_nalog_receipt_retry_at__lte=now)
+        ).order_by("moy_nalog_receipt_retry_at", "paid_at", "id")
+        for enrollment_id in enrollments.values_list("id", flat=True)[:limit]:
+            try:
+                process_enrollment_moy_nalog_receipt(enrollment_id)
+                processed += 1
+            except Exception:
+                self.stderr.write(f"Receipt job failed for course enrollment id={enrollment_id}.")
         self.stdout.write(f"Checked {processed} My Tax receipt job(s).")

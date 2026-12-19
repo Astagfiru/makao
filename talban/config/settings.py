@@ -63,6 +63,7 @@ INSTALLED_APPS = [
     "column",
     "contests",
     "publications",
+    "courses",
 ]
 
 MIDDLEWARE = [
@@ -77,6 +78,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "core.middleware.UiLanguageMiddleware",
     "core.middleware.SecurityHeadersMiddleware",
+    "core.middleware.PageViewMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"

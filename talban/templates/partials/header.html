@@ -23,6 +23,7 @@
       <li><a href="{% url 'articles:home' %}"{% if request.path == "/" %} aria-current="page"{% endif %}>{% t "nav.home" %}</a></li>
       <li class="head__nav-column"><a href="{% url 'column:home' %}"{% if request.resolver_match.app_name == "column" %} aria-current="page"{% endif %}>{% t "nav.column" %}</a></li>
       <li><a href="{% url 'contests:list' %}"{% if request.resolver_match.app_name == "contests" %} aria-current="page"{% endif %}>{% t "nav.contests" %}</a></li>
+      <li class="head__nav-courses"><a href="{% url 'courses:catalog' %}"{% if request.resolver_match.app_name == "courses" %} aria-current="page"{% endif %}>{% t "nav.courses" %}</a></li>
       <li class="head__nav-publish"><a href="{% url 'publications:start' %}"{% if request.resolver_match.app_name == "publications" %} aria-current="page"{% endif %}>{% t "nav.publish" %}</a></li>
       {% for item in menu_rubrics %}
       <li><a href="{{ item.get_absolute_url }}"{% if rubric.pk == item.pk %} aria-current="page"{% endif %}>{{ item.name }}</a></li>

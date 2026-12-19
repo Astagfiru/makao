@@ -513,6 +513,22 @@ def _is_publication_yookassa_event(event: str, obj: dict) -> bool:
     return False
 
 
+def _is_course_yookassa_event(event: str, obj: dict) -> bool:
+    from courses.models import CourseEnrollment
+
+    metadata = obj.get("metadata") if isinstance(obj, dict) else None
+    if isinstance(metadata, dict) and metadata.get("kind") == "course_enrollment":
+        return True
+    obj_id = str(obj.get("id") or "")
+    if event == "refund.succeeded":
+        payment_id = str(obj.get("payment_id") or "")
+        if payment_id and CourseEnrollment.objects.filter(yookassa_payment_id=payment_id).exists():
+            return True
+    elif obj_id and CourseEnrollment.objects.filter(yookassa_payment_id=obj_id).exists():
+        return True
+    return False
+
+
 @csrf_exempt
 @require_POST
 def yookassa_webhook(request: HttpRequest) -> HttpResponse:
@@ -533,7 +549,12 @@ def yookassa_webhook(request: HttpRequest) -> HttpResponse:
     if not isinstance(payment_id, str) or not payment_id:
         return HttpResponseBadRequest("missing payment id")
     try:
-        if _is_publication_yookassa_event(event, payment):
+        if _is_course_yookassa_event(event, payment):
+            if event == "payment.succeeded":
+                from courses.payments import verify_and_mark_enrollment_payment
+
+                verify_and_mark_enrollment_payment(payment_id)
+        elif _is_publication_yookassa_event(event, payment):
             from publications.payments import (
                 record_submission_non_success_event,
                 verify_and_mark_submission_payment,

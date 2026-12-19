@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{% t "courses.lk_title" %} — {% by_lang course.title_ru course.title_sah %}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+
+{% block content %}
+<section class="course-lk">
+  <header class="page-head">
+    <nav class="crumbs" aria-label="{% t 'nav.home' %}">
+      <a href="{% url 'articles:home' %}">{% t "nav.home" %}</a> ›
+      <a href="{{ course.get_absolute_url }}">{% by_lang course.title_ru course.title_sah %}</a> ›
+    </nav>
+    <div class="course-lk__top">
+      <div>
+        <span class="course-kicker">{% t "courses.lk_title" %} • {{ enrollment.public_number }}</span>
+        <h1 class="page-title">{% by_lang course.title_ru course.title_sah %}</h1>
+      </div>
+      <div class="course-lk__progress">
+        <span class="course-lk__progress-label">{% t "courses.progress_label" %}: {{ completed_count }} / {{ total_lessons }} ({{ progress_pct }}%)</span>
+        <progress class="course-progress-bar" value="{{ completed_count }}" max="{{ total_lessons }}"></progress>
+      </div>
+    </div>
+  </header>
+
+  <div class="course-lk__grid">
+    <div class="course-lk__stage">
+      <div class="course-player-card">
+        <div class="course-player-card__head">
+          <span class="course-kicker">{% t "courses.lesson_word" %} {{ active_lesson.order }} / {{ total_lessons }}</span>
+          {% if active_lesson.duration_label %}<span class="course-syllabus__dur">{{ active_lesson.duration_label }}</span>{% endif %}
+        </div>
+        <h2 class="course-player-card__title">{% by_lang active_lesson.title_ru active_lesson.title_sah %}</h2>
+
+        {% if video_url %}
+        <div class="course-video-wrap">
+          <video class="course-video" controls controlsList="nodownload" preload="metadata" playsinline>
+            <source src="{{ video_url }}" type="video/mp4">
+          </video>
+        </div>
+        {% else %}
+        <div class="contest-alert">{% t "courses.video_pending" %}</div>
+        {% endif %}
+
+        <div class="course-lesson-notes">
+          <h3>{% t "courses.notes_title" %}</h3>
+          <p>{% by_lang active_lesson.summary_ru active_lesson.summary_sah %}</p>
+          {% with points=active_lesson.key_points_list %}
+          {% if points %}
+          <ul class="course-key-points">
+            {% for pt in points %}
+            <li>{{ pt }}</li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+          {% endwith %}
+        </div>
+
+        <div class="course-lesson-actions">
+          <form method="post" action="{% url 'courses:toggle_complete' active_lesson.pk %}">
+            {% csrf_token %}
+            {% if next_lesson %}<input type="hidden" name="next_lesson" value="{{ next_lesson.pk }}">{% endif %}
+            <button type="submit" class="button">
+              {% if active_lesson.pk in completed_ids %}
+                ✓ {% t "courses.lesson_completed_btn" %}
+              {% else %}
+                {% t "courses.mark_completed_btn" %}
+              {% endif %}
+            </button>
+          </form>
+          <div class="course-lesson-nav">
+            {% if prev_lesson %}
+            <a class="course-nav-btn" href="?urok={{ prev_lesson.pk }}">← {% t "courses.prev_lesson" %}</a>
+            {% endif %}
+            {% if next_lesson %}
+            <a class="course-nav-btn" href="?urok={{ next_lesson.pk }}">{% t "courses.next_lesson" %} →</a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <section id="sertifikat" class="course-assignment-card">
+        <span class="course-kicker">{% t "courses.final_step_kicker" %}</span>
+        <h2>{% by_lang course.assignment_title_ru course.assignment_title_sah %}</h2>
+        <div class="course-assignment-card__body">
+          {{ course.assignment_body_ru|linebreaks }}
+        </div>
+        {% if ui_lang == "sah" and course.assignment_body_sah %}
+        <div class="course-assignment-card__body course-assignment-card__body--sah">
+          {{ course.assignment_body_sah|linebreaks }}
+        </div>
+        {% endif %}
+
+        {% if certificate %}
+        <div class="course-cert-ready">
+          <p><strong>{% t "courses.cert_issued_title" %}:</strong> № {{ certificate.registration_number }}</p>
+          <div class="course-cert-ready__actions">
+            <a class="button" href="{% url 'courses:download_certificate' %}">{% t "courses.download_cert" %} (JPG)</a>
+            <a class="course-secondary-link" href="{{ certificate.get_verify_url }}">{% t "courses.verify_cert_link" %} →</a>
+          </div>
+        </div>
+        {% else %}
+        <form method="post" action="{% url 'courses:complete_assignment' %}">
+          {% csrf_token %}
+          <button type="submit" class="button">{% t "courses.complete_assignment_btn" %} →</button>
+        </form>
+        {% endif %}
+      </section>
+    </div>
+
+    <aside class="course-lk__sidebar" aria-label="{% t 'courses.syllabus_title' %}">
+      <h2 class="course-lk__sidebar-title">{% t "courses.syllabus_title" %}</h2>
+      <ol class="course-nav-list">
+        {% for les in lessons %}
+        <li class="course-nav-list__item{% if les.pk == active_lesson.pk %} is-active{% endif %}{% if les.pk in completed_ids %} is-done{% endif %}">
+          <a href="?urok={{ les.pk }}">
+            <span class="course-nav-list__num">{% if les.pk in completed_ids %}✓{% else %}{{ les.order }}{% endif %}</span>
+            <span class="course-nav-list__text">{% by_lang les.title_ru les.title_sah %}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ol>
+    </aside>
+  </div>
+</section>
+{% endblock %}

@@ -14,6 +14,7 @@ urlpatterns = [
     path("", include("column.urls")),
     path("", include("contests.urls")),
     path("", include("publications.urls")),
+    path("", include("courses.urls")),
     path("", include("articles.urls")),
 ]
 

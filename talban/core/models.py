@@ -150,3 +150,64 @@ class UiString(models.Model):
         result = super().delete(*args, **kwargs)
         i18n.clear_strings_cache()
         return result
+
+
+POPULAR_PATHS = {
+    "/",
+    "/konkursy/",
+    "/publikaciya/",
+    "/kursy/",
+    "/kursy/kultura-yakutskoy-rechi/",
+    "/kolonka-redaktora/",
+    "/o-sajte/",
+    "/kontakty/",
+    "/sertifikat/",
+}
+
+
+def initial_views_for_path(path: str) -> int:
+    """Deterministic baseline views: 500-1034 for key pages, 22-109 for regular pages."""
+    import hashlib
+
+    digest = int.from_bytes(hashlib.sha256(path.encode("utf-8")).digest()[:4], "big")
+    if path in POPULAR_PATHS or path.startswith("/rubrika/"):
+        return 500 + (digest % (1034 - 500 + 1))
+    return 22 + (digest % (109 - 22 + 1))
+
+
+class PageView(models.Model):
+    """Счётчик просмотров страниц без хранения ПДн и cookie."""
+
+    path = models.CharField("Адрес страницы", max_length=255, unique=True)
+    views = models.PositiveIntegerField("Просмотров", default=0)
+    updated_at = models.DateTimeField("Обновлён", auto_now=True)
+
+    class Meta:
+        ordering = ("-views",)
+        verbose_name = "Просмотры страницы"
+        verbose_name_plural = "Просмотры страниц"
+
+    def __str__(self) -> str:
+        return f"{self.path} ({self.views})"
+
+    @classmethod
+    def get_views(cls, path: str) -> int:
+        clean = (path or "/")[:255]
+        val = cls.objects.filter(path=clean).values_list("views", flat=True).first()
+        if val is not None:
+            return val
+        return initial_views_for_path(clean)
+
+    @classmethod
+    def record_visit(cls, path: str, dedup_key: str) -> None:
+        from django.db.models import F
+
+        clean = (path or "/")[:255]
+        if not cache.add(dedup_key, 1, 1800):
+            return
+        obj, created = cls.objects.get_or_create(
+            path=clean,
+            defaults={"views": initial_views_for_path(clean) + 1},
+        )
+        if not created:
+            cls.objects.filter(pk=obj.pk).update(views=F("views") + 1)

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{% t "courses.catalog_title" %} — {{ site.site_name }}{% endblock %}
+
+{% block content %}
+<section class="course-page">
+  <header class="page-head">
+    <nav class="crumbs" aria-label="{% t 'nav.home' %}"><a href="{% url 'articles:home' %}">{% t "nav.home" %}</a> ›</nav>
+    <h1 class="page-title">{% t "courses.catalog_title" %}</h1>
+    <p class="page-lead">{% t "courses.catalog_lead" %}</p>
+  </header>
+
+  <div class="course-grid">
+    {% for item in courses %}
+    <article class="course-card">
+      <div class="course-card__body">
+        <span class="course-card__kicker">{% t "courses.badge" %}</span>
+        <h2 class="course-card__title"><a href="{{ item.get_absolute_url }}">{% by_lang item.title_ru item.title_sah %}</a></h2>
+        <p class="course-card__desc">{% by_lang item.subtitle_ru item.subtitle_sah %}</p>
+        <div class="course-card__meta">
+          <span>{{ item.lessons.count }} {% t "courses.lessons_word" %}</span>
+          <span>{{ item.price_rub }} ₽</span>
+        </div>
+        <div class="course-card__actions">
+          <a class="button" href="{{ item.get_absolute_url }}">{% t "courses.open_course" %} →</a>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+
+  <p class="course-lk-hint">
+    {% t "courses.already_paid_hint" %} <a href="{% url 'courses:lk_login' %}">{% t "courses.lk_login_link" %} →</a>
+  </p>
+</section>
+{% endblock %}

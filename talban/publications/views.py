@@ -421,24 +421,64 @@ def publish_draft(request: HttpRequest) -> HttpResponse:
 
 
 @require_safe
+def cert_lookup(request: HttpRequest) -> HttpResponse:
+    code = (request.GET.get("code") or "").strip()
+    not_found = False
+    if code:
+        from courses.models import CourseCertificate
+
+        if (
+            PublicationCertificate.objects.filter(registration_number__iexact=code).exists()
+            or CourseCertificate.objects.filter(registration_number__iexact=code).exists()
+        ):
+            return HttpResponseRedirect(reverse("publications:verify_certificate", kwargs={"reg_number": code}))
+        not_found = True
+    return render(request, "publications/cert_lookup.html", {"code": code, "not_found": not_found})
+
+
+@require_safe
 def verify_certificate(request: HttpRequest, reg_number: str) -> HttpResponse:
-    """Public verification page for attestation commissions and portfolio checks."""
+    """Unified editorial verification page for publication and course certificates."""
+    from courses.models import CourseCertificate
+
+    code = reg_number.strip()
     cert = (
         PublicationCertificate.objects.select_related("submission", "submission__rubric", "article")
-        .filter(registration_number__iexact=reg_number.strip())
+        .filter(registration_number__iexact=code)
         .first()
     )
-    if cert is None or (not cert.article.is_published and not request.user.is_staff):
-        raise Http404("Сертификат с таким регистрационным номером не найден.")
-    return render(
-        request,
-        "publications/verify_certificate.html",
-        {
-            "certificate": cert,
-            "submission": cert.submission,
-            "article": cert.article,
-        },
+    if cert is not None:
+        if not cert.article.is_published and not request.user.is_staff:
+            raise Http404("Сертификат с таким регистрационным номером не найден.")
+        return render(
+            request,
+            "publications/verify_certificate.html",
+            {
+                "cert_kind": "publication",
+                "certificate": cert,
+                "submission": cert.submission,
+                "article": cert.article,
+            },
+        )
+
+    course_cert = (
+        CourseCertificate.objects.select_related("enrollment", "enrollment__course")
+        .filter(registration_number__iexact=code)
+        .first()
     )
+    if course_cert is not None:
+        return render(
+            request,
+            "publications/verify_certificate.html",
+            {
+                "cert_kind": "course",
+                "certificate": course_cert,
+                "enrollment": course_cert.enrollment,
+                "course": course_cert.enrollment.course,
+            },
+        )
+
+    raise Http404("Сертификат с таким регистрационным номером не найден.")
 
 
 @never_cache

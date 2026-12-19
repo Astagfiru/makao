@@ -13,11 +13,15 @@ def site(request: HttpRequest) -> dict[str, object]:
     """Данные, которые нужны каждой странице: настройки, язык, рубрики для шапки, каналы для боковой колонки."""
     from articles.models import SAKHA_LETTERS, menu_rubrics  # импорт здесь, чтобы core не зависел от articles при загрузке
     from contests.models import Contest
+    from courses.models import Course
 
     lang = getattr(request, "ui_lang", i18n.DEFAULT_LANG)
     site_settings = SiteSettings.load()
     telegram_url = site_settings.telegram_url or settings.TELEGRAM_CHANNEL
+    from .models import PageView
+
     active_contest = Contest.objects.published().first()
+    featured_course = Course.objects.filter(is_published=True).order_by("-is_featured", "order", "pk").first()
     return {
         "site": site_settings,
         "site_tagline": site_settings.tagline(lang),
@@ -25,6 +29,8 @@ def site(request: HttpRequest) -> dict[str, object]:
         "ui_lang": lang,
         "menu_rubrics": menu_rubrics(),
         "active_contest": active_contest,
+        "featured_course": featured_course,
+        "page_views": PageView.get_views(request.path or "/"),
         "channels": load_channels(),
         "telegram_url": telegram_url,
         "telegram_handle": telegram_url.rstrip("/").rsplit("/", 1)[-1],

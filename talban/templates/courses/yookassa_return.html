@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{% t "courses.return_title" %} — {{ site.site_name }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+
+{% block content %}
+<section class="course-page">
+  <header class="page-head">
+    <h1 class="page-title">{% t "courses.return_title" %}</h1>
+  </header>
+  <div class="course-enroll-box">
+    <p>{% t "courses.return_wait" %} <strong>{{ enrollment.public_number }}</strong>.</p>
+    <p>{% t "courses.return_email_note" %}</p>
+    <div class="pub-actions">
+      <a class="button" href="{% url 'courses:yookassa_return' %}?order={{ enrollment.public_number }}">{% t "courses.return_refresh" %}</a>
+      <a class="course-secondary-link" href="{% url 'courses:lk_login' %}">{% t "courses.lk_login_link" %}</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

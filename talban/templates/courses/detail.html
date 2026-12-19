@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}{% by_lang course.title_ru course.title_sah %} — {{ site.site_name }}{% endblock %}
+{% block description %}{% by_lang course.subtitle_ru course.subtitle_sah %}{% endblock %}
+
+{% block content %}
+<section class="course-page">
+  <header class="page-head">
+    <nav class="crumbs" aria-label="{% t 'nav.home' %}">
+      <a href="{% url 'articles:home' %}">{% t "nav.home" %}</a> ›
+      <a href="{% url 'courses:catalog' %}">{% t "nav.courses" %}</a> ›
+    </nav>
+    <span class="course-kicker">{% t "courses.badge" %}</span>
+    <h1 class="page-title">{% by_lang course.title_ru course.title_sah %}</h1>
+    <p class="page-lead">{% by_lang course.subtitle_ru course.subtitle_sah %}</p>
+  </header>
+
+  <div class="course-hero-box">
+    <div class="course-hero-box__main">
+      <p class="course-desc">{% by_lang course.description_ru course.description_sah %}</p>
+      <dl class="course-facts">
+        <div>
+          <dt>{% t "courses.author_label" %}</dt>
+          <dd><strong>{% by_lang course.author_name_ru course.author_name_sah %}</strong></dd>
+        </div>
+        <div>
+          <dt>{% t "courses.format_label" %}</dt>
+          <dd>{{ lessons|length }} {% t "courses.lessons_word" %} • {% t "courses.format_value" %}</dd>
+        </div>
+        <div>
+          <dt>{% t "courses.cert_label" %}</dt>
+          <dd>{% t "courses.cert_value" %}</dd>
+        </div>
+        <div>
+          <dt>{% t "courses.price_label" %}</dt>
+          <dd class="course-price">{{ course.price_rub }} ₽</dd>
+        </div>
+      </dl>
+    </div>
+    <div class="course-hero-box__aside">
+      {% if has_access %}
+      <a class="button" href="{% url 'courses:lk' %}">{% t "courses.go_to_lk" %} →</a>
+      {% else %}
+      <a class="button" href="#zapis">{% t "courses.enroll_cta" %} — {{ course.price_rub }} ₽</a>
+      {% endif %}
+      <a class="course-secondary-link" href="{% url 'courses:lk_login' %}">{% t "courses.already_paid_btn" %}</a>
+    </div>
+  </div>
+
+  <section class="course-section">
+    <h2 class="course-section__title">{% t "courses.syllabus_title" %}</h2>
+    <ol class="course-syllabus">
+      {% for les in lessons %}
+      <li class="course-syllabus__item">
+        <span class="course-syllabus__num">{{ les.order|stringformat:"02d" }}</span>
+        <div class="course-syllabus__body">
+          <div class="course-syllabus__head">
+            <h3 class="course-syllabus__name">{% by_lang les.title_ru les.title_sah %}</h3>
+            {% if les.duration_label %}<span class="course-syllabus__dur">{{ les.duration_label }}</span>{% endif %}
+          </div>
+          {% if les.summary_ru or les.summary_sah %}
+          <p class="course-syllabus__summary">{% by_lang les.summary_ru les.summary_sah %}</p>
+          {% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+
+  {% if course.assignment_title_ru or course.assignment_title_sah %}
+  <section class="course-section course-assignment-preview">
+    <span class="course-kicker">{% t "courses.final_step_kicker" %}</span>
+    <h2 class="course-section__title">{% by_lang course.assignment_title_ru course.assignment_title_sah %}</h2>
+    <p>{% t "courses.assignment_preview_note" %}</p>
+  </section>
+  {% endif %}
+
+  <section class="course-section course-author-box">
+    <h2 class="course-section__title">{% t "courses.author_label" %}</h2>
+    <p><strong>{% by_lang course.author_name_ru course.author_name_sah %}</strong></p>
+    <p>{% by_lang course.author_bio_ru course.author_bio_sah %}</p>
+  </section>
+
+  <section id="zapis" class="course-enroll-box">
+    <h2 class="course-section__title">{% t "courses.enroll_title" %}</h2>
+    <p class="course-enroll-box__lead">{% t "courses.enroll_lead" %}</p>
+
+    {% if payment_error %}
+    <div class="contest-alert contest-alert--error">{{ payment_error }}</div>
+    {% endif %}
+
+    <form method="post" action="#zapis" class="contest-form">
+      {% csrf_token %}
+      {% for field in form %}
+        {% if field.field.widget.input_type == "checkbox" %}
+        <div class="contest-check">
+          <label>
+            {{ field }}
+            <span>
+              {% if field.name == "consent_offer" %}
+                {% t "courses.consent_offer_prefix" %} <a href="{% url 'courses:offer' %}" target="_blank" rel="noopener">{% t "courses.offer_link_text" %}</a>
+              {% elif field.name == "consent_pdn" %}
+                {% t "courses.consent_pdn_prefix" %} <a href="{% url 'contests:document' 'politika-pdn' %}" target="_blank" rel="noopener">{% t "courses.pdn_link_text" %}</a>
+              {% else %}
+                {{ field.label }}
+              {% endif %}
+            </span>
+          </label>
+          {% if field.errors %}<div class="field-error">{{ field.errors|join:", " }}</div>{% endif %}
+        </div>
+        {% else %}
+        <div class="contest-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<div class="field-error">{{ field.errors|join:", " }}</div>{% endif %}
+        </div>
+        {% endif %}
+      {% endfor %}
+      <div class="course-enroll-box__submit">
+        <button type="submit" class="button">{% t "courses.pay_button" %} — {{ course.price_rub }} ₽ →</button>
+        <p class="course-enroll-box__note">{% t "courses.pay_note" %}</p>
+      </div>
+    </form>
+  </section>
+</section>
+{% endblock %}

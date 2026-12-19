@@ -1,49 +1,98 @@
 {% extends "base.html" %}
-{% load ui %}
-{% block title %}Проверка сертификата {{ certificate.registration_number }} — {{ site.site_name }}{% endblock %}
-{% block description %}Официальная проверка подлинности сертификата о публикации {{ certificate.registration_number }} на портале «{{ site.site_name }}».{% endblock %}
+{% load static ui %}
+{% block title %}{% t "cert.lookup_title" %} {{ certificate.registration_number }} — {{ site.site_name }}{% endblock %}
+{% block description %}Реестр подтверждения подлинности сертификата {{ certificate.registration_number }} на портале «{{ site.site_name }}».{% endblock %}
 
 {% block content %}
-<section class="pub-page">
+<section class="cert-registry-page">
   <header class="page-head">
-    <nav class="crumbs" aria-label="{% t 'nav.home' %}"><a href="{% url 'articles:home' %}">{% t "nav.home" %}</a> ›</nav>
-    <h1 class="page-title">Проверка подлинности сертификата</h1>
+    <nav class="crumbs" aria-label="{% t 'nav.home' %}">
+      <a href="{% url 'articles:home' %}">{% t "nav.home" %}</a> ›
+      <a href="{% url 'publications:cert_lookup' %}">{% t "cert.lookup_title" %}</a> ›
+    </nav>
+    <h1 class="page-title">{% t "cert.lookup_title" %}</h1>
   </header>
 
-  <div class="pub-card pub-card--success">
-    <span class="pub-badge pub-badge--published">Сертификат действителен</span>
-    <h2>Регистрационный № {{ certificate.registration_number }}</h2>
-    <dl class="contest-facts">
-      <div>
-        <dt>Автор</dt>
-        <dd><strong>{{ submission.author_full_name }}</strong></dd>
+  <article class="cert-sheet">
+    <div class="cert-sheet__inner">
+      <div class="cert-sheet__head">
+        <img class="cert-sheet__ornament" src="{% static 'img/ornament.svg' %}" width="60" height="30" alt="" aria-hidden="true">
+        <p class="cert-sheet__kicker">РЕЕСТР ПОДЛИННОСТИ • {{ site.site_name|upper }}</p>
+        <h2 class="cert-sheet__num">Сертификат № {{ certificate.registration_number }}</h2>
+        <p class="cert-sheet__status">Запись подтверждена в официальном реестре портала</p>
       </div>
-      {% if submission.author_position or submission.author_institution %}
-      <div>
-        <dt>Должность и учреждение</dt>
-        <dd>{% if submission.author_position %}{{ submission.author_position }}{% endif %}{% if submission.author_position and submission.author_institution %}, {% endif %}{% if submission.author_institution %}{{ submission.author_institution }}{% endif %}</dd>
+
+      <dl class="cert-sheet__rows">
+        {% if cert_kind == "course" %}
+        <div class="cert-sheet__row">
+          <dt>Вид документа</dt>
+          <dd>Сертификат об успешном прохождении авторского онлайн-курса</dd>
+        </div>
+        <div class="cert-sheet__row">
+          <dt>Слушатель</dt>
+          <dd><strong>{{ enrollment.student_full_name }}</strong></dd>
+        </div>
+        {% if enrollment.student_position or enrollment.student_institution %}
+        <div class="cert-sheet__row">
+          <dt>Сведения</dt>
+          <dd>{% if enrollment.student_position %}{{ enrollment.student_position }}{% endif %}{% if enrollment.student_position and enrollment.student_institution %}, {% endif %}{% if enrollment.student_institution %}{{ enrollment.student_institution }}{% endif %}</dd>
+        </div>
+        {% endif %}
+        <div class="cert-sheet__row">
+          <dt>Программа курса</dt>
+          <dd>«{{ course.certificate_title_ru|default:course.title_ru }}»</dd>
+        </div>
+        <div class="cert-sheet__row">
+          <dt>Автор курса</dt>
+          <dd>{{ course.author_name_ru }}</dd>
+        </div>
+        <div class="cert-sheet__row">
+          <dt>Дата выдачи</dt>
+          <dd>{% ui_date certificate.issued_at %}</dd>
+        </div>
+        {% else %}
+        <div class="cert-sheet__row">
+          <dt>Вид документа</dt>
+          <dd>Сертификат об авторской публикации</dd>
+        </div>
+        <div class="cert-sheet__row">
+          <dt>Автор материала</dt>
+          <dd><strong>{{ submission.author_full_name }}</strong></dd>
+        </div>
+        {% if submission.author_position or submission.author_institution %}
+        <div class="cert-sheet__row">
+          <dt>Должность и учреждение</dt>
+          <dd>{% if submission.author_position %}{{ submission.author_position }}{% endif %}{% if submission.author_position and submission.author_institution %}, {% endif %}{% if submission.author_institution %}{{ submission.author_institution }}{% endif %}</dd>
+        </div>
+        {% endif %}
+        <div class="cert-sheet__row">
+          <dt>Название материала</dt>
+          <dd>«{{ article.title }}»</dd>
+        </div>
+        <div class="cert-sheet__row">
+          <dt>Раздел (рубрика)</dt>
+          <dd>{{ submission.rubric.name }}</dd>
+        </div>
+        <div class="cert-sheet__row">
+          <dt>Дата публикации</dt>
+          <dd>{% ui_date certificate.issued_at %}</dd>
+        </div>
+        {% endif %}
+        <div class="cert-sheet__row">
+          <dt>Издатель</dt>
+          <dd>{{ operator.name }}{% if operator.inn %}, ИНН {{ operator.inn }}{% endif %}{% if operator.ogrnip %}, ОГРНИП {{ operator.ogrnip }}{% endif %}</dd>
+        </div>
+      </dl>
+
+      <div class="cert-sheet__foot">
+        {% if cert_kind == "course" %}
+        <a class="button" href="{{ course.get_absolute_url }}">{% t "courses.open_course" %} →</a>
+        {% else %}
+        <a class="button" href="{{ article.get_absolute_url }}">Открыть публикацию →</a>
+        {% endif %}
+        <a class="course-secondary-link" href="{% url 'publications:cert_lookup' %}">Проверить другой номер</a>
       </div>
-      {% endif %}
-      <div>
-        <dt>Название материала</dt>
-        <dd>«{{ article.title }}»</dd>
-      </div>
-      <div>
-        <dt>Раздел (рубрика)</dt>
-        <dd>{{ submission.rubric.name }}</dd>
-      </div>
-      <div>
-        <dt>Дата публикации</dt>
-        <dd>{% ui_date certificate.issued_at %}</dd>
-      </div>
-      <div>
-        <dt>Издатель</dt>
-        <dd>{{ operator.name }}{% if operator.inn %}, ИНН {{ operator.inn }}{% endif %}{% if operator.ogrnip %}, ОГРНИП {{ operator.ogrnip }}{% endif %}</dd>
-      </div>
-    </dl>
-    <div class="pub-actions">
-      <a class="button" href="{{ article.get_absolute_url }}">Читать опубликованную статью →</a>
     </div>
-  </div>
+  </article>
 </section>
 {% endblock %}

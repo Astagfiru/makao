@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{% t "courses.token_invalid_title" %} — {{ site.site_name }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+
+{% block content %}
+<section class="course-page">
+  <header class="page-head">
+    <h1 class="page-title">{% t "courses.token_invalid_title" %}</h1>
+  </header>
+  <div class="course-enroll-box">
+    <p>{% t "courses.token_invalid_body" %}</p>
+    <a class="button" href="{% url 'courses:lk_login' %}">{% t "courses.lk_login_btn" %} →</a>
+  </div>
+</section>
+{% endblock %}
