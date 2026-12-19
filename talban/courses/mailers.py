@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import uuid
 
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
@@ -38,7 +39,13 @@ def send_course_access_email(enrollment, raw_token: str) -> bool:
     subject = f"Доступ к курсу «{enrollment.course.title_ru}» ({enrollment.public_number}) — Талбан"
     text = render_to_string("courses/emails/access.txt", context)
     html = render_to_string("courses/emails/access.html", context)
-    message = EmailMultiAlternatives(subject, text, settings.DEFAULT_FROM_EMAIL, [enrollment.student_email])
+    message = EmailMultiAlternatives(
+        subject,
+        text,
+        settings.DEFAULT_FROM_EMAIL,
+        [enrollment.student_email],
+        headers={"X-Entity-Ref-ID": uuid.uuid4().hex},
+    )
     message.attach_alternative(html, "text/html")
     try:
         return bool(message.send(fail_silently=False))
@@ -57,7 +64,13 @@ def send_course_recovery_email(to_email: str, items: list[tuple[str, str]]) -> b
     subject = "Вход в личный кабинет курсов — Талбан"
     text = render_to_string("courses/emails/recovery.txt", context)
     html = render_to_string("courses/emails/recovery.html", context)
-    message = EmailMultiAlternatives(subject, text, settings.DEFAULT_FROM_EMAIL, [to_email])
+    message = EmailMultiAlternatives(
+        subject,
+        text,
+        settings.DEFAULT_FROM_EMAIL,
+        [to_email],
+        headers={"X-Entity-Ref-ID": uuid.uuid4().hex},
+    )
     message.attach_alternative(html, "text/html")
     try:
         return bool(message.send(fail_silently=False))
@@ -80,7 +93,13 @@ def send_course_certificate_email(certificate) -> bool:
     subject = f"Сертификат об окончании курса {certificate.registration_number} — Талбан"
     text = render_to_string("courses/emails/certificate.txt", context)
     html = render_to_string("courses/emails/certificate.html", context)
-    message = EmailMultiAlternatives(subject, text, settings.DEFAULT_FROM_EMAIL, [enrollment.student_email])
+    message = EmailMultiAlternatives(
+        subject,
+        text,
+        settings.DEFAULT_FROM_EMAIL,
+        [enrollment.student_email],
+        headers={"X-Entity-Ref-ID": uuid.uuid4().hex},
+    )
     message.attach_alternative(html, "text/html")
     if certificate.certificate_file:
         try:
@@ -106,7 +125,13 @@ def send_enrollment_receipt_email(enrollment) -> bool:
     subject = f"Электронный чек по заказу {enrollment.public_number} — Талбан"
     text = render_to_string("courses/emails/receipt.txt", context)
     html = render_to_string("courses/emails/receipt.html", context)
-    message = EmailMultiAlternatives(subject, text, settings.DEFAULT_FROM_EMAIL, [enrollment.student_email])
+    message = EmailMultiAlternatives(
+        subject,
+        text,
+        settings.DEFAULT_FROM_EMAIL,
+        [enrollment.student_email],
+        headers={"X-Entity-Ref-ID": uuid.uuid4().hex},
+    )
     message.attach_alternative(html, "text/html")
     try:
         return bool(message.send(fail_silently=False))
