@@ -12,9 +12,10 @@ from django.utils import timezone
 
 from articles.models import Article, Rubric
 
-from .storage import certificate_upload_path, private_submission_storage, submission_upload_path
+from .storage import certificate_upload_path, private_submission_storage, submission_cover_path, submission_upload_path
 
 SUBMISSION_EXTENSIONS = ("docx", "pdf")
+COVER_EXTENSIONS = ("jpg", "jpeg", "png", "webp")
 
 
 def default_token_expiry():
@@ -132,6 +133,14 @@ class ArticleSubmission(models.Model):
         validators=[FileExtensionValidator(SUBMISSION_EXTENSIONS)],
     )
     source_filename = models.CharField("Имя загруженного файла", max_length=255, blank=True)
+    cover_image = models.FileField(
+        "Обложка статьи",
+        upload_to=submission_cover_path,
+        storage=private_submission_storage,
+        blank=True,
+        max_length=255,
+        validators=[FileExtensionValidator(COVER_EXTENSIONS)],
+    )
     processing_attempts = models.PositiveSmallIntegerField("Попыток обработки", default=0)
     processing_retry_at = models.DateTimeField("Следующая попытка", null=True, blank=True, db_index=True)
     processing_started_at = models.DateTimeField("Начало обработки", null=True, blank=True)

@@ -79,6 +79,14 @@
 
       <form method="post" action="{% url 'publications:upload' %}" enctype="multipart/form-data" class="pub-form">
         {% csrf_token %}
+        <div class="pub-dropzone pub-dropzone--cover">
+          <label for="{{ upload_form.cover_image.id_for_label }}">{{ upload_form.cover_image.label }}{% if upload_form.cover_image.field.required %} *{% endif %}</label>
+          {{ upload_form.cover_image }}
+          <span class="pub-file-meta" data-pub-cover-meta hidden></span>
+          <span class="pub-cover-warn" data-pub-cover-warn hidden></span>
+          <small class="pub-field__help">{{ upload_form.cover_image.help_text }}</small>
+        </div>
+
         <div class="pub-dropzone">
           <label for="{{ upload_form.source_file.id_for_label }}">{{ upload_form.source_file.label }}</label>
           {{ upload_form.source_file }}

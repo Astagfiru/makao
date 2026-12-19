@@ -93,16 +93,21 @@ def publish_submission(submission_id: int, *, force_by_staff: bool = False) -> A
             is_published=True,
             is_paid_priority=True,
         )
-        # Use first extracted image as article cover if it exists in MEDIA_ROOT
-        images = submission.extracted_images or []
-        if images and isinstance(images[0], dict):
-            rel_path = str(images[0].get("path") or "").lstrip("/")
-            if rel_path:
-                full_path = Path(settings.MEDIA_ROOT) / rel_path
-                if full_path.is_file():
-                    with full_path.open("rb") as img_fp:
-                        article.cover.save(full_path.name, ContentFile(img_fp.read()), save=False)
-                    article.cover_alt = title[:200]
+        # Prefer explicitly uploaded cover_image; fallback to first extracted DOCX image
+        if submission.cover_image:
+            with submission.cover_image.open("rb") as img_fp:
+                article.cover.save(Path(submission.cover_image.name).name, ContentFile(img_fp.read()), save=False)
+            article.cover_alt = title[:200]
+        else:
+            images = submission.extracted_images or []
+            if images and isinstance(images[0], dict):
+                rel_path = str(images[0].get("path") or "").lstrip("/")
+                if rel_path:
+                    full_path = Path(settings.MEDIA_ROOT) / rel_path
+                    if full_path.is_file():
+                        with full_path.open("rb") as img_fp:
+                            article.cover.save(full_path.name, ContentFile(img_fp.read()), save=False)
+                        article.cover_alt = title[:200]
 
         article.save()
         article.rubrics.add(submission.rubric)

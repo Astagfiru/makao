@@ -95,6 +95,14 @@ class StartPublicationForm(forms.Form):
 
 
 class UploadDocumentForm(forms.Form):
+    cover_image = forms.ImageField(
+        label="Обложка статьи (горизонтальное фото)",
+        required=True,
+        widget=forms.ClearableFileInput(
+            attrs={"accept": ".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp", "data-pub-cover-input": "1"}
+        ),
+        help_text="Обязательное фото для карточки статьи на главной странице (JPG, PNG или WebP, до 15 МБ). Лучше всего подходит горизонтальное фото (например, 16:10 или 4:3, от 600×360 px).",
+    )
     source_file = forms.FileField(
         label="Файл статьи (.docx или .pdf)",
         required=False,
@@ -112,6 +120,30 @@ class UploadDocumentForm(forms.Form):
         required=False,
         widget=forms.Textarea(attrs={"rows": 10, "placeholder": "Вставьте или напишите текст статьи (от 300 знаков)..."}),
     )
+
+    def __init__(self, *args, has_existing_cover: bool = False, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        if has_existing_cover:
+            self.fields["cover_image"].required = False
+            self.fields["cover_image"].help_text = "Обложка уже загружена. Выберите новое фото, только если хотите заменить её."
+
+    def clean_cover_image(self):
+        uploaded = self.cleaned_data.get("cover_image")
+        if not uploaded:
+            return None
+        ext = Path(uploaded.name).suffix.lower()
+        if ext not in {".jpg", ".jpeg", ".png", ".webp"}:
+            raise forms.ValidationError("Для обложки подходят только изображения JPG, PNG или WebP.")
+        if uploaded.size > settings.MAX_IMAGE_UPLOAD:
+            limit_mb = settings.MAX_IMAGE_UPLOAD // (1024 * 1024)
+            raise forms.ValidationError(f"Обложка больше {limit_mb} МБ. Выберите фото меньшего размера.")
+        width = getattr(uploaded.image, "width", 0)
+        height = getattr(uploaded.image, "height", 0)
+        if width < 300 or height < 200:
+            raise forms.ValidationError("Изображение слишком маленькое (нужно не менее 300×200 пикселей).")
+        if width * height > 25_000_000:
+            raise forms.ValidationError("Изображение слишком большое по разрешению (максимум 25 мегапикселей).")
+        return uploaded
 
     def clean_source_file(self):
         uploaded = self.cleaned_data.get("source_file")

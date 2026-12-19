@@ -14,6 +14,7 @@ from .extractors import ExtractionError, extract_document
 from .mailers import send_draft_ready_email
 from .models import ArticleSubmission
 from .moderation import run_algorithmic_moderation
+from .publisher import publish_submission
 
 logger = logging.getLogger(__name__)
 MAX_ATTEMPTS = 4
@@ -228,7 +229,11 @@ def process_one_submission(submission_id: int | None = None) -> bool:
         )
 
     if saved.status == ArticleSubmission.STATUS_NEEDS_EDIT:
-        _notify_author_ready(saved)
+        try:
+            publish_submission(saved.pk)
+        except Exception:
+            logger.exception("Auto-publish failed for %s; falling back to author review", saved.public_number)
+            _notify_author_ready(saved)
     elif saved.status == ArticleSubmission.STATUS_MANUAL_REVIEW:
         _notify_admin_manual_review(saved)
     return True

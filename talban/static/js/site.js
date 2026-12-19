@@ -483,6 +483,40 @@
     input.addEventListener("blur", function () { if (input.value === "+7 (" || input.value === "+7") { input.value = ""; } });
   });
 
+  var pubCoverInput = document.querySelector("[data-pub-cover-input]");
+  var pubCoverMeta = document.querySelector("[data-pub-cover-meta]");
+  var pubCoverWarn = document.querySelector("[data-pub-cover-warn]");
+  if (pubCoverInput && pubCoverMeta) {
+    pubCoverInput.addEventListener("change", function () {
+      var file = pubCoverInput.files && pubCoverInput.files[0];
+      if (!file) {
+        pubCoverMeta.hidden = true;
+        pubCoverMeta.textContent = "";
+        if (pubCoverWarn) { pubCoverWarn.hidden = true; pubCoverWarn.textContent = ""; }
+        return;
+      }
+      var mb = (file.size / (1024 * 1024)).toFixed(2);
+      pubCoverMeta.textContent = "Выбрана обложка: " + file.name + " (" + mb + " МБ)";
+      pubCoverMeta.hidden = false;
+      if (pubCoverWarn && window.URL && URL.createObjectURL) {
+        var objUrl = URL.createObjectURL(file);
+        var probe = new Image();
+        probe.onload = function () {
+          if (probe.naturalHeight > probe.naturalWidth) {
+            pubCoverWarn.textContent = "Совет: выбрано вертикальное фото (" + probe.naturalWidth + "×" + probe.naturalHeight + "). На карточке на главной оно обрежется по центру — лучше смотрятся горизонтальные фото.";
+            pubCoverWarn.hidden = false;
+          } else {
+            pubCoverWarn.hidden = true;
+            pubCoverWarn.textContent = "";
+          }
+          URL.revokeObjectURL(objUrl);
+        };
+        probe.onerror = function () { URL.revokeObjectURL(objUrl); };
+        probe.src = objUrl;
+      }
+    });
+  }
+
   var pubFileInput = document.querySelector("[data-pub-file-input]");
   var pubFileMeta = document.querySelector("[data-pub-file-meta]");
   if (pubFileInput && pubFileMeta) {

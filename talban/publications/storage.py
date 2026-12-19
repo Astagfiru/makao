@@ -32,6 +32,11 @@ def submission_upload_path(instance: object, filename: str) -> str:
     return f"submissions/{dt.date.today():%Y/%m}/{_safe_stem(filename)}{ext}"
 
 
+def submission_cover_path(instance: object, filename: str) -> str:
+    ext = Path(filename).suffix.lower()[:10] or ".jpg"
+    return f"submissions/covers/{dt.date.today():%Y/%m}/{_safe_stem(filename)}{ext}"
+
+
 def certificate_upload_path(instance: object, filename: str) -> str:
     reg = getattr(instance, "registration_number", "") or secrets.token_hex(6)
     safe_reg = translit_slug(reg, 40)

@@ -254,7 +254,10 @@ class PublicationFlowTests(TestCase):
 
             self.assertTrue(ok)
             sub.refresh_from_db()
-            self.assertEqual(sub.status, ArticleSubmission.STATUS_NEEDS_EDIT)
+            self.assertEqual(sub.status, ArticleSubmission.STATUS_PUBLISHED)
+            self.assertIsNotNone(sub.article)
+            self.assertTrue(sub.article.is_published)
+            self.assertTrue(sub.article.is_paid_priority)
             self.assertEqual(sub.ai_tokens_used, 320)
             self.assertNotIn("<script>", sub.draft_html)
             self.assertIn(".webp", sub.draft_html)

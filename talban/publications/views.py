@@ -224,7 +224,7 @@ def workspace(request: HttpRequest) -> HttpResponse:
     if submission is None:
         return _no_index(render(request, "publications/token_invalid.html", status=403))
 
-    upload_form = UploadDocumentForm()
+    upload_form = UploadDocumentForm(has_existing_cover=bool(submission.cover_image))
     edit_form = DraftEditForm(
         initial={
             "draft_title": submission.draft_title,
@@ -279,7 +279,7 @@ def upload_document(request: HttpRequest) -> HttpResponse:
     if submission.status in {ArticleSubmission.STATUS_PUBLISHED, ArticleSubmission.STATUS_REJECTED_FINAL}:
         return _no_index(HttpResponseRedirect(reverse("publications:workspace")))
 
-    form = UploadDocumentForm(request.POST, request.FILES)
+    form = UploadDocumentForm(request.POST, request.FILES, has_existing_cover=bool(submission.cover_image))
     if not form.is_valid():
         return _no_index(
             render(
@@ -299,8 +299,23 @@ def upload_document(request: HttpRequest) -> HttpResponse:
         )
 
     uploaded = form.cleaned_data.get("source_file")
+    cover_file = form.cleaned_data.get("cover_image")
     manual_title = (form.cleaned_data.get("manual_title") or "").strip()
     manual_text = (form.cleaned_data.get("manual_text") or "").strip()
+
+    update_fields = [
+        "source_file",
+        "source_filename",
+        "draft_title",
+        "draft_html",
+        "status",
+        "processing_retry_at",
+        "processing_error",
+        "moderation_summary",
+    ]
+    if cover_file:
+        submission.cover_image = cover_file
+        update_fields.append("cover_image")
 
     if uploaded:
         submission.source_file = uploaded
@@ -316,18 +331,7 @@ def upload_document(request: HttpRequest) -> HttpResponse:
     submission.processing_retry_at = timezone.now()
     submission.processing_error = ""
     submission.moderation_summary = ""
-    submission.save(
-        update_fields=[
-            "source_file",
-            "source_filename",
-            "draft_title",
-            "draft_html",
-            "status",
-            "processing_retry_at",
-            "processing_error",
-            "moderation_summary",
-        ]
-    )
+    submission.save(update_fields=update_fields)
     return _no_index(HttpResponseRedirect(reverse("publications:workspace")))
 
 

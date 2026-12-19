@@ -856,7 +856,10 @@ a { color: inherit; }
 .side-box__desc { margin: 0 0 10px; font: 400 .88rem/1.45 var(--font-ui); color: var(--ink); }
 .side-box__btn { display: inline-block; width: 100%; text-align: center; }
 
-.paid-priority { margin-bottom: 28px; padding: 18px 20px; border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: var(--radius); background: var(--paper); }
+.paid-priority { margin-bottom: 28px; padding: 18px 20px; border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: var(--radius); background: var(--paper); overflow: hidden; }
+.paid-priority .rubric-block__head { align-items: center; gap: 8px 16px; }
+.paid-priority .rubric-block__more { white-space: normal; }
+.pub-cover-warn { font: 500 .84rem/1.35 var(--font-ui); color: #9a5b00; }
 .pub-page { display: grid; gap: 20px; }
 .pub-lead { font: 400 1.05rem/1.55 var(--font-ui); color: var(--ink); }
 .pub-muted { color: var(--muted); font: 400 .92rem/1.45 var(--font-ui); }

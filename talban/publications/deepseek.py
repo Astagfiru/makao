@@ -1,4 +1,4 @@
-"""Economical single-call DeepSeek structuring and moderation client."""
+"""Economical single-call DeepSeek metadata + moderation client with lossless local HTML formatting."""
 from __future__ import annotations
 
 import html
@@ -33,24 +33,40 @@ class DeepSeekResult:
 SYSTEM_PROMPT = (
     "You are an editor and moderator for the family educational portal Talban (Russian and Sakha languages). "
     "Respond ONLY with valid JSON matching this exact schema:\n"
-    '{"title":"string","lead":"1-2 sentence summary","blocks":[{"t":"h2|h3|p|ul|ol|quote|img","c":"text or list of strings"}],'
-    '"mod":"ok|review|reject","reason":"short Russian explanation if review or reject"}\n'
+    '{"title":"concise article title in the original language","lead":"1-2 sentence summary (max 300 chars) in the original language",'
+    '"mod":"ok|review|reject","reason":"short Russian explanation if review or reject, else empty string"}\n'
     "Rules:\n"
-    "1. Preserve the author's original language (Russian or Sakha) and meaning; fix only obvious typos/formatting.\n"
-    "2. Keep every image placeholder like [[IMG_1]] as its own block {\"t\":\"img\",\"c\":\"[[IMG_1]]\"}.\n"
-    "3. Moderation: 'ok' for normal educational/cultural/literary articles; 'review' if borderline/ambiguous; "
-    "'reject' only for hate speech, extremism, adult/illegal content, spam, or gibberish.\n"
-    "4. Be concise in JSON."
+    "1. Preserve the author's original language (Russian or Sakha).\n"
+    "2. Moderation: 'ok' for normal educational, methodological, cultural, or literary articles; "
+    "'review' only if genuinely borderline; 'reject' only for hate speech, extremism, adult/illegal content, spam, or gibberish.\n"
+    "3. Output ONLY compact JSON, no markdown."
 )
+
+EXCERPT_HEAD = 4000
+EXCERPT_MID = 1500
+EXCERPT_TAIL = 1500
+EXCERPT_TOTAL = EXCERPT_HEAD + EXCERPT_MID + EXCERPT_TAIL
 
 
 def _normalize_text(raw_text: str) -> str:
     cleaned = re.sub(r"[ \t]+", " ", raw_text or "")
     cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
-    max_chars = getattr(settings, "DEEPSEEK_MAX_INPUT_CHARS", 24000)
-    if len(cleaned) > max_chars:
-        cleaned = cleaned[:max_chars]
     return cleaned
+
+
+def _build_moderation_excerpt(raw_text: str) -> str:
+    """Keep DeepSeek input compact (~7k chars max) regardless of full article length."""
+    text = re.sub(r"\[\[IMG_\d+\]\]", "", _normalize_text(raw_text)).strip()
+    if len(text) <= EXCERPT_TOTAL:
+        return text
+    mid_start = max(EXCERPT_HEAD, (len(text) - EXCERPT_MID) // 2)
+    return (
+        text[:EXCERPT_HEAD].rstrip()
+        + "\n...\n"
+        + text[mid_start : mid_start + EXCERPT_MID].strip()
+        + "\n...\n"
+        + text[-EXCERPT_TAIL:].lstrip()
+    )
 
 
 def _render_blocks_to_html(blocks: list[dict], placeholders: list[str], images: list[dict[str, str]]) -> str:
@@ -81,7 +97,6 @@ def _render_blocks_to_html(blocks: list[dict], placeholders: list[str], images: 
         text = str(content).strip()
         if not text:
             continue
-        # Handle placeholders accidentally left inside paragraph text
         for ph in placeholders:
             if ph in text:
                 seen_placeholders.add(ph)
@@ -126,16 +141,20 @@ def local_fallback_format(
     moderation_status: str = "ok",
     moderation_reason: str = "",
 ) -> DeepSeekResult:
-    """Deterministic local formatter used when DeepSeek is disabled or temporarily unavailable."""
+    """Lossless deterministic HTML formatter preserving every paragraph and extracted image."""
     normalized = _normalize_text(raw_text)
     paragraphs = [p.strip() for p in normalized.split("\n\n") if p.strip()]
     title = title_hint.strip() or (paragraphs[0][:200] if paragraphs else "Без названия")
     blocks: list[dict] = []
-    for para in paragraphs:
+    for idx, para in enumerate(paragraphs):
         if para in placeholders:
             blocks.append({"t": "img", "c": para})
+        elif idx == 0 and para.strip() == title.strip():
+            continue  # avoid repeating the exact article H1 as the first body paragraph
         else:
             blocks.append({"t": "p", "c": para})
+    if not blocks and paragraphs:
+        blocks = [{"t": "p", "c": p} for p in paragraphs]
     rendered = _render_blocks_to_html(blocks, placeholders, images)
     lead = next((p for p in paragraphs if p not in placeholders and p != title), "")[:350]
     return DeepSeekResult(
@@ -181,21 +200,21 @@ def structure_and_moderate(
     images: list[dict[str, str]] | None = None,
 ) -> DeepSeekResult:
     images = images or []
+    base = local_fallback_format(
+        raw_text=raw_text,
+        title_hint=title_hint,
+        placeholders=placeholders,
+        images=images,
+    )
     providers = _active_providers()
     if not settings.DEEPSEEK_ENABLED or not providers:
-        return local_fallback_format(
-            raw_text=raw_text,
-            title_hint=title_hint,
-            placeholders=placeholders,
-            images=images,
-        )
+        return base
 
-    normalized = _normalize_text(raw_text)
+    excerpt = _build_moderation_excerpt(raw_text)
     user_prompt = (
         f"Rubric: {rubric_name}\n"
         f"Title hint: {title_hint}\n"
-        f"Placeholders: {', '.join(placeholders) if placeholders else 'none'}\n"
-        f"Text:\n{normalized}"
+        f"Excerpt:\n{excerpt}"
     )
 
     last_transient = False
@@ -210,8 +229,9 @@ def structure_and_moderate(
                 {"role": "user", "content": user_prompt},
             ],
             "response_format": {"type": "json_object"},
+            "thinking": {"type": "disabled"},
             "temperature": 0.1,
-            "max_tokens": 4000,
+            "max_tokens": 500,
         }
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         request = Request(
@@ -226,7 +246,7 @@ def structure_and_moderate(
         )
         try:
             with urlopen(request, timeout=settings.DEEPSEEK_TIMEOUT) as response:
-                raw_resp = response.read(2 * 1024 * 1024)
+                raw_resp = response.read(512 * 1024)
         except HTTPError as exc:
             logger.warning("DeepSeek provider %s returned HTTP %s", provider.get("name"), exc.code)
             if exc.code in {429, 500, 502, 503, 504}:
@@ -267,24 +287,19 @@ def structure_and_moderate(
     if mod not in {"ok", "review", "reject"}:
         mod = "review"
     reason = str(parsed.get("reason", "")).strip()[:500]
-    title = str(parsed.get("title") or title_hint or "Без названия").strip()[:280]
-    lead = str(parsed.get("lead") or "").strip()[:380]
-    blocks = parsed.get("blocks")
-    if not isinstance(blocks, list) or not blocks:
-        return local_fallback_format(
-            raw_text=raw_text,
-            title_hint=title,
-            placeholders=placeholders,
-            images=images,
-            moderation_status=mod,
-            moderation_reason=reason,
-        )
+    title = clean_html(str(parsed.get("title") or base.title or "Без названия"))
+    title = re.sub(r"<[^>]+>", "", title).strip()[:280] or base.title
+    lead = clean_html(str(parsed.get("lead") or base.lead or ""))
+    lead = re.sub(r"<[^>]+>", "", lead).strip()[:380]
 
-    rendered = _render_blocks_to_html(blocks, placeholders, images)
+    # If the provider returned optional blocks (e.g. in tests), render & sanitize them; otherwise keep lossless full body.
+    blocks = parsed.get("blocks")
+    body_html = _render_blocks_to_html(blocks, placeholders, images) if isinstance(blocks, list) and blocks else base.html
+
     return DeepSeekResult(
         title=title,
         lead=lead,
-        html=rendered,
+        html=body_html,
         moderation_status=mod,
         moderation_reason=reason,
         tokens_used=tokens_used,
