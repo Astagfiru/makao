@@ -104,14 +104,13 @@ def render_course_certificate_jpg(certificate: CourseCertificate) -> bytes:
         )
 
     # 4. Course completion statement
-    lessons_count = course.lessons.count()
     _draw_box_runs(
         draw,
         (mx + 20, 1368, cw - 40, 82),
         [
             (
                 _apply_ru_nbsp(
-                    f"успешно завершил(а) авторский онлайн-курс ({lessons_count} видеоуроков и практическое задание) на портале «Талбан»:"
+                    "успешно завершил(а) авторский онлайн-курс (в объёме 8 часов) на портале «Талбан»:"
                 ),
                 False,
             )
