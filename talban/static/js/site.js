@@ -548,9 +548,9 @@
         .catch(function () {});
     }, 4000);
   }
-  /* Top editorial promo auto-carousel */
+  /* Editorial promo auto-carousel (sidebar on desktop, top strip on mobile) */
   document.querySelectorAll("[data-promo-carousel]").forEach((root) => {
-    const slides = Array.from(root.querySelectorAll(".promo-strip__slide"));
+    const slides = Array.from(root.querySelectorAll(".promo-strip__slide, .side-promo__slide"));
     if (slides.length <= 1) return;
     const dotsWrap = root.querySelector("[data-promo-dots]");
     const prevBtn = root.querySelector("[data-promo-prev]");

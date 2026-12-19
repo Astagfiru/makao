@@ -1,22 +1,61 @@
 {% load static ui %}
 <aside class="side" aria-label="{% t 'side.label' %}">
-  {% if active_contest %}
-  <section class="side-box side-box--contest" aria-labelledby="side-contest-title">
-    <div class="side-contest__head">
-      <img class="side-contest__emblem" src="{% static 'img/god_sin_ru_2000x.png' %}" width="56" height="56" alt="" loading="eager" decoding="async">
-      <div>
-        <span class="side-contest__badge">{% t "side.contest_badge" %}</span>
-        <h2 class="side-box__title side-contest__title" id="side-contest-title">{% by_lang active_contest.title_ru active_contest.title_sah %}</h2>
+  <section class="side-box side-box--contest side-promo" data-promo-carousel aria-label="{% t 'carousel.slides' %}">
+    <div class="side-promo__track">
+      {% if active_contest %}
+      <div class="side-promo__slide is-active">
+        <div class="side-contest__head">
+          <img class="side-contest__emblem" src="{% static 'img/god_sin_ru_2000x.png' %}" width="56" height="56" alt="" loading="eager" decoding="async">
+          <div>
+            <span class="side-contest__badge">{% t "side.contest_badge" %}</span>
+            <h2 class="side-box__title side-contest__title">{% by_lang active_contest.title_ru active_contest.title_sah %}</h2>
+          </div>
+        </div>
+        <p class="side-box__desc">{% by_lang active_contest.summary_ru active_contest.summary_sah %}</p>
+        <p class="side-contest__meta">
+          {% t "side.contest_dates" %}: <strong>{% ui_date active_contest.starts_on %} — {% ui_date active_contest.ends_on %}</strong>
+          {% if active_contest.fee %}<br>{% t "side.contest_fee" %}: <strong>{{ active_contest.fee|floatformat:0 }} ₽</strong>{% endif %}
+        </p>
+        <a class="button side-box__btn" href="{% url 'contests:list' %}#zayavka">{% t "side.contest_cta" %} →</a>
+      </div>
+      {% endif %}
+
+      {% if featured_course %}
+      <div class="side-promo__slide{% if not active_contest %} is-active{% endif %}">
+        <div class="side-contest__head">
+          <img class="side-contest__emblem" src="{% static 'img/favicon.svg' %}" width="56" height="56" alt="" loading="eager" decoding="async">
+          <div>
+            <span class="side-contest__badge">{% t "promo.course_badge" %}</span>
+            <h2 class="side-box__title side-contest__title">{% by_lang featured_course.title_ru featured_course.title_sah %}</h2>
+          </div>
+        </div>
+        <p class="side-box__desc">{% by_lang featured_course.subtitle_ru featured_course.subtitle_sah %}</p>
+        <p class="side-contest__meta">
+          {% t "courses.price_label" %}: <strong>{{ featured_course.price_rub }} ₽</strong>
+        </p>
+        <a class="button side-box__btn" href="{{ featured_course.get_absolute_url }}">{% t "promo.course_cta" %} →</a>
+      </div>
+      {% endif %}
+
+      <div class="side-promo__slide{% if not active_contest and not featured_course %} is-active{% endif %}">
+        <div class="side-contest__head">
+          <img class="side-contest__emblem" src="{% static 'img/ornament.svg' %}" width="56" height="28" alt="" loading="eager" decoding="async">
+          <div>
+            <span class="side-contest__badge">{% t "promo.pub_badge" %}</span>
+            <h2 class="side-box__title side-contest__title">{% t "home.publish_cta" %}</h2>
+          </div>
+        </div>
+        <p class="side-box__desc">{% t "promo.pub_title" %}</p>
+        <a class="button side-box__btn" href="{% url 'publications:start' %}">{% t "promo.pub_cta" %} →</a>
       </div>
     </div>
-    <p class="side-box__desc">{% by_lang active_contest.summary_ru active_contest.summary_sah %}</p>
-    <p class="side-contest__meta">
-      {% t "side.contest_dates" %}: <strong>{% ui_date active_contest.starts_on %} — {% ui_date active_contest.ends_on %}</strong>
-      {% if active_contest.fee %}<br>{% t "side.contest_fee" %}: <strong>{{ active_contest.fee|floatformat:0 }} ₽</strong>{% endif %}
-    </p>
-    <a class="button side-box__btn" href="{% url 'contests:list' %}#zayavka">{% t "side.contest_cta" %} →</a>
+
+    <div class="side-promo__foot">
+      <button class="promo-strip__btn" type="button" data-promo-prev aria-label="{% t 'carousel.prev' %}">‹</button>
+      <div class="promo-strip__dots" data-promo-dots></div>
+      <button class="promo-strip__btn" type="button" data-promo-next aria-label="{% t 'carousel.next' %}">›</button>
+    </div>
   </section>
-  {% endif %}
 
   {% for channel in channels %}
   <section class="side-box" aria-labelledby="yt-{{ channel.handle }}">

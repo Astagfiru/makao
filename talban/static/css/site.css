@@ -919,10 +919,34 @@ a { color: inherit; }
 }
 
 
-/* === Промо-автокарусель наверху сайта === */
+/* === Промо-автокарусель (на ПК — в сайдбаре над YouTube; на мобильном — полоса сверху) === */
 .promo-strip-wrap {
+  display: none;
   margin-top: 14px;
   margin-bottom: 6px;
+}
+.side-promo__slide {
+  display: none;
+}
+.side-promo__slide.is-active {
+  display: block;
+}
+.side-promo__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(29, 106, 161, 0.16);
+}
+@media (max-width: 900px) {
+  .promo-strip-wrap {
+    display: block;
+  }
+  .side-promo {
+    display: none;
+  }
 }
 .promo-strip {
   display: flex;
