@@ -39,7 +39,6 @@
 
       <div class="side-promo__slide{% if not active_contest and not featured_course %} is-active{% endif %}">
         <div class="side-contest__head">
-          <img class="side-contest__emblem" src="{% static 'img/ornament.svg' %}" width="56" height="28" alt="" loading="eager" decoding="async">
           <div>
             <span class="side-contest__badge">{% t "promo.pub_badge" %}</span>
             <h2 class="side-box__title side-contest__title">{% t "home.publish_cta" %}</h2>
@@ -50,11 +49,8 @@
       </div>
     </div>
 
-    <div class="side-promo__foot">
-      <button class="promo-strip__btn" type="button" data-promo-prev aria-label="{% t 'carousel.prev' %}">‹</button>
-      <div class="promo-strip__dots" data-promo-dots></div>
-      <button class="promo-strip__btn" type="button" data-promo-next aria-label="{% t 'carousel.next' %}">›</button>
-    </div>
+    <button class="side-promo__arrow side-promo__arrow--prev" type="button" data-promo-prev aria-label="{% t 'carousel.prev' %}">‹</button>
+    <button class="side-promo__arrow side-promo__arrow--next" type="button" data-promo-next aria-label="{% t 'carousel.next' %}">›</button>
   </section>
 
   {% for channel in channels %}

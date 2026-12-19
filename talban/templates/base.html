@@ -53,7 +53,6 @@
         </a>
         {% endif %}
         <a class="promo-strip__slide{% if not active_contest and not featured_course %} is-active{% endif %}" href="{% url 'publications:start' %}">
-          <img class="promo-strip__emblem" src="{% static 'img/ornament.svg' %}" width="40" height="20" alt="" decoding="async">
           <span class="promo-strip__body">
             <span class="promo-strip__badge">{% t "promo.pub_badge" %}</span>
             <strong class="promo-strip__title">{% t "promo.pub_title" %}</strong>
@@ -63,7 +62,6 @@
       </div>
       <div class="promo-strip__controls">
         <button class="promo-strip__btn" type="button" data-promo-prev aria-label="{% t 'carousel.prev' %}">‹</button>
-        <div class="promo-strip__dots" data-promo-dots></div>
         <button class="promo-strip__btn" type="button" data-promo-next aria-label="{% t 'carousel.next' %}">›</button>
       </div>
     </div>
