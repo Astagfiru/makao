@@ -548,7 +548,7 @@
         .catch(function () {});
     }, 4000);
   }
-  /* Editorial promo auto-carousel (sidebar on desktop, top strip on mobile) */
+  /* Editorial promo auto-carousel (sidebar on desktop, swipeable card on mobile) */
   document.querySelectorAll("[data-promo-carousel]").forEach((root) => {
     const slides = Array.from(root.querySelectorAll(".promo-strip__slide, .side-promo__slide"));
     if (slides.length <= 1) return;
@@ -556,8 +556,21 @@
     const nextBtn = root.querySelector("[data-promo-next]");
     const counter = root.querySelector("[data-promo-counter]");
     const progress = root.querySelector("[data-promo-progress]");
+    const dotsWrap = root.querySelector("[data-promo-dots]");
     let idx = Math.max(0, slides.findIndex((s) => s.classList.contains("is-active")));
     let timer = null;
+    let startX = 0;
+    let startY = 0;
+    let lastSwipeAt = 0;
+
+    const dots = dotsWrap
+      ? slides.map((_, i) => {
+          const dot = document.createElement("span");
+          dot.className = "promo-strip__dot" + (i === idx ? " is-active" : "");
+          dotsWrap.appendChild(dot);
+          return dot;
+        })
+      : [];
 
     function restartProgress() {
       if (!progress) return;
@@ -569,6 +582,7 @@
     function show(next) {
       idx = (next + slides.length) % slides.length;
       slides.forEach((s, i) => s.classList.toggle("is-active", i === idx));
+      dots.forEach((d, i) => d.classList.toggle("is-active", i === idx));
       if (counter) counter.textContent = `${idx + 1} / ${slides.length}`;
       restartProgress();
     }
@@ -594,6 +608,41 @@
     root.addEventListener("mouseleave", start);
     root.addEventListener("focusin", stop);
     root.addEventListener("focusout", start);
+
+    root.addEventListener(
+      "touchstart",
+      (e) => {
+        if (e.touches.length !== 1) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        stop();
+      },
+      { passive: true }
+    );
+    root.addEventListener(
+      "touchend",
+      (e) => {
+        if (e.changedTouches.length !== 1) {
+          start();
+          return;
+        }
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          lastSwipeAt = Date.now();
+          show(dx < 0 ? idx + 1 : idx - 1);
+        }
+        start();
+      },
+      { passive: true }
+    );
+    root.addEventListener("touchcancel", start, { passive: true });
+    root.addEventListener("click", (e) => {
+      if (Date.now() - lastSwipeAt < 350) {
+        e.preventDefault();
+      }
+    });
+
     if (counter) counter.textContent = `${idx + 1} / ${slides.length}`;
     start();
   });
