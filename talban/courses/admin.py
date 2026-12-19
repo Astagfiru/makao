@@ -60,8 +60,14 @@ class CourseEnrollmentAdmin(admin.ModelAdmin):
 
     @admin.action(description="Отправить новую ссылку доступа на email")
     def resend_access_link(self, request, queryset):
+        from django.db.models import Q
+
         sent = 0
-        for enr in queryset.filter(payment_status=CourseEnrollment.PAYMENT_PAID):
+        eligible = queryset.filter(
+            Q(payment_status=CourseEnrollment.PAYMENT_PAID)
+            | Q(status__in=[CourseEnrollment.STATUS_ACTIVE, CourseEnrollment.STATUS_COMPLETED])
+        )
+        for enr in eligible:
             raw = enr.generate_token(days=365)
             if send_course_access_email(enr, raw):
                 enr.access_email_sent_at = timezone.now()
@@ -71,8 +77,14 @@ class CourseEnrollmentAdmin(admin.ModelAdmin):
 
     @admin.action(description="Выдать сертификат курса")
     def issue_certificates(self, request, queryset):
+        from django.db.models import Q
+
         issued = 0
-        for enr in queryset.filter(payment_status=CourseEnrollment.PAYMENT_PAID):
+        eligible = queryset.filter(
+            Q(payment_status=CourseEnrollment.PAYMENT_PAID)
+            | Q(status__in=[CourseEnrollment.STATUS_ACTIVE, CourseEnrollment.STATUS_COMPLETED])
+        )
+        for enr in eligible:
             issue_course_certificate(enr, send_email=True)
             issued += 1
         self.message_user(request, f"Оформлено сертификатов: {issued}.", messages.SUCCESS)

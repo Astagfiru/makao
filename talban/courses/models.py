@@ -225,6 +225,13 @@ class CourseEnrollment(models.Model):
         return self.payment_status == self.PAYMENT_PAID
 
     @property
+    def has_access(self) -> bool:
+        return self.payment_status == self.PAYMENT_PAID or self.status in (
+            self.STATUS_ACTIVE,
+            self.STATUS_COMPLETED,
+        )
+
+    @property
     def moy_nalog_receipt_issued(self) -> bool:
         return bool(self.moy_nalog_receipt_uuid)
 
@@ -237,6 +244,8 @@ class CourseEnrollment(models.Model):
 
     @classmethod
     def find_by_token(cls, raw_token: str) -> "CourseEnrollment | None":
+        from django.db.models import Q
+
         if not raw_token or len(raw_token) > 128:
             return None
         return (
@@ -244,8 +253,8 @@ class CourseEnrollment(models.Model):
             .filter(
                 access_token_hash=_hash_token(raw_token),
                 token_expires_at__gt=timezone.now(),
-                payment_status=cls.PAYMENT_PAID,
             )
+            .filter(Q(payment_status=cls.PAYMENT_PAID) | Q(status__in=[cls.STATUS_ACTIVE, cls.STATUS_COMPLETED]))
             .first()
         )
 

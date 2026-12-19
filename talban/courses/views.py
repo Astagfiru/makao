@@ -49,6 +49,8 @@ def _set_course_cookie(response: HttpResponse, enrollment_id: int) -> None:
 
 
 def _get_enrollment_from_cookie(request: HttpRequest) -> CourseEnrollment | None:
+    from django.db.models import Q
+
     raw = request.COOKIES.get(COURSE_COOKIE_NAME)
     if not raw:
         return None
@@ -61,7 +63,11 @@ def _get_enrollment_from_cookie(request: HttpRequest) -> CourseEnrollment | None
         return None
     return (
         CourseEnrollment.objects.select_related("course")
-        .filter(pk=eid, payment_status=CourseEnrollment.PAYMENT_PAID)
+        .filter(pk=eid)
+        .filter(
+            Q(payment_status=CourseEnrollment.PAYMENT_PAID)
+            | Q(status__in=[CourseEnrollment.STATUS_ACTIVE, CourseEnrollment.STATUS_COMPLETED])
+        )
         .first()
     )
 
@@ -136,10 +142,16 @@ def lk_login(request: HttpRequest) -> HttpResponse:
             throttled = True
         elif form.is_valid():
             cache.set(rl_key, hits + 1, timeout=600)
+            from django.db.models import Q
+
             email = form.cleaned_data["email"].strip().lower()
             enrollments = list(
                 CourseEnrollment.objects.select_related("course")
-                .filter(student_email__iexact=email, payment_status=CourseEnrollment.PAYMENT_PAID)
+                .filter(student_email__iexact=email)
+                .filter(
+                    Q(payment_status=CourseEnrollment.PAYMENT_PAID)
+                    | Q(status__in=[CourseEnrollment.STATUS_ACTIVE, CourseEnrollment.STATUS_COMPLETED])
+                )
                 .order_by("-paid_at", "-pk")
             )
             if enrollments:
