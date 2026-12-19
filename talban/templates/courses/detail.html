@@ -17,7 +17,7 @@
 
   <div class="course-hero-box">
     <div class="course-hero-box__main">
-      <p class="course-desc">{% by_lang course.description_ru course.description_sah %}</p>
+      <div class="course-desc">{% if ui_lang == "sah" and course.description_sah %}{{ course.description_sah|linebreaks }}{% else %}{{ course.description_ru|linebreaks }}{% endif %}</div>
       <dl class="course-facts">
         <div>
           <dt>{% t "courses.author_label" %}</dt>
